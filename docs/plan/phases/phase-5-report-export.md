@@ -107,11 +107,11 @@ type WeeklyReportView = {
 | 함수 | 규칙 |
 |---|---|
 | `getSendBoard(scope, weekId)` | 보낼 학생(approved), 제외 학생과 사유(미승인, 결석, 메모 없음, **연락처 없음**, **문자 2000바이트 초과**), 이번 주 기존 내보내기(중복 경고), 최근 8주 이력과 열람률(열람된 링크 수 / 행 수) |
-| `buildWeeklyRows(scope, weekId)` | 학생마다 주 보호자(없으면 활성 보호자 중 첫째), 새 토큰 링크, 변수 값. 변수 순서는 `config.classdayExport.weekly.variables`, 수신자 이름은 `recipient.nameFormat` |
+| `buildWeeklyRows(scope, weekId)` | 학생마다 주 보호자(없으면 활성 보호자 중 첫째), 새 토큰 링크, 변수 값. 변수 순서는 `config.classdayExport.weekly.variables`, 수신자 이름은 `recipient.nameFormat`. **`문자` 변수는 나머지 변수 값으로 `config.messageFormat.weeklyLms`를 채운 완성본** (Phase 4 문자 미리보기와 같은 채우기 규칙) |
 | `writeClassdayXlsx(config.classdayExport, kind, rows)` | exceljs로 원본 양식(`SMS수신자` 시트)을 열어 **4행 C열부터 변수 이름**, **5행부터** A 이름, B 전화번호, C~ 변수 값만 채움. 1~3행 안내 문구, B열 서식과 검사 규칙은 그대로 (`docs/spec/classday-formats.md` 3절) |
 | `markSent(scope, batchId)` | 체크리스트 4개를 모두 체크했을 때만 (화면에서 강제), audit `export.mark_sent` |
 - 내려받기 라우트 `src/app/(teacher)/t/send/[weekId]/export/route.ts` (GET): 권한, scope → rows → batch, rows 저장 → audit `export.weekly` → 파일 `클래스데이_주간리포트_<반>_<주차>.xlsx`
-- 변수 값: 학생명, 주차(`weekLabel`), 어휘(`85%` 또는 `—`), 과제(`3/3`), 강점, 보완점(effectiveText), 링크(`config.share.reportBaseUrl` + 토큰)
+- 변수 값 (v2, `docs/spec/classday-formats.md` 3절): 문자(완성본), 학생명, 반(출석반), 주차(`weekLabel`), 수업(`class_weeks.topic`), 어휘(`85%`, 없으면 `empty.noVocabTest`), 과제(`3개 중 3개 완료`, 없으면 `empty.noHomework`), 강점, 보완점(effectiveText), 링크(`config.share.reportBaseUrl` + 토큰), 기한(보낸 날 + `share.expiresInDays`, `2027년 1월 11일` 형식)
 
 ## 7. 강사 화면
 | 라우트 | 내용 |
@@ -131,7 +131,7 @@ type WeeklyReportView = {
 | `src/server/report/media-selection.test.ts` (PGlite) | 기본 규칙, override, 다른 학생 사진 제외, 보관 사진 제외 |
 | `src/server/report/weekly.test.ts` (PGlite + 저장소 mock) | 미승인이면 parent 모드 오류, 만료 링크, 빈 구역 숨김 값, 호칭 치환, 비교 문구 4종, 첨삭 원문 그대로 |
 | `src/server/export/rows.test.ts` | 제외 사유 5종, 수신자 이름 형식, 바이트 초과 표시, 다시 내려받아도 이전 링크가 계속 열림 |
-| `src/server/export/xlsx.test.ts` | **저장소의 실제 빈 양식**으로: 4행 C~I에 변수 이름 7개, 5행부터 값, 1~3행 안내 문구와 B열 텍스트 서식 유지, 변수 15개 초과면 오류 |
+| `src/server/export/xlsx.test.ts` | **저장소의 실제 빈 양식**으로: 4행 C~M에 변수 이름 11개(`weekly.variables` 순서), 5행부터 값, C열 `문자`가 나머지 열로 `weeklyLms`를 채운 것과 같음, 칸 안 줄바꿈 유지, 1~3행 안내 문구와 B열 텍스트 서식 유지, 변수 15개 초과면 오류 |
 | `tests/guards/approved-only.test.ts` | report, export에서 approved 조건 (이제 실제 대상 파일 있음) |
 | `tests/e2e/report.spec.ts` | 가짜 사진 올리기 → 승인 → 엑셀 내려받기 → 엑셀의 링크로 390px에서 리포트 열기 → 탭, 확대 보기 → og 메타에 학생 이름 없음 → 링크 취소 후 만료 화면 |
 | `pnpm check:copy` | 리포트 컴포넌트 문구 |
