@@ -6,6 +6,6 @@ description: 끊긴 Phase 실행을 상태 파일에서 이어받는다. 사용�
 
 1. `node scripts/agent/state.mjs show` (몇 줄)
 2. `blocked` → 막힌 이유와 필요한 것을 알리고 멈춤. 사용자가 답하면 `answers.md`에 적고 `node scripts/agent/state.mjs unblock`
-3. `done` → "Phase N 완료, 보고서 docs/reports/phase-N.md" 한 줄로 끝
+3. `done` → PR이 아직 열려 있으면 `/phase-close` 8번(CI 확인)과 9번(병합 확인)부터. 병합됐으면 "Phase N 완료, 보고서 docs/reports/phase-N.md" 한 줄로 끝
 4. 브랜치가 상태의 branch와 다르면 `git switch <branch>`, `git pull --ff-only`
 5. '지금 하던 일'이 있으면 그것부터. 그다음 `/phase`의 3~5번(작업 반복, 한도, 닫기)을 그대로
