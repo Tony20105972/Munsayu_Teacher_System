@@ -121,16 +121,17 @@ e2e 도우미 `tests/e2e/helpers/login.ts`: `loginAs(page, email)` = 로그인 �
 ## 작업 순서
 | # | 작업 | 확인 |
 |---|---|---|
-| 1 | `/db-change`: branches, staff, audit_logs (+down) | 마이그레이션 적용, 되돌리기 |
-| 2 | auth/types, scope + 테스트 | `scope.test.ts` |
-| 3 | audit 모듈 + actions 목록 | 단위 테스트 |
-| 4 | config 스키마와 로더 + 테스트 | `index.test.ts` |
-| 5 | Supabase 클라이언트(server, middleware), session, login 액션, callback | `login.test.ts` |
-| 6 | create-admin 스크립트 | 로컬에서 본사 계정 생성 |
-| 7 | org 조회와 액션 + 테스트 | `actions.test.ts` |
-| 8 | 강사 셸, 관리자 셸, 로그인 화면 | `/ui-check` (시안 왼쪽 메뉴와 비교) |
-| 9 | 지점, 직원 화면 | `/ui-check` |
-| 10 | e2e auth | `pnpm test:e2e` |
+| 1 | 로컬 Supabase: `pnpm add -D supabase --allow-build=supabase`(`pnpm-workspace.yaml`의 `onlyBuiltDependencies`에 들어감), `pnpm exec supabase init` → `supabase/config.toml` 커밋 | `pnpm exec supabase start` 후 `status`, CI '빌드, e2e'에서 로컬 Supabase가 뜸 |
+| 2 | `/db-change`: branches, staff, audit_logs (+down) | 마이그레이션 적용, 되돌리기 |
+| 3 | auth/types, scope + 테스트 | `scope.test.ts` |
+| 4 | audit 모듈 + actions 목록 | 단위 테스트 |
+| 5 | config 스키마와 로더 + 테스트 | `index.test.ts` |
+| 6 | Supabase 클라이언트(server, middleware), session, login 액션, callback | `login.test.ts` |
+| 7 | create-admin 스크립트 | 로컬에서 본사 계정 생성 |
+| 8 | org 조회와 액션 + 테스트 | `actions.test.ts` |
+| 9 | 강사 셸, 관리자 셸, 로그인 화면 | `/ui-check` (시안 왼쪽 메뉴와 비교) |
+| 10 | 지점, 직원 화면 | `/ui-check` |
+| 11 | e2e auth | `pnpm test:e2e` |
 
 ## 완료 기준
 - 역할 3종 계정이 로그인해 각자 다른 메뉴를 봄
