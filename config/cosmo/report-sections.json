@@ -7,7 +7,7 @@
     { "id": "notes", "items": ["strength", "improve"] },
     { "id": "comment" },
     { "id": "writing", "hideWhen": "writingMedia", "defaultTab": "marked" },
-    { "id": "gallery", "hideWhen": "classMedia", "kinds": ["판서", "활동지", "수업 장면", "기타"] },
+    { "id": "gallery", "hideWhen": "classMedia", "kinds": ["판서", "활동지", "기타"] },
     { "id": "homeQuestion", "hideWhen": "homeQuestion" },
     { "id": "footer" }
   ],

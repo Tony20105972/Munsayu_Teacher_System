@@ -18,7 +18,7 @@
 | `classes` | branch_id, name, grade, weekday, start_time, end_time, track(`독해반`, `논리반`), active | 초안 |
 | `students` | branch_id, name `PII`, given_name `PII`, grade, school `PII`, status(재원, 휴원, 퇴원), spectrum_student_id, archived_at | 초안 |
 | `enrollments` | student_id, class_id, start_date, end_date | 초안 |
-| `guardians` | student_id, name `PII`, relation, phone `PII`, is_primary, active, photo_consent(bool) | 초안 |
+| `guardians` | student_id, name `PII`, relation, phone `PII`, is_primary, active | 초안 |
 
 ## Phase 3: 수업, 성적, 과제
 | 테이블 | 주요 열 | 상태 |
@@ -39,7 +39,7 @@
 ## Phase 5: 리포트, 사진, 내보내기
 | 테이블 | 주요 열 | 상태 |
 |---|---|---|
-| `media_assets` | branch_id, class_week_id, student_id(null이면 반 전체), kind(첨삭본, 활동지, 판서, 수업 장면, 기타), stage(초고, 첨삭, 고쳐 쓴 글, null), assignment_id, storage_key, width, height, has_face(bool), correction_notes(json, 첨삭 원문), uploaded_by, archived_at | 초안 |
+| `media_assets` | branch_id, class_week_id, student_id(null이면 반 전체), kind(첨삭본, 활동지, 판서, 기타), stage(초고, 첨삭, 고쳐 쓴 글, null), assignment_id, storage_key, width, height, correction_notes(json, 첨삭 원문), uploaded_by, archived_at | 초안 |
 | `report_media` | feedback_draft_id 또는 monthly_report_id, media_asset_id, included(bool), sort | 초안 |
 | `share_links` | target_type(weekly, monthly), target_id, token_hash, expires_at, revoked_at | 초안 |
 | `share_views` | share_link_id, viewed_at | 초안 |
