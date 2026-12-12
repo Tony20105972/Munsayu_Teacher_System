@@ -1,0 +1,8 @@
+{
+  "$comment": "학부모에게 보이는 문장의 금지 표현. scripts/check-copy.mjs, intelligence/validate.ts가 함께 읽는다. 항목을 지우려면 사용자 확인.",
+  "middleDot": ["·", "∙", "ㆍ", "•"],
+  "translationese": ["를 통해", "을 통해", "에 있어서", "에 있어", "적인 부분", "하는 것이 중요합니다", "에 대해서", "로 인해", "으로 인해"],
+  "comparison": ["반 친구들보다", "다른 친구보다", "다른 친구들보다", "반 평균", "반에서 제일", "반에서 가장", "1등", "꼴등"],
+  "guarantee": ["반드시", "확실히 오릅니다", "100%", "보장합니다", "틀림없이"],
+  "internalTerms": ["draft", "approved", "scope", "needs_fix", "프롬프트", "AI가 작성"]
+}

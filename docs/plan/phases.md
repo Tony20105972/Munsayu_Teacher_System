@@ -18,7 +18,8 @@
 - `pnpm create next-app` (TypeScript strict, App Router, ESLint, `src/`), Tailwind는 쓰지 않고 CSS Modules + `src/styles/tokens.css` (시안의 색, 글자 크기 토큰)
 - 의존성: drizzle-orm, drizzle-kit, postgres, zod, @anthropic-ai/sdk, server-only, vitest, @playwright/test, prettier
 - `package.json` scripts: AGENTS.md 명령표의 모든 명령 (`verify`는 `node scripts/verify.mjs`, `check:copy`는 `node scripts/check-copy.mjs`, `screens`는 `node scripts/screens.mjs`)
-- `vitest.config.ts`: `tests/guards`, `src/**/*.test.ts` 포함
+- `vitest.config.ts`: `src/**/*.test.ts`. `test:guards`는 `vitest run tests/guards`, `test`는 가드를 뺀 단위 테스트
+- `db:seed`: `fixtures/roster.sample.csv`로 지점 1, 반 1, 학생 6명 (로컬 DB만)
 - `src/server/llm/` 골격: `client.ts`(실제), `mock.ts`(테스트용), `cost.ts`(한도), `index.ts`(환경에 따라 선택)
 - `.github/workflows/ci.yml`이 초록색
 

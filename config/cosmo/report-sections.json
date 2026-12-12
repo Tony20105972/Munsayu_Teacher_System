@@ -1,0 +1,28 @@
+{
+  "$comment": "리포트 구역 순서와 표시 조건 (docs/spec/report-screens.md 3절). hideWhen: 이 값이 비면 구역을 숨김.",
+  "weekly": [
+    { "id": "header" },
+    { "id": "kpis", "items": ["vocab", "homework"] },
+    { "id": "lesson" },
+    { "id": "notes", "items": ["strength", "improve"] },
+    { "id": "comment" },
+    { "id": "writing", "hideWhen": "writingMedia", "defaultTab": "marked" },
+    { "id": "gallery", "hideWhen": "classMedia", "kinds": ["판서", "활동지", "수업 장면", "기타"] },
+    { "id": "homeQuestion", "hideWhen": "homeQuestion" },
+    { "id": "footer" }
+  ],
+  "monthly": [
+    { "id": "header" },
+    { "id": "kpis", "items": ["vocabAvg", "homeworkRate", "recordWeeks"] },
+    { "id": "vocabTrend", "hideWhen": "fewRecords" },
+    { "id": "homeworkBars", "hideWhen": "fewRecords" },
+    { "id": "timeline" },
+    { "id": "bestWriting", "hideWhen": "bestMedia", "defaultTab": "final" },
+    { "id": "summary" },
+    { "id": "next" },
+    { "id": "spectrum", "hideWhen": "spectrumLink" },
+    { "id": "printButton" },
+    { "id": "footer" }
+  ],
+  "minRecordWeeksForTrend": 2
+}

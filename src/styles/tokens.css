@@ -1,0 +1,28 @@
+/* 디자인 토큰: docs/spec/report-screens.md 2절, 시안과 같은 값 */
+:root {
+  --navy-900: #14204a;
+  --navy-800: #1e2c5e;
+  --blue-600: #3f5e9e;
+  --yellow-400: #f4c04e;
+  --green-500: #3e9c86;
+  --red-600: #d23b2e;
+  --paper: #f5f2eb;
+  --slate-600: #4b5675;
+  --line-200: #dce2f2;
+  --bg: #f4f6fb;
+  --tint-blue: #eef1fb;
+  --tint-yellow: #fff6de;
+  --tint-green: #e3f5ef;
+  --tint-red: #fff1ef;
+  --gray-50: #f3f4f7;
+  --mist-300: #d5dceb;
+  --mist-400: #b9c3e6;
+  --amber-700: #8a6200;
+
+  --radius-card: 12px;
+  --radius-tile: 16px;
+  --radius-badge: 6px;
+
+  --font-sans: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+body { word-break: keep-all; overflow-wrap: break-word; }

@@ -6,7 +6,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `ai-input.ts` | `toAiInput(record)`: DB 기록 → AI 입력. **이름, 전화번호, 학교명 필드가 없는 타입 `AiStudentInput`만 반환** |
-| `build-request.ts` | 프롬프트 + `AiStudentInput` → LLM 요청. 이름을 인자로 받지 않는다 |
+| `build-request.ts` | `buildFeedbackRequest(input: AiStudentInput)`: 프롬프트 + 입력 → LLM 요청. 이름을 인자로 받지 않는다 |
 | `schema.ts` | 출력 JSON Schema와 Zod 스키마 (같은 원본에서 생성) |
 | `validate.ts` | 글자 수 한도, 숫자 일치, 금지 표현, 실명 포함 여부 검사. 결과는 `{ ok, issues[] }` |
 | `honorific.ts` | `{호칭}` → `민준이는`, `서아는` (받침에 따라 이, 조사 은/는, 이/가, 을/를, 와/과) |
@@ -22,4 +22,4 @@
 ## 테스트
 - `honorific.test.ts`: 받침 있음, 없음, ㄹ받침, 외자 이름, 조사 4종
 - `validate.test.ts`: 한도 초과, 다른 숫자, 비교 표현, 실명 포함 각각 실패
-- `tests/guards/no-pii-to-ai.test.ts`: 이름과 전화번호가 든 기록으로 요청을 만들어도 요청 JSON에 없음
+- `tests/guards/no-pii-to-ai.test.ts`: `fixtures/guard-student-record.json`(이름, 전화번호, 학교가 든 가짜 기록)으로 `toAiInput` → `buildFeedbackRequest`를 만들어도 요청 JSON에 그 값이 없음. 기록 타입이 정해지면 이 fixture 모양을 맞춘다 (값은 그대로)

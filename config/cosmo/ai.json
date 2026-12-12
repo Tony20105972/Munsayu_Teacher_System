@@ -1,0 +1,7 @@
+{
+  "$comment": "AI 사용 설정. 모델 ID는 환경 변수에서만 읽는다. 단가는 eval 예상 비용 계산용 (USD / 100만 토큰, 배포 전 확인).",
+  "promptVersions": { "weekly": "feedback_v1", "monthly": "monthly_v1" },
+  "maxOutputTokens": { "weekly": 700, "monthly": 900 },
+  "pricePerMTok": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+  "dailyCostLimitEnv": "DAILY_COST_LIMIT_USD"
+}
