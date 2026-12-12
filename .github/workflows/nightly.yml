@@ -1,0 +1,33 @@
+name: nightly
+# 매일 새벽 3시(서울) main 전체 점검 + 보안 감사 + 멈춘 Phase 실행 감지
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  audit:
+    name: 의존성 보안 감사, 멈춘 실행
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 의존성 보안 감사 (높음 이상)
+        if: hashFiles('pnpm-lock.yaml') != ''
+        run: |
+          corepack enable
+          pnpm audit --prod --audit-level=high | tail -n 30 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 멈춘 Phase 실행 (48시간 커밋 없음)
+        run: node scripts/ci/stale-run.mjs --ci

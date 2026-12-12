@@ -1,0 +1,27 @@
+name: deploy-db
+# main에 마이그레이션이 들어오면 운영 DB에 적용. 'production' 환경의 승인자가 승인해야 실행된다.
+# 준비: 저장소 Settings > Environments > production 만들기, Required reviewers 지정, 비밀값 PROD_DATABASE_URL
+on:
+  push:
+    branches: [main]
+    paths: ['drizzle/**']
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 적용할 마이그레이션
+        run: ls drizzle/*.sql | tail -n 10 | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      - run: echo "✅ 운영 DB 마이그레이션 완료" >> "$GITHUB_STEP_SUMMARY"
