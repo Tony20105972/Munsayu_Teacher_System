@@ -7,9 +7,9 @@
 ## 1. 리포트 종류
 | 종류 | 주기 | 전달 | 만드는 쪽 |
 |---|---|---|---|
-| 주간 요약 문자 | 주 1 | 클래스데이 LMS (엑셀 변수) | 숫자는 코드, 강점과 보완점은 승인된 AI 초안 |
+| 주간 요약 문자 | 주 1 | 클래스데이 LMS (엑셀 변수) | 숫자는 코드, 강점과 보완점은 강사가 쓰고 승인한 문장 |
 | 주간 리포트 페이지 | 주 1 | 토큰 링크 | 같은 데이터 + 코멘트 전문, 글쓰기 사진, 수업 자료 |
-| 월간 성장 리포트 | 월 1 | 링크 + A4 PDF (상담 출력) | 숫자는 집계 스냅숏, 총평은 승인된 AI 초안 |
+| 월간 성장 리포트 | 월 1 | 링크 + A4 PDF (상담 출력) | 숫자는 집계 스냅숏, 총평은 강사가 쓰고 승인한 문장 |
 
 ## 2. 디자인 토큰 (`src/styles/tokens.css`)
 | 토큰 | 값 | 쓰는 곳 |
@@ -73,15 +73,15 @@
 | 비교 문장 | 지난주와 차이 | 코드 템플릿 (6절) |
 | 과제 n/m | `assignment_status` (그 주 과제) | 코드 |
 | 수업 주제, 설명, 함께 나눌 질문 | `class_weeks.topic`, `topic_note`, `home_question` | 강사 입력 |
-| 강점, 보완점, 코멘트 | `feedback_drafts.final_*` (approved) | AI 초안 + 강사 승인 |
+| 강점, 보완점, 코멘트 | `feedback_drafts.final_*` (approved) | 강사 작성 + 승인 (Phase 9에서 AI 초안 선택) |
 | 글쓰기 사진, 수업 자료 | `media_assets` + `report_media` | 강사 업로드와 선택 |
 | 첨삭 원문 | `media_assets.correction_notes` | 강사 입력 |
 | 월간 숫자, 그래프, 막대 | `monthly_reports.stats` | 코드 |
 | 한 달의 흐름 | 그 달 승인된 주간 강점과 보완 | 코드 (원문 그대로) |
-| 총평, 다음 달 방향, 대표작 | `monthly_reports.final_summary`, `final_next`, `best_media_id` | AI 초안 + 강사 승인 |
+| 총평, 다음 달 방향, 대표작 | `monthly_reports.final_summary`, `final_next`, `best_media_id` | 강사 작성 + 승인 |
 | 문의 번호, 열람 기한 | `branches.phone`, `share_links.expires_at` | 코드 |
 
-**호칭:** AI는 이름 자리에 `{호칭}`만 쓴다. 화면을 만들 때 `given_name`의 받침에 따라 "이"를 붙이고 뒤 조사(은/는, 이/가, 을/를, 와/과)를 맞춘다. 민준 → 민준이는, 서아 → 서아는.
+**호칭:** 문장 모음(과 Phase 9 AI 초안)은 이름 자리에 `{호칭}`을 쓴다. 강사가 이름을 직접 써도 된다. 화면을 만들 때 `given_name`의 받침에 따라 "이"를 붙이고 뒤 조사(은/는, 이/가, 을/를, 와/과)를 맞춘다. 민준 → 민준이는, 서아 → 서아는.
 
 ## 6. 빈 값과 문장 규칙 (코드 템플릿, 문구는 `config/cosmo/message-format.json`)
 | 상황 | 표시 |

@@ -1,5 +1,5 @@
 {
-  "$comment": "tests/guards/no-pii-to-ai.test.ts 전용 가짜 기록. Phase 4에서 toAiInput()이 받는 실제 타입에 맞게 고친다 (이름, 전화번호, 학교 값은 남겨 둔다).",
+  "$comment": "tests/guards/no-pii-to-ai.test.ts 전용 가짜 기록. Phase 9(선택)에서 toAiInput()이 받는 실제 타입에 맞게 고친다 (이름, 전화번호, 학교 값은 남겨 둔다).",
   "student": { "id": "00000000-0000-0000-0000-000000000001", "name": "가짜민준", "givenName": "민준", "school": "가짜초등학교", "grade": "초5" },
   "guardian": { "name": "가짜보호자", "phone": "010-0000-0001" },
   "lesson": { "attendance": "출석", "memo": "꼴찌 주자 장면을 직접 찾아 읽고 과정도 평가받아야 한다고 함." },

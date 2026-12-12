@@ -3,7 +3,7 @@
 - 기준: COSMO 플랫폼 개발계획서 v2.0 (2026-12-03). 원문은 `docs/plan/source/`에 넣는다
 - 새 저장소로 분리(ADR 0001)하면서 바뀐 점: **Phase 0 추가**, Phase 1 인증을 새로 구축, Phase 7 스펙트럼 연동을 API 읽기로 변경
 - 일정은 1인 개발과 코딩 에이전트 기준 추정치다. 실제 진행은 `docs/progress.md`에 적는다
-- Phase 1~5가 끝나면 학생 관리 → AI 피드백 → 강사 검토 → 엑셀 발송 → 학부모 리포트가 한 바퀴 돈다
+- Phase 1~5가 끝나면 학생 관리 → 수업 기록 → 강사 피드백 작성과 승인 → 엑셀 발송 → 학부모 리포트가 한 바퀴 돈다. **AI 없이 Phase 8까지 완성되고, AI 초안은 Phase 9(선택)** (ADR 0009)
 - **함수, 테이블, 라우트 단위 상세 설계는 `phases/phase-N-*.md`** (이 카드와 다르면 상세 설계가 최신)
 
 ## 모든 Phase 공통 완료 조건
@@ -17,11 +17,10 @@
 ## Phase 0: 저장소 기반 (0.5일)
 **만드는 것**
 - `pnpm create next-app` (TypeScript strict, App Router, ESLint, `src/`), Tailwind는 쓰지 않고 CSS Modules + `src/styles/tokens.css` (시안의 색, 글자 크기 토큰)
-- 의존성: drizzle-orm, drizzle-kit, postgres, zod, @anthropic-ai/sdk, server-only, vitest, @playwright/test, prettier
+- 의존성: drizzle-orm, drizzle-kit, postgres, zod, server-only, vitest, @playwright/test, prettier (AI SDK는 Phase 9)
 - `package.json` scripts: AGENTS.md 명령표의 모든 명령 (`verify`는 `node scripts/verify.mjs`, `check:copy`는 `node scripts/check-copy.mjs`, `screens`는 `node scripts/screens.mjs`)
 - `vitest.config.ts`: `src/**/*.test.ts`. `test:guards`는 `vitest run tests/guards`, `test`는 가드를 뺀 단위 테스트
 - `db:seed`: `fixtures/classday/`의 가짜 과정 현황, 학생명부로 지점 1, 반 4개, 학생 8명 (로컬 DB만, Phase 2부터)
-- `src/server/llm/` 골격: `client.ts`(실제), `mock.ts`(테스트용), `cost.ts`(한도), `index.ts`(환경에 따라 선택)
 - `.github/workflows/ci.yml`이 초록색
 
 **완료 기준**
@@ -46,12 +45,12 @@
 ## Phase 2: 학생, 반 관리 (3일)
 **만드는 것**
 - 데이터: `classes`, `staff_class_assignments`, `students`(`given_name` 포함), `enrollments`, `guardians`, `roster_imports`
-- 클래스데이 명단 엑셀 가져오기: 열 매핑 → 미리보기(추가, 변경, 그대로, 오류) → 반영. 내보내기
+- 클래스데이 엑셀 가져오기: 과정 현황 → 반, 과정별 학생명부 → 학생 (미리보기 → 반영). 내보내기
 - 화면: 반과 학생 목록, 학생 상세 서랍 (시안 '반과 학생')
 
 **완료 기준**
 - 강사가 다른 반 학생 주소로 들어가면 404
-- 가짜 명단 30명 파일을 올려 미리보기와 반영이 됨, 같은 파일을 다시 올리면 '그대로'
+- 가짜 과정 현황, 학생명부를 올려 미리보기와 반영이 됨, 같은 파일을 다시 올리면 '그대로'
 - 이름에서 `given_name` 자동 분리, 강사가 고칠 수 있음
 
 ## Phase 3: 수업 기록, 성적, 과제 (4일)
@@ -63,16 +62,15 @@
 - 한 주 수업 기록을 휴대폰 390px에서 끝까지 입력할 수 있음
 - 어휘 점수, 과제 완료 수가 테이블에서 계산됨 (수업 기록에 숫자를 따로 적지 않음)
 
-## Phase 4: AI 주간 피드백 엔진 (5일)
+## Phase 4: 주간 피드백 작성과 검토 (3일)
 **만드는 것**
-- `src/server/intelligence/` 전체 (하위 AGENTS.md), `prompts/feedback_v1.md`
-- 데이터: `feedback_drafts`(draft_*, final_*, status, issues), `ai_runs`
-- 화면: AI 피드백 검토 (시안: 학생 목록, 원문 메모, 초안 편집, 호칭 미리보기, 자동 검증, 문자 미리보기)
+- 데이터: `feedback_drafts`(final_*, status, issues). **AI 없음** (ADR 0009)
+- 문장 모음 `config/cosmo/phrase-bank.json`, 검사(글자 수, 금지 표현), 호칭 치환
+- 화면: 주간 피드백 (시안 'AI 피드백 검토' 배치에서 AI 문구를 뺀 것: 학생 목록, 원문 메모, 작성, 문장 모음, 학부모에게 보이는 문장, 검사, 승인, 문자 미리보기)
 
 **완료 기준**
-- 반 6명 일괄 생성, 검증 실패는 승인 버튼이 꺼짐
-- `pnpm eval -- --cases eval/cases/feedback.sample.jsonl` 결과: 한도 초과 0, 다른 숫자 0, 금지 표현 0, 실명 0
-- 같은 입력으로 다시 생성하면 API를 부르지 않음 (캐시)
+- 반 학생 모두의 피드백을 쓰고 승인, 검사 경고가 있으면 승인 버튼이 꺼짐
+- AI API 호출 코드, `@anthropic-ai/sdk` 의존성이 없음
 
 ## Phase 5: 리포트 출력과 발송 연동 (4일)
 **만드는 것**
@@ -87,24 +85,29 @@
 - 카카오톡 인앱 브라우저에서 사진 확대 보기가 됨
 - 링크 미리보기에 이름과 점수가 없음
 
-## Phase 6: 관리자: 피드백, 품질, AI 설정, 통계 (5일)
-- 지점별 피드백 진행 현황, 승인까지 걸린 시간, 강사 수정률(draft와 final 차이), 검증 실패 유형
-- AI 설정: 사용 프롬프트 버전 선택, 일일 비용 한도, 금지 표현 목록 보기
-- 주간 열람률
+## Phase 6: 관리자: 진행 현황, 품질, 설정, 감사 로그 (3~4일)
+- 지점, 반별 진행 현황, 작성에서 승인까지 걸린 시간, 작성 분량, 문장 모음 사용률, 검사 경고 유형, 주간 열람률
+- 설정: 기능 스위치(음성 메모), 금지 표현과 문장 모음 보기. 감사 로그 보기
 
 **완료 기준:** 본사 계정으로 두 지점 비교, 지점장 계정은 자기 지점만
 
 ## Phase 7: 성장 분석, 월간 리포트, 스펙트럼 연동 (8일)
-- 월간 집계(`monthly_reports.stats` 스냅숏), 월간 총평 AI(`prompts/monthly_v1.md`), 월간 검토 화면(이달의 글 고르기 포함)
+- 월간 집계(`monthly_reports.stats` 스냅숏), 한 달의 흐름(승인된 주간 모음), 월간 작성 화면(총평과 다음 달 방향은 강사가 씀, 이달의 글 고르기)
 - 월간 페이지 + A4 인쇄 2쪽 (시안 월간, A4 PDF)
 - 스펙트럼 연동: **스펙트럼 저장소에 읽기 전용 API를 요청**해서 결과 요약을 읽는다 (ADR 0005). 학생 연결은 강사가 후보에서 확정
 
 **완료 기준:** 4주 기록으로 월간 페이지와 PDF 2쪽이 넘침 없이 나옴, 기록 1주 이하면 그래프 숨김
 
-## Phase 8: 입력 고도화 (10일 이상)
-- 음성 메모 → 글 (STT), 손글씨 인식(VLM, 별도 진행 중인 손글씨 작업 결과를 보고 붙임), 글쓰기 포트폴리오 누적 화면
+## Phase 8: 입력 고도화 (5일)
+- 음성 메모 → 글 (브라우저 음성 인식), 글쓰기 포트폴리오 누적 화면
 
-**완료 기준:** 각 기능을 끄고 켤 수 있고, 꺼도 Phase 1~7이 그대로 동작
+**완료 기준:** 기능을 끄고 켤 수 있고, 꺼도 Phase 1~7이 그대로 동작
+
+## Phase 9 (선택): AI 초안, 손글씨 인식 (7~10일)
+- **시작 조건:** 외부 AI로 메모와 사진을 보내도 되는지(학원 결정), 모델, 비용 한도가 정해졌을 때만
+- 주간 피드백, 월간 총평 AI 초안(Phase 4, 7 화면에 버튼 추가), 이름 가리기, 숫자 검사, 비용 한도, eval, 손글씨 인식(이름 가린 사본만)
+
+**완료 기준:** AI를 켜면 초안이 생기고 검사 실패는 승인이 막힘, AI를 끄면 Phase 1~8이 그대로
 
 ## 이후 (만들지 않음, `backlog.md`)
 다중 학원, 브랜드 바꾸기, 구독 과금, 알림톡과 직접 발송(SOLAPI), 분기 성장 책자

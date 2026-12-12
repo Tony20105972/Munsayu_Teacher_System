@@ -5,7 +5,8 @@ paths:
   - "prompts/**"
   - "eval/**"
 ---
-# AI 피드백 규칙
+# AI 초안 규칙 (Phase 9, 선택)
+- Phase 1~8에는 이 경로의 코드를 만들지 않는다 (ADR 0009)
 - `src/server/intelligence/AGENTS.md`를 먼저 읽는다
 - AI 입력은 `toAiInput()`만. 새 필드를 AI 입력에 넣을 때 이름, 전화번호, 학교명, 사진 URL이 아닌지 확인하고 `tests/guards/no-pii-to-ai.test.ts`가 통과하는지 본다
 - 프롬프트를 고치려면 `/prompt-bump`. 기존 버전 파일은 훅이 막는다

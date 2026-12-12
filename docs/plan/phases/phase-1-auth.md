@@ -84,8 +84,8 @@ audit(db | tx, { actorStaffId, action: AuditAction, targetType, targetId?, branc
 - 입력 검증은 `src/server/org/schemas.ts` (Zod)
 
 ### `src/server/config/`
-- `schemas.ts`: `config/cosmo/*.json` 6개의 Zod 스키마
-- `index.ts`: JSON을 import해 검증한 `config` 객체 내보내기. 틀리면 모듈 로드 때 오류. 키 이름(이후 Phase가 그대로 씀): `config.messageFormat`, `config.bannedPhrases`, `config.classdayExport`, `config.share`, `config.reportSections`, `config.ai`
+- `schemas.ts`: `config/cosmo/*.json` 8개의 Zod 스키마
+- `index.ts`: JSON을 import해 검증한 `config` 객체 내보내기. 틀리면 모듈 로드 때 오류. 키 이름(이후 Phase가 그대로 씀): `config.messageFormat`, `config.bannedPhrases`, `config.phraseBank`, `config.classdayImport`, `config.classdayExport`, `config.share`, `config.reportSections`, `config.ai`(Phase 9)
 - `index.test.ts`: 현재 파일들이 통과하는지
 
 ### `scripts/create-admin.ts` (`pnpm admin:create -- --email --name`)
@@ -113,7 +113,7 @@ audit(db | tx, { actorStaffId, action: AuditAction, targetType, targetId?, branc
 | `src/server/auth/scope.test.ts` (PGlite) | 지점 2곳, 역할 3종으로 `scopeFor` 결과와 `branchCondition` 결과 행 |
 | `src/server/org/actions.test.ts` (PGlite) | 지점장이 본사 계정 초대 불가, 다른 지점 직원 안 보임, 자기 비활성 불가, 마지막 본사 강등 불가, 각 변경에 audit 1행 |
 | `src/server/auth/login.test.ts` | 등록 안 된 이메일: 같은 문구, `signInWithOtp` 호출 안 함 (Supabase 클라이언트 mock) |
-| `src/server/config/index.test.ts` | config 6개 통과, 일부러 틀린 값은 실패 |
+| `src/server/config/index.test.ts` | config 8개 통과, 일부러 틀린 값은 실패 |
 | `tests/e2e/auth.spec.ts` | 로컬 Supabase 메일함(Mailpit API)에서 링크를 읽어 실제 로그인. 역할별 메뉴, 강사가 `/admin` 접근 시 404 |
 
 e2e 도우미 `tests/e2e/helpers/login.ts`: `loginAs(page, email)` = 로그인 폼 제출 → Mailpit에서 최신 메일 링크 → 이동. **우회 로그인 코드는 만들지 않는다.**

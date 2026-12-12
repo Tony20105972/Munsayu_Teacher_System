@@ -5,7 +5,8 @@
 
 ## 무엇을 만드나
 - 문해와 사유(대치본원, 분당)의 **강사 관리와 학부모 소통 플랫폼**
-- 흐름: 강사가 수업 기록, 성적, 과제, 첨삭본 사진을 입력 → AI가 주간 피드백 초안 → 강사가 고치고 승인 → 로그인 없는 토큰 링크 리포트 + 클래스데이 일괄 문자용 엑셀 → 월간 성장 리포트와 A4 PDF
+- 흐름: 강사가 수업 기록, 성적, 과제, 첨삭본 사진을 입력 → 강사가 주간 피드백을 쓰고(문장 모음) 승인 → 로그인 없는 토큰 링크 리포트 + 클래스데이 일괄 문자용 엑셀 → 월간 성장 리포트와 A4 PDF
+- **AI API 없이 Phase 8까지 완성한다.** AI 초안과 손글씨 인식은 Phase 9(선택)에서만 (ADR 0009)
 - 사용자: 강사(`teacher`), 지점장과 실장(`branch_manager`), 본사(`hq_admin`). **학부모 계정은 없다**
 - 규모: 학생 약 100명, 지점 2곳, 1인 개발. **단순한 쪽을 고른다.** 추상화, 설정 옵션, 미래 대비 코드를 만들지 않는다
 - 범위 밖: 채점(COSMO 스펙트럼은 별도 저장소, 결과만 읽는다), 교재 제작, 직접 문자 발송
@@ -50,7 +51,7 @@
 | `pnpm db:seed` | 가짜 데이터 넣기 (`fixtures/`) | 로컬 DB만 |
 | `pnpm db:generate` | 마이그레이션 생성 | |
 | `pnpm db:migrate` / `pnpm db:rollback` | 적용, 되돌리기 | **실행 전 확인** |
-| `pnpm eval -- --cases <파일>` | AI 피드백 품질 검증 | **API 비용 발생, 실행 전 확인** |
+| `pnpm eval -- --cases <파일>` | AI 초안 품질 검증 (Phase 9부터) | **API 비용 발생, 실행 전 확인** |
 
 명령이 아직 없으면(Phase 0 전) `docs/plan/phases.md`의 Phase 0부터 한다.
 
@@ -63,14 +64,15 @@ src/app/r/[token]     학부모 리포트 페이지  → 하위 AGENTS.md
 src/components/       ui(공통), teacher, report
 src/server/           서버 전용 모듈 (import 'server-only')
   auth/ org/ audit/ roster/ lessons/ assessments/ assignments/
-  intelligence/       AI 피드백 생성, 검증, 호칭  → 하위 AGENTS.md
-  llm/                Anthropic SDK 호출은 여기서만
-  report/ export/ media/ quality/ analytics/ spectrum/
+  feedback/           주간 피드백 작성, 검사, 호칭 (Phase 4)
+  monthly/            월간 리포트 준비, 작성 (Phase 7)
+  report/ export/ media/ quality/ analytics/ spectrum/ settings/
+  intelligence/ llm/  AI 초안, Anthropic SDK (Phase 9 선택, 그전에는 만들지 않음)  → 하위 AGENTS.md
   db/                 Drizzle 스키마, 클라이언트  → 하위 AGENTS.md
 src/lib/              브라우저와 서버 공용 순수 함수 (조사, 바이트 수, 날짜)
 config/cosmo/         문안, 한도, 엑셀 매핑, 유효기간, 금지 표현, 리포트 구역
-prompts/              버전 붙은 프롬프트 (기존 버전 수정 금지)
-eval/                 AI 품질 검증 사례와 결과
+prompts/              버전 붙은 프롬프트 (Phase 9, 기존 버전 수정 금지)
+eval/                 AI 품질 검증 사례와 결과 (Phase 9)
 tests/guards/         불변 규칙 가드 테스트
 tests/e2e/            Playwright
 fixtures/             가짜 데이터만
@@ -80,8 +82,8 @@ drizzle/              마이그레이션
 ## 절대 규칙
 1. **현재 Phase 밖 기능을 만들지 않는다.** 필요하면 `docs/plan/backlog.md`에 한 줄 제안으로 적는다.
 2. **모든 데이터 조회는 `scopeFor(user)`를 거친다.** 예외는 `// scope-exempt: 이유` 주석을 단다. `tests/guards`가 강제한다.
-3. **AI 요청에 학생 이름, 보호자 이름, 전화번호, 학교명을 넣지 않는다.** AI 입력은 `src/server/intelligence/ai-input.ts`의 `toAiInput()`으로만 만들고, 이름 자리는 `{호칭}`으로 쓴다. 이를 확인하는 테스트를 지우거나 약화하지 않는다.
-4. **숫자는 코드가 계산한다.** 점수, 비율, 추이, 완료율은 DB에서 집계한다. AI 출력에 입력값과 다른 숫자가 있으면 저장하지 않고 검증 실패로 둔다.
+3. **Phase 1~8에는 AI API 호출 코드를 만들지 않는다.** Phase 9에서 AI를 쓸 때도 학생 이름, 보호자 이름, 전화번호, 학교명은 넣지 않는다. AI 입력은 `src/server/intelligence/ai-input.ts`의 `toAiInput()`으로만 만들고, 이름 자리는 `{호칭}`으로 쓴다. 이를 확인하는 테스트를 지우거나 약화하지 않는다.
+4. **숫자는 코드가 계산한다.** 점수, 비율, 추이, 완료율은 DB에서 집계해 숫자 칸에 보여 준다. (Phase 9) AI 출력에 입력값과 다른 숫자가 있으면 검증 실패로 둔다.
 5. **학부모에게 보이는 문장은 `approved` 상태만 나간다.** 리포트 페이지, 엑셀, PDF 모두.
 6. **문안, 글자 수 한도, 엑셀 열 매핑, 유효기간, 금지 표현, 리포트 구역 순서는 `config/cosmo/*.json`에서만 읽는다.** 코드에 하드코딩하지 않는다.
 7. **승인, 수정, 내보내기, 삭제, 권한 변경은 `audit_logs`에 남긴다.**
@@ -90,7 +92,8 @@ drizzle/              마이그레이션
 10. **비밀값을 읽거나 출력하지 않는다.** `.env*`(`.env.example` 제외)를 열지 않는다. 로그에 학생 이름, 전화번호, 메모 원문, 사진 URL을 남기지 않는다.
 11. **실제 학생 데이터를 저장소에 넣지 않는다.** `fixtures/`와 테스트는 가짜 이름과 `010-0000-00xx` 번호만 쓴다.
 
-## AI 호출 규칙
+## AI 호출 규칙 (Phase 9, 선택 기능에서만)
+- Phase 1~8에는 `@anthropic-ai/sdk` 의존성도, `src/server/llm/`도 만들지 않는다
 - Anthropic SDK는 `src/server/llm/`에서만 부른다. 모델 ID는 환경 변수(`FEEDBACK_MODEL`, `MONTHLY_MODEL`, `VLM_MODEL`)로만 정한다
 - 출력은 Structured Outputs(JSON Schema)로 받고 Zod로 다시 검증한다
 - 바뀌지 않는 부분(지시문, 문체 규칙, 예시)을 앞에 두고 프롬프트 캐싱을 건다. 학생별 입력은 맨 뒤에 둔다

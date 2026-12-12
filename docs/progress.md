@@ -10,6 +10,11 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+### 2026-12-12 AI 없이 시작 (ADR 0009)
+- Phase 4를 '주간 피드백 작성과 검토'(문장 모음, 검사, 승인)로 바꾸고, AI 초안과 손글씨 인식은 Phase 9(선택)로 옮김
+- Phase 6은 AI 설정 대신 작성 지표와 기능 스위치, Phase 7 총평은 강사 작성, Phase 8은 음성 메모와 글 모음만
+- 문장 모음 `config/cosmo/phrase-bank.json` 초안 추가
+
 ### 2026-12-12 클래스데이 양식 반영
 - 실제 파일 3종(과정 현황, 학생명부, SMS 수신자 양식)으로 열 구성 확인 → `docs/spec/classday-formats.md`
 - 빈 수신자 양식을 `config/cosmo/`에, 가짜 과정 현황, 학생명부를 `fixtures/classday/`에. 실제 학생, 직원 정보는 넣지 않음

@@ -1,4 +1,6 @@
-# 프롬프트
+# 프롬프트 (Phase 9, 선택)
+
+Phase 1~8에서는 쓰지 않는다 (ADR 0009). `feedback_v1.md`는 Phase 9용으로 미리 둔 초안이다.
 
 - 파일 이름: `<용도>_v<번호>.md` (`feedback_v1.md`, `monthly_v1.md`). **한 번 쓴 버전은 고치지 않는다** (훅이 막음). 바꿀 때는 `/prompt-bump`
 - 사용 중인 버전은 `config/cosmo/ai.json`의 `promptVersions`
