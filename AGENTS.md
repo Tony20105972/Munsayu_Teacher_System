@@ -16,7 +16,7 @@
 ## 문서 지도
 | 언제 | 읽을 문서 |
 |---|---|
-| Phase 시작, 완료 기준 확인 | `docs/plan/phases.md` |
+| Phase 시작, 완료 기준 확인 | `docs/plan/phases.md` (카드), `docs/plan/phases/phase-N-*.md` (상세 설계) |
 | 화면 만들 때 | `docs/spec/teacher-screens.md`, `docs/spec/report-screens.md`, 시안 `docs/design/mockups/` |
 | 테이블 만들거나 바꿀 때 | `docs/spec/data-model.md` |
 | 모듈 위치, 의존 방향 | `docs/architecture.md` |
