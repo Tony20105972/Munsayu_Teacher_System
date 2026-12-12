@@ -36,6 +36,7 @@
 | `pnpm verify:fast` | typecheck + lint + test + guards + copy | 바꿀 때마다 |
 | `pnpm verify` | verify:fast + build + e2e | 커밋 전 필수 |
 | `pnpm screens` | 화면 캡처 (`artifacts/screens/`) | 시안과 비교할 때 |
+| `pnpm db:seed` | 가짜 데이터 넣기 (`fixtures/`) | 로컬 DB만 |
 | `pnpm db:generate` | 마이그레이션 생성 | |
 | `pnpm db:migrate` / `pnpm db:rollback` | 적용, 되돌리기 | **실행 전 확인** |
 | `pnpm eval -- --cases <파일>` | AI 피드백 품질 검증 | **API 비용 발생, 실행 전 확인** |
