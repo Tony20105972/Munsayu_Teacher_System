@@ -12,6 +12,10 @@
     "nameFormat": "{학생명} 보호자",
     "nameFormatStatus": "Phase 5 멈춤 항목: 수신자 이름이 학부모에게 보일 수 있어 확인 필요"
   },
-  "weekly": { "variables": ["학생명", "주차", "어휘", "과제", "강점", "보완점", "링크"] },
+  "weekly": {
+    "$comment": "v2 (2026-12-12): C열 '문자'는 weeklyLms를 학생 값으로 채운 완성본. 클래스데이 템플릿 A는 {문자} 하나, 템플릿 B는 나눈 변수로 같은 문자를 만든다. 두 템플릿 문안: docs/spec/classday-formats.md 3절",
+    "messageVariable": "문자",
+    "variables": ["문자", "학생명", "반", "주차", "수업", "어휘", "과제", "강점", "보완점", "링크", "기한"]
+  },
   "monthly": { "variables": ["학생명", "월", "어휘평균", "과제완료율", "링크"] }
 }
