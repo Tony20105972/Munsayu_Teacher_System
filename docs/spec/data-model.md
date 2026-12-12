@@ -11,12 +11,12 @@
 | 1 | `branches` | name(unique), phone, address | 설계 |
 | 1 | `staff` | auth_user_id, email(unique, 소문자), name, role(`hq_admin`, `branch_manager`, `teacher`), branch_id, active, last_login_at | 설계 |
 | 1 | `audit_logs` | actor_staff_id, action, target_type, target_id, branch_id, summary(PII 없음) | 설계 |
-| 2 | `classes` | branch_id, name, grade, weekday(0~6), start_time, end_time, track(독해반, 논리반), active, archived_at | 설계 |
+| 2 | `classes` | branch_id, name, grade, weekday(0~6), start_time, end_time, track(독해반, 논리반), classday_label(클래스데이 출석반 원문, unique per branch), active, archived_at | 설계 |
 | 2 | `staff_class_assignments` | (staff_id, class_id) | 설계 |
 | 2 | `students` | branch_id, name `PII`, given_name `PII`, grade, school `PII`, status(enrolled, paused, left), spectrum_student_id, archived_at | 설계 |
 | 2 | `enrollments` | student_id, class_id, start_date, end_date | 설계 |
-| 2 | `guardians` | student_id, name `PII`, relation, phone `PII`(숫자만), is_primary, active | 설계 |
-| 2 | `roster_imports` | branch_id, created_by, file_name, mapping, rows `PII`(반영 후 null), summary, status | 설계 |
+| 2 | `guardians` | student_id, name `PII`(없을 수 있음), relation(없을 수 있음), phone `PII`(숫자만), is_primary, active | 설계 |
+| 2 | `roster_imports` | branch_id, kind(courses, roster), created_by, file_name, course_slot, mapping, rows `PII`(반영 후 null), summary, status | 설계 |
 | 3 | `class_weeks` | class_id, date, topic, topic_note, home_question. unique(class_id, date) | 설계 |
 | 3 | `lesson_records` | class_week_id, student_id, attendance(present, late, absent), memo, memo_updated_at | 설계 |
 | 3 | `assessments` | class_week_id, kind(vocab, reading, writing), title, max_score | 설계 |

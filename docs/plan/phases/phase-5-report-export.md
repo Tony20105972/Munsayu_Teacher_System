@@ -107,8 +107,8 @@ type WeeklyReportView = {
 | 함수 | 규칙 |
 |---|---|
 | `getSendBoard(scope, weekId)` | 보낼 학생(approved), 제외 학생과 사유(미승인, 결석, 메모 없음, **연락처 없음**, **문자 2000바이트 초과**), 이번 주 기존 내보내기(중복 경고), 최근 8주 이력과 열람률(열람된 링크 수 / 행 수) |
-| `buildWeeklyRows(scope, weekId)` | 학생마다 주 보호자(없으면 활성 보호자 중 첫째), 새 토큰 링크, 변수 값. 열 매핑과 수신자 이름 형식은 `config.classdayExport.weekly` |
-| `writeClassdayXlsx(templatePath, mapping, rows)` | exceljs로 원본 양식을 열어 `startRow`부터 값만 채움. 양식 파일이 없으면 "config/cosmo/classday-recipient-template.xlsx가 필요합니다" 오류 |
+| `buildWeeklyRows(scope, weekId)` | 학생마다 주 보호자(없으면 활성 보호자 중 첫째), 새 토큰 링크, 변수 값. 변수 순서는 `config.classdayExport.weekly.variables`, 수신자 이름은 `recipient.nameFormat` |
+| `writeClassdayXlsx(config.classdayExport, kind, rows)` | exceljs로 원본 양식(`SMS수신자` 시트)을 열어 **4행 C열부터 변수 이름**, **5행부터** A 이름, B 전화번호, C~ 변수 값만 채움. 1~3행 안내 문구, B열 서식과 검사 규칙은 그대로 (`docs/spec/classday-formats.md` 3절) |
 | `markSent(scope, batchId)` | 체크리스트 4개를 모두 체크했을 때만 (화면에서 강제), audit `export.mark_sent` |
 - 내려받기 라우트 `src/app/(teacher)/t/send/[weekId]/export/route.ts` (GET): 권한, scope → rows → batch, rows 저장 → audit `export.weekly` → 파일 `클래스데이_주간리포트_<반>_<주차>.xlsx`
 - 변수 값: 학생명, 주차(`weekLabel`), 어휘(`85%` 또는 `—`), 과제(`3/3`), 강점, 보완점(effectiveText), 링크(`config.share.reportBaseUrl` + 토큰)
@@ -131,7 +131,7 @@ type WeeklyReportView = {
 | `src/server/report/media-selection.test.ts` (PGlite) | 기본 규칙, override, 다른 학생 사진 제외, 보관 사진 제외 |
 | `src/server/report/weekly.test.ts` (PGlite + 저장소 mock) | 미승인이면 parent 모드 오류, 만료 링크, 빈 구역 숨김 값, 호칭 치환, 비교 문구 4종, 첨삭 원문 그대로 |
 | `src/server/export/rows.test.ts` | 제외 사유 5종, 수신자 이름 형식, 바이트 초과 표시, 다시 내려받아도 이전 링크가 계속 열림 |
-| `src/server/export/xlsx.test.ts` | 테스트에서 만든 양식에 값이 startRow부터 들어감, 양식 서식 유지 |
+| `src/server/export/xlsx.test.ts` | **저장소의 실제 빈 양식**으로: 4행 C~I에 변수 이름 7개, 5행부터 값, 1~3행 안내 문구와 B열 텍스트 서식 유지, 변수 15개 초과면 오류 |
 | `tests/guards/approved-only.test.ts` | report, export에서 approved 조건 (이제 실제 대상 파일 있음) |
 | `tests/e2e/report.spec.ts` | 가짜 사진 올리기 → 승인 → 엑셀 내려받기 → 엑셀의 링크로 390px에서 리포트 열기 → 탭, 확대 보기 → og 메타에 학생 이름 없음 → 링크 취소 후 만료 화면 |
 | `pnpm check:copy` | 리포트 컴포넌트 문구 |
@@ -162,7 +162,7 @@ type WeeklyReportView = {
 ## 정할 것
 | 항목 | 기본값 | 표시 |
 |---|---|---|
-| 클래스데이 수신자 양식 파일 | 없음 | **멈춤** (사용자가 `config/cosmo/`에 넣음) |
+| 클래스데이 수신자 양식 파일 | `config/cosmo/classday-recipient-template.xlsx` (2026-12-12 받음) | 확정 |
 | 엑셀 A열 수신자 이름 형식 | `{학생명} 보호자` (`classday-export.json`) | **멈춤** (학부모에게 보이는 이름일 수 있음) |
 | 리포트 도메인 | Vercel 기본 주소로 시작 | **멈춤** (학원 도메인 쓸지) |
 | 링크 열람 기한 | 30일 | 기본값 |

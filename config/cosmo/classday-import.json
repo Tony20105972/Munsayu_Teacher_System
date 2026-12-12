@@ -1,0 +1,33 @@
+{
+  "$comment": "클래스데이에서 내려받은 엑셀을 가져올 때 쓰는 열 이름과 값 변환. 반은 '과정관리 > 과정현황', 학생은 과정별 '학생명부'. 양식 설명: docs/spec/classday-formats.md",
+  "courses": {
+    "sheet": "과정 현황",
+    "headerRow": 1,
+    "columns": {
+      "courseName": "과정명",
+      "category": "과정 분류",
+      "grade": "학년",
+      "attendanceClass": "출석반",
+      "startDate": "개강일",
+      "status": "상태"
+    },
+    "attendanceClassPattern": "^(?<name>.+?)\\s+(?<weekday>[일월화수목금토])\\s+(?<time>\\d{1,2}:\\d{2})$",
+    "courseNamePattern": "^(?<day>[일월화수목금토])요일\\((?<start>\\d{1,2}:\\d{2})~(?<end>\\d{1,2}:\\d{2})\\)$",
+    "trackKeywords": { "논리": "논리반", "독해": "독해반" },
+    "skipWhenEmpty": "attendanceClass"
+  },
+  "roster": {
+    "sheet": "학생명부",
+    "headerRow": 1,
+    "columns": {
+      "status": "상태",
+      "name": "이름",
+      "school": "학교",
+      "baseClass": "기본 출석반",
+      "guardianPhone": "보호자 HP"
+    },
+    "ignoreColumns": ["구분", "시작 회차", "수강 형태", "학생 HP", "교재", "과정 메모", "학생 메모"],
+    "statusMap": { "수강중": "enrolled", "퇴반": "left" },
+    "fileNamePattern": "(?<day>[일월화수목금토])요일(?<startH>\\d{1,2})_(?<startM>\\d{2})(?<endH>\\d{1,2})_(?<endM>\\d{2})"
+  }
+}
