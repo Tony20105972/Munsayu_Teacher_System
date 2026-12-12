@@ -1,0 +1,6 @@
+{
+  "$comment": "컨텍스트 한도 (토큰). warn을 넘으면 지금 작업을 마치고 /checkpoint, stop을 넘으면 체크포인트 외 도구가 막힌다. 모델 컨텍스트 크기에 맞게 조정.",
+  "warnTokens": 110000,
+  "stopTokens": 140000,
+  "warnEvery": 10000
+}

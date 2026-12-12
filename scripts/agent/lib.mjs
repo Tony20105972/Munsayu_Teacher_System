@@ -1,0 +1,43 @@
+// 에이전트 실행 스크립트 공용 함수 (Node 내장 모듈만)
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import path from 'node:path';
+
+export const ROOT = process.env.COSMO_ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+export const rel = (...p) => path.join(ROOT, ...p);
+export const sh = (cmd) => { try { return execSync(cmd, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
+
+export function phaseDocPath(n) {
+  const dir = rel('docs/plan/phases');
+  const f = existsSync(dir) && readdirSync(dir).find((x) => x.startsWith(`phase-${n}-`) && x.endsWith('.md'));
+  return f ? path.join(dir, f) : null;
+}
+
+/** 마크다운 절('## 제목')의 표 행을 [셀...] 배열로 */
+export function sectionTable(md, heading) {
+  const start = md.search(new RegExp(`^##\\s+${heading}\\s*$`, 'm'));
+  if (start < 0) return [];
+  const rest = md.slice(start).split('\n').slice(1);
+  const end = rest.findIndex((l) => /^##\s/.test(l));
+  return (end < 0 ? rest : rest.slice(0, end))
+    .filter((l) => /^\|/.test(l) && !/^\|\s*-/.test(l))
+    .map((l) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()))
+    .slice(1); // 머리 행 제외
+}
+
+export function parsePhaseDoc(n) {
+  const p = phaseDocPath(n);
+  if (!p) return null;
+  const md = readFileSync(p, 'utf8');
+  const slug = path.basename(p, '.md').replace(/^phase-\d+-/, '');
+  const tasks = sectionTable(md, '작업 순서').map(([no, title, check]) => ({ no: Number(no), title, check }));
+  const decisions = sectionTable(md, '정할 것').map(([item, def, mark]) => ({ item, def, stop: /멈춤/.test(mark || '') }));
+  const title = (md.match(/^#\s+(.+)$/m) || [])[1] || `Phase ${n}`;
+  return { path: path.relative(ROOT, p), slug, branch: `phase-${n}/${slug}`, title, tasks, decisions };
+}
+
+export const statePath = (n) => rel(`docs/runs/phase-${n}/state.md`);
+export const currentPhase = () => {
+  const f = rel('docs/runs/current');
+  return existsSync(f) ? readFileSync(f, 'utf8').trim() : null;
+};

@@ -2,22 +2,26 @@
 
 # Claude Code 전용 안내
 
-공통 규칙은 위 `AGENTS.md`다. 여기에는 Claude Code에서만 쓰는 장치를 적는다.
+공통 규칙은 위 `AGENTS.md`, 실행 절차는 `docs/agent/runbook.md`. 여기에는 Claude Code에서만 쓰는 장치를 적는다.
 
-## 시작할 때
-- `docs/progress.md` 맨 위를 읽고 현재 Phase와 다음 할 일을 확인한다
-- 새 Phase는 `/phase-start`, 끝낼 때는 `/phase-close`
-- 작업이 바뀌면 `/clear`로 맥락을 비운다. 필요한 내용은 문서와 진행표에 있다
-
-## 스킬 (`.claude/skills/`)
-| 스킬 | 언제 |
+## 짧은 명령
+| 입력 | 하는 일 |
 |---|---|
-| `/phase-start` | Phase 시작: 카드 읽기, 작업 쪼개기, 브랜치 |
-| `/phase-close` | 완료 기준 점검, 점검 에이전트 실행, 진행표 갱신, 보고 |
-| `/db-change` | 테이블 추가, 변경: 스키마 → 생성 → 적용 → 되돌리기 확인 |
-| `/prompt-bump` | 프롬프트 새 버전 만들고 eval로 비교 |
-| `/run-eval` | AI 피드백 품질 검증 (비용 확인 후) |
-| `/ui-check` | 화면 캡처 후 시안과 나란히 비교 |
+| `/phase N` (또는 "Phase N") | 점검 → 브랜치 → 상태 파일 → 작업 반복(작업마다 커밋, 푸시) → 닫기와 보고서, PR |
+| `/resume` (또는 "이어서") | 상태 파일에서 이어받기. 새 세션의 첫 명령 |
+| `/checkpoint` | 컨텍스트 경고가 오면 저장하고 세션 끝내기 |
+| `/phase-close` | 완료 기준 확인, 점검 에이전트, 보고서 `docs/reports/phase-N.md`, PR |
+| `/db-change` | 스키마 → 생성 → 적용 → 되돌리기 확인 |
+| `/prompt-bump` | 프롬프트 새 버전과 eval 비교 |
+| `/run-eval` | AI 품질 검증 (비용 확인 후) |
+| `/ui-check` | 구현 화면과 시안을 같은 크기로 캡처해 비교 |
+
+## 컨텍스트와 실행 시간
+- 세션을 시작하면 훅이 진행 중인 Phase 상태 몇 줄을 넣어 준다. 문서를 처음부터 읽지 않는다
+- 컨텍스트가 `.claude/budget.json`의 `warnTokens`(110k)를 넘으면 경고: 지금 작업만 끝내고 `/checkpoint`
+- `stopTokens`(140k)를 넘으면 체크포인트에 필요한 도구(상태 파일, 커밋, 푸시) 말고는 훅이 막는다. 새 세션에서 `/resume`
+- 작업이 바뀌면 `/clear`. 넓은 검색은 탐색 하위 에이전트에게 맡기고 결론만 받는다
+- 사람 없이 끝까지: `scripts/agent/loop.sh N` (세션마다 새 컨텍스트)
 
 ## 점검 에이전트 (`.claude/agents/`, 모두 읽기 전용)
 | 에이전트 | 점검 내용 |
@@ -27,12 +31,15 @@
 | `copy-reviewer` | 학부모 문장: 번역투, 가운데점, 비교, 평가 표현 |
 | `spec-checker` | 구현이 사양 문서, 시안과 다른 곳 |
 
-Phase를 닫기 전에 해당되는 에이전트를 돌린다. 에이전트는 파일을 고치지 않고 목록만 낸다.
-
 ## 훅 (`.claude/hooks/`)
-- `protect-files.mjs`: `.env*`, 기존 프롬프트 버전, 적용된 마이그레이션, 시안 파일 수정을 막는다. `config/cosmo/message-format.json` 수정은 확인을 받는다
-- `format.mjs`: 파일을 고친 뒤 Prettier로 정리한다 (없으면 건너뜀)
-- 훅에 막히면 우회하지 말고 이유를 사용자에게 알린다
+| 훅 | 언제 | 하는 일 |
+|---|---|---|
+| `protect-files.mjs` | 도구 쓰기 전 | `.env*`, 기존 프롬프트, 적용된 마이그레이션, 시안 수정과 main 푸시, 강제 푸시 차단. 문안 구조, 가드 수정은 확인 |
+| `budget.mjs` | 도구 쓰기 전후 | 컨텍스트 경고와 정지 |
+| `session-start.mjs` | 세션 시작 | 진행 중인 Phase 상태 주입 |
+| `format.mjs` | 파일 고친 뒤 | Prettier (없으면 건너뜀) |
+
+훅에 막히면 우회하지 말고 이유를 사용자에게 알린다.
 
 ## 경로별 규칙 (`.claude/rules/`)
 해당 경로 파일을 다룰 때 자동으로 붙는다: AI 피드백, DB, 리포트 페이지, 강사 화면, 사진과 미디어.

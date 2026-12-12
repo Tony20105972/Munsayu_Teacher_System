@@ -14,6 +14,8 @@ pnpm add -D drizzle-kit vitest @vitest/coverage-v8 @electric-sql/pglite @playwri
 pnpm exec playwright install chromium
 ```
 - 이미 있는 `README.md`, `AGENTS.md`, `.gitignore`는 덮어쓰지 않는다 (create-next-app이 물으면 유지)
+- `package.json`에 `"packageManager": "pnpm@<설치한 버전>"` (CI의 pnpm 설정이 읽음), `.nvmrc`에 `22`
+- `supabase init` → `supabase/config.toml` (CI e2e가 이 파일이 있으면 로컬 Supabase를 띄움)
 - `tsconfig.json`: `"strict": true`, `"noUncheckedIndexedAccess": true`
 
 ## 2. package.json scripts (이름 그대로)

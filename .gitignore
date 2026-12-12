@@ -14,3 +14,4 @@ test-results/
 .claude/settings.local.json
 eval/results/*.json
 !eval/results/.gitkeep
+.claude/.budget-state.json

@@ -25,6 +25,7 @@ if (tool === 'Bash') {
     decide('deny', '비밀값 파일(.env*)을 읽는 명령은 막혀 있습니다 (AGENTS.md 규칙 10).');
   }
   if (/git\s+push\b.*(--force|\s-f\b)/.test(cmd)) decide('deny', '강제 푸시는 막혀 있습니다.');
+  if (/git\s+push\b.*\b(origin\s+)?(HEAD:)?(main|master)\b/.test(cmd)) decide('deny', 'main에 직접 푸시하지 않습니다. Phase 브랜치로 푸시하고 PR을 만드세요.');
   if (/drizzle-kit\s+push/.test(cmd)) decide('deny', 'drizzle-kit push 대신 db:generate → db:migrate를 씁니다 (/db-change).');
   process.exit(0);
 }
