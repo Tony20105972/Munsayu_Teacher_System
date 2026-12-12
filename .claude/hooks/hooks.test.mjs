@@ -16,8 +16,8 @@ function root() {
   }
   return d;
 }
-const hook = (d, name, input) => {
-  const o = execFileSync('node', [path.join(here, name)], { input: JSON.stringify(input), env: { ...process.env, CLAUDE_PROJECT_DIR: d }, encoding: 'utf8' });
+const hook = (d, name, input, extraEnv = {}) => {
+  const o = execFileSync('node', [path.join(here, name)], { input: JSON.stringify(input), env: { ...process.env, HARNESS_HEADLESS: '', CLAUDE_PROJECT_DIR: d, ...extraEnv }, encoding: 'utf8' });
   return o ? JSON.parse(o).hookSpecificOutput : null;
 };
 const decision = (d, input) => hook(d, 'protect-files.mjs', input)?.permissionDecision ?? 'allow';
@@ -41,6 +41,14 @@ test('protect-files: 막을 것, 물을 것, 통과할 것', () => {
     [{ tool_name: 'Bash', tool_input: { command: 'pnpm drizzle-kit push' } }, 'deny'],
   ];
   for (const [input, want] of cases) assert.equal(decision(d, input), want, JSON.stringify(input));
+});
+
+test('병합: 대화형은 통과, --admin과 자동 실행은 막음', () => {
+  const d = root();
+  const merge = (command, env) => hook(d, 'protect-files.mjs', { tool_name: 'Bash', tool_input: { command } }, env)?.permissionDecision ?? 'allow';
+  assert.equal(merge('gh pr merge 5 --merge --delete-branch'), 'allow');
+  assert.equal(merge('gh pr merge 5 --merge --admin'), 'deny');
+  assert.equal(merge('gh pr merge 5 --merge', { HARNESS_HEADLESS: '1' }), 'deny');
 });
 
 test('budget: 경고 → 정지 → 체크포인트 도구만 → 새 세션은 자유', () => {

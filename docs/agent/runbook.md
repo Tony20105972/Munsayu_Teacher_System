@@ -53,9 +53,15 @@
 5. `docs/agent/report-template.md` 양식으로 `docs/reports/phase-N.md` 작성 (사실은 facts 파일에서 옮기고, 판단과 남은 문제만 직접 씀)
 6. `docs/progress.md` 갱신 (현재 Phase를 N+1로), `node scripts/agent/state.mjs finish`
 7. 커밋, 푸시 → `gh pr create --base main --title "Phase N: <이름>" --body-file docs/reports/phase-N.md` (gh가 없으면 PR 주소만 안내)
-8. 사용자에게 보고서 요약 3줄과 PR 주소. **main 병합은 사용자가 한다**
+8. CI 기다리기: `gh pr checks <번호> --watch`. 실패하면 고쳐서 푸시하고 다시 기다린다 (3번 넘으면 `blocked`)
+9. **병합 확인 (한 번):** 사용자에게 보고서 요약 3줄, PR 주소, CI 결과, 변경 감시의 주의 사항을 보이고 "main에 병합할까요?"를 묻는다
+   - 승인 → `gh pr merge <번호> --merge --delete-branch` → `git switch main && git pull --ff-only` → 진행표에 병합 커밋 한 줄
+   - 보류, 수정 요청 → 고친 뒤 8번부터
+   - CI가 실패한 PR은 묻지도 병합하지도 않는다. `--admin`(검사 건너뛰기) 금지
+   - 자동 실행(`loop.sh`)에서는 묻지 못하므로 병합하지 않고 PR까지만. 다음 대화형 세션의 `이어서` 또는 `병합`에서 9번부터
 
 ## 5. 자동 실행 (사람 없이 여러 세션 이어 달리기)
 `scripts/agent/loop.sh N`이 새 세션을 띄워 `이어서`를 반복한다. 세션마다 컨텍스트가 새로 시작된다.
 - 상태가 `done` 또는 `blocked`가 되거나 최대 반복(기본 8)에 닿으면 멈춤
+- 병합은 하지 않는다 (`HARNESS_HEADLESS=1`이면 보호 훅이 `gh pr merge`를 막는다). 끝나면 대화형 세션에서 `병합`
 - 멈춤 항목 질문은 자동 실행에서는 `blocked`가 된다. 답을 `answers.md`에 적고 다시 실행

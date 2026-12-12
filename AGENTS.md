@@ -16,6 +16,7 @@
 |---|---|
 | `Phase N`, `Phase N 시작` | `docs/agent/runbook.md` 1절: 점검, 브랜치, 상태 파일, 작업 반복, 닫기와 보고서 |
 | `이어서` | runbook 2절: `docs/runs/phase-N/state.md`에서 이어받기 |
+| `병합` | runbook 4절 8~9번: CI 확인 후 한 번 묻고 main에 병합 |
 | (컨텍스트가 커지면 스스로) | runbook 3절: 체크포인트 저장 후 세션 끝 |
 
 **컨텍스트 아끼기:** 필요한 문서 절만 읽고, 명령 출력은 줄여서 보고(`pnpm verify:fast`는 기본이 간결 모드), 작업 하나마다 커밋한다. 자세한 것은 runbook 0절.
@@ -130,3 +131,4 @@ drizzle/              마이그레이션
 - 브랜치: `phase-N/<설계 파일 이름>` (예: `phase-2/roster`, preflight가 알려 줌)
 - 커밋: `feat(roster): 명단 엑셀 가져오기` 형식. **작업 하나에 커밋 하나, 커밋마다 푸시** (CI가 작업 단위로 기록)
 - `main`에 직접 푸시하지 않는다. 강제 푸시하지 않는다
+- main 반영은 PR 병합으로만: CI 통과 + 사용자에게 한 번 확인 후 에이전트가 `gh pr merge --merge` (runbook 4절)

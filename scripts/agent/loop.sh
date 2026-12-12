@@ -16,8 +16,8 @@ for i in $(seq 1 "$MAX"); do
   before=$(done_count)
   echo "[$i/$MAX] $AGENT ← $prompt"
   case "$AGENT" in
-    claude) claude -p "$prompt" --max-turns "$TURNS" --permission-mode acceptEdits 2>&1 | tail -n 15 ;;
-    codex)  codex exec "$prompt" 2>&1 | tail -n 15 ;;
+    claude) HARNESS_HEADLESS=1 claude -p "$prompt" --max-turns "$TURNS" --permission-mode acceptEdits 2>&1 | tail -n 15 ;;
+    codex)  HARNESS_HEADLESS=1 codex exec "$prompt" 2>&1 | tail -n 15 ;;
     *) echo "AGENT는 claude 또는 codex"; exit 1 ;;
   esac
   node scripts/agent/state.mjs show 2>/dev/null | head -n 4

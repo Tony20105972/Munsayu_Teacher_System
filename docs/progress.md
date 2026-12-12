@@ -1,7 +1,7 @@
 # 진행표
 
 ## 현재 Phase: 0 (저장소 기반)
-- 다음 할 일: `docs/plan/phases.md` Phase 0. `/phase-start 0`
+- 다음 할 일: Phase 0. `Phase 0` (또는 `/phase 0`)
 - 막힌 것: 없음
 
 ## 임시 결정

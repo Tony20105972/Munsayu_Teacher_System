@@ -10,7 +10,7 @@
 | `/phase N` (또는 "Phase N") | 점검 → 브랜치 → 상태 파일 → 작업 반복(작업마다 커밋, 푸시) → 닫기와 보고서, PR |
 | `/resume` (또는 "이어서") | 상태 파일에서 이어받기. 새 세션의 첫 명령 |
 | `/checkpoint` | 컨텍스트 경고가 오면 저장하고 세션 끝내기 |
-| `/phase-close` | 완료 기준 확인, 점검 에이전트, 보고서 `docs/reports/phase-N.md`, PR |
+| `/phase-close` (또는 "병합") | 완료 기준 확인, 점검 에이전트, 보고서 `docs/reports/phase-N.md`, PR, CI 통과 후 한 번 확인받고 main 병합 |
 | `/db-change` | 스키마 → 생성 → 적용 → 되돌리기 확인 |
 | `/prompt-bump` | 프롬프트 새 버전과 eval 비교 (Phase 9) |
 | `/run-eval` | AI 품질 검증, 비용 확인 후 (Phase 9) |

@@ -25,6 +25,8 @@ if (tool === 'Bash') {
     decide('deny', '비밀값 파일(.env*)을 읽는 명령은 막혀 있습니다 (AGENTS.md 규칙 10).');
   }
   if (/git\s+push\b.*(--force|\s-f\b)/.test(cmd)) decide('deny', '강제 푸시는 막혀 있습니다.');
+  if (/gh\s+pr\s+merge\b.*--admin/.test(cmd)) decide('deny', '검사를 건너뛰는 병합(--admin)은 막혀 있습니다.');
+  if (/gh\s+pr\s+merge\b/.test(cmd) && process.env.HARNESS_HEADLESS === '1') decide('deny', '자동 실행에서는 병합하지 않습니다. 대화형 세션에서 사용자 확인 후 병합하세요.');
   if (/git\s+push\b.*\b(origin\s+)?(HEAD:)?(main|master)\b/.test(cmd)) decide('deny', 'main에 직접 푸시하지 않습니다. Phase 브랜치로 푸시하고 PR을 만드세요.');
   if (/drizzle-kit\s+push/.test(cmd)) decide('deny', 'drizzle-kit push 대신 db:generate → db:migrate를 씁니다 (/db-change).');
   process.exit(0);
