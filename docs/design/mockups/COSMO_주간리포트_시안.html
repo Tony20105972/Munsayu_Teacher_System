@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="문해와 사유 학습 리포트">
+<meta property="og:description" content="선생님이 보낸 학습 리포트입니다">
+<title>문해와 사유 학습 리포트</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5/900.css">
+<style>
+:root{
+  --navy-900:#14204A; --blue-600:#3F5E9E; --yellow-400:#F4C04E; --green-500:#3E9C86;
+  --paper:#F5F2EB; --slate-600:#4B5675; --line-200:#DCE2F2;
+  --tint-blue:#EEF1FB; --tint-yellow:#FFF6DE; --tint-green:#E3F5EF; --gray-50:#F3F4F7;
+  --mist-300:#D5DCEB; --mist-400:#B9C3E6; --amber-700:#8A6200; --red-600:#D23B2E;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  color:var(--navy-900);background:#E9ECF3;font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+button{font:inherit;color:inherit}
+.page{max-width:480px;margin:0 auto;background:#fff;min-height:100vh}
+.mock{background:var(--navy-900);color:var(--mist-300);font-size:12px;text-align:center;padding:6px 12px;line-height:1.5}
+
+.hd{background:var(--paper);padding:28px 24px 24px}
+.brand{display:flex;align-items:center;gap:8px;color:var(--blue-600);font-weight:700;font-size:14px}
+.orb{width:14px;height:14px;border-radius:50%;background:var(--navy-900);position:relative;flex:0 0 14px}
+.orb::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--yellow-400);top:-2px;right:-3px}
+.name{font-size:28px;font-weight:900;margin-top:18px;line-height:1.3}
+.sub{font-size:18px;font-weight:700;margin-top:2px;line-height:1.4}
+.bar{width:40px;height:5px;background:var(--yellow-400);border-radius:3px;margin:14px 0 12px}
+.meta{font-size:13px;color:var(--slate-600);line-height:1.6}
+
+.body{padding:24px 24px 8px}
+.sec{margin-bottom:28px}
+.h{font-size:17px;font-weight:900;margin-bottom:10px;line-height:1.4}
+.hs{font-size:13px;color:var(--slate-600);margin:-6px 0 10px;line-height:1.55}
+
+.kpis{display:grid;gap:10px;margin-bottom:28px}
+.kpi{background:var(--navy-900);border-radius:16px;padding:16px 14px 14px;color:#fff}
+.kpi .lb{font-size:13px;color:var(--mist-400);font-weight:700;line-height:1.4}
+.kpi .num{font-size:32px;font-weight:900;color:var(--yellow-400);line-height:1.2;margin-top:6px}
+.kpi .num small{font-size:15px;font-weight:700;color:var(--mist-300);margin-left:2px}
+.kpi .ds{font-size:12px;color:var(--mist-300);margin-top:6px;line-height:1.5}
+
+.note{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:14px 16px;border-left:5px solid;margin-bottom:10px}
+.note.s{background:var(--tint-blue);border-color:var(--blue-600)}
+.note.i{background:var(--tint-yellow);border-color:var(--yellow-400)}
+.note.x{background:var(--tint-green);border-color:var(--green-500)}
+.ic{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.note.s .ic{background:var(--blue-600)} .note.i .ic{background:var(--yellow-400)} .note.x .ic{background:var(--green-500)}
+.note .lb{font-size:12px;font-weight:700;line-height:1.4}
+.note.s .lb{color:var(--blue-600)} .note.i .lb{color:var(--amber-700)} .note.x .lb{color:var(--green-500)}
+.note .tx{font-size:16px;font-weight:700;line-height:1.55;margin-top:2px}
+
+.cmt{border:1px solid var(--line-200);border-radius:12px;padding:18px 16px}
+.cmt .who{font-size:13px;color:var(--slate-600);margin-bottom:8px}
+.cmt p+p{margin-top:10px}
+
+/* 글쓰기 (첨삭본) */
+.wr-task{background:var(--tint-blue);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.wr-task .k{font-size:12px;font-weight:700;color:var(--blue-600);line-height:1.4}
+.wr-task .t{font-size:15px;font-weight:700;line-height:1.5}
+.wr-tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--gray-50);border-radius:12px;padding:4px;gap:4px;margin-bottom:10px}
+.wr-tab{border:0;background:transparent;border-radius:9px;padding:8px 4px;font-size:13px;font-weight:700;color:var(--slate-600);cursor:pointer;line-height:1.3}
+.wr-tab .n{display:inline-flex;width:18px;height:18px;border-radius:50%;background:var(--line-200);color:var(--navy-900);font-size:11px;align-items:center;justify-content:center;margin-right:4px}
+.wr-tab[aria-selected=true]{background:#fff;color:var(--navy-900);box-shadow:0 0 0 1px var(--line-200)}
+.wr-tab[aria-selected=true] .n{background:var(--navy-900);color:var(--yellow-400)}
+.wr-fig{display:none;margin:0}
+.wr-fig.on{display:block}
+.shot{position:relative;display:block;width:100%;border:1px solid var(--line-200);border-radius:12px;overflow:hidden;background:#FBF9F3;cursor:zoom-in;padding:0}
+.shot img{display:block;width:100%;height:auto}
+.shot .zoom{position:absolute;right:8px;top:8px;background:rgba(20,32,74,.85);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;line-height:1.6}
+.wr-fig figcaption{font-size:12px;color:var(--slate-600);margin-top:6px;line-height:1.5}
+.red-notes{border:1px solid #F3C9C4;background:#FFF7F6;border-radius:12px;padding:14px 16px;margin-top:12px}
+.red-notes .k{font-size:12px;font-weight:700;color:var(--red-600);margin-bottom:6px;line-height:1.4}
+.red-notes ol{padding-left:18px;font-size:14px;line-height:1.65}
+.red-notes li+li{margin-top:4px}
+
+/* 수업 자료 갤러리 */
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.gal figure{flex:0 0 72%;scroll-snap-align:start;margin:0}
+.gal .shot{aspect-ratio:4/3;background:var(--gray-50)}
+.gal .shot img{width:100%;height:100%;object-fit:contain;object-position:center}
+.gal figcaption{font-size:13px;line-height:1.5;margin-top:6px}
+.gal figcaption b{display:block;font-size:12px;color:var(--blue-600)}
+
+.q{background:var(--navy-900);border-radius:16px;padding:20px 18px;color:#fff}
+.badge{display:inline-block;background:var(--yellow-400);color:var(--navy-900);font-size:12px;font-weight:900;border-radius:6px;padding:2px 8px;line-height:1.6}
+.q .qq{font-size:18px;font-weight:700;line-height:1.55;margin-top:12px}
+.q .gd{font-size:13px;color:var(--mist-300);margin-top:12px;line-height:1.65}
+
+.ft{border-top:1px solid var(--line-200);margin:8px 24px 0;padding:18px 0 32px;font-size:12px;color:var(--slate-600);line-height:1.7}
+.ft b{color:var(--navy-900)}
+.ph{background:var(--gray-50);border:1px dashed var(--mist-400);border-radius:4px;padding:0 4px}
+.print-only{display:none}
+
+/* 확대 보기 */
+.lb-wrap{position:fixed;inset:0;background:rgba(10,14,30,.94);display:none;flex-direction:column;z-index:50}
+.lb-wrap.on{display:flex}
+.lb-top{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:12px 16px;font-size:14px;line-height:1.4}
+.lb-top b{font-weight:700}
+.lb-x{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.lb-stage{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:8px}
+.lb-stage img{max-width:100%;height:auto;background:#fff;border-radius:6px;transform-origin:top center}
+.lb-stage.zoomed img{max-width:none;width:200%}
+.lb-nav{display:flex;justify-content:space-between;gap:10px;padding:10px 16px 18px}
+.lb-nav button{flex:1;border:0;border-radius:10px;padding:10px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer}
+.lb-nav button:disabled{opacity:.3}
+.lb-cap{color:var(--mist-300);font-size:13px;text-align:center;padding:0 16px;line-height:1.5}
+
+.kpis{grid-template-columns:1fr 1fr}
+.lesson{background:var(--tint-blue);border-radius:12px;padding:16px}
+.lesson .t{font-weight:700;font-size:16px;line-height:1.5}
+.lesson .n{font-size:14px;color:var(--slate-600);margin-top:4px;line-height:1.65}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="mock">시안 (샘플 데이터와 샘플 이미지, 실제 학생 정보 아님)</div>
+
+  <header class="hd">
+    <div class="brand"><span class="orb"></span>문해와 사유</div>
+    <div class="name">김민준 학생</div>
+    <div class="sub">이번 주 학습 리포트</div>
+    <div class="bar"></div>
+    <div class="meta">대치본원 예비초6 논리반<br>2026년 12월 19일 (토) 수업</div>
+  </header>
+
+  <main class="body">
+    <div class="kpis">
+      <div class="kpi"><div class="lb">어휘 성취도</div><div class="num">85<small>%</small></div><div class="ds">지난주와 같은 수준을 유지했습니다</div></div>
+      <div class="kpi"><div class="lb">과제</div><div class="num">3<small>/ 3</small></div><div class="ds">이번 주 과제를 모두 마쳤습니다</div></div>
+    </div>
+
+    <section class="sec">
+      <h2 class="h">이번 주 수업</h2>
+      <div class="lesson">
+        <div class="t">『꼴찌에게 보내는 갈채』 토의</div>
+        <div class="n">사람을 평가할 때 과정과 결과 중 무엇이 더 중요한지 근거를 들어 이야기했습니다.</div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2 class="h">이번 주 모습</h2>
+      <div class="note s">
+        <span class="ic"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div><div class="lb">강점</div><div class="tx">자기 생각을 책 속 장면과 연결해 근거로 들었습니다.</div></div>
+      </div>
+      <div class="note i">
+        <span class="ic"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 2.5v6M7 11v.5" fill="none" stroke="#14204A" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+        <div><div class="lb">보완점</div><div class="tx">반대 의견을 먼저 정리한 뒤 답하는 연습이 필요합니다.</div></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2 class="h">선생님 코멘트</h2>
+      <div class="cmt">
+        <div class="who">담당 원다현 선생님</div>
+        <p>민준이는 이번 주 토의에서 마라톤 꼴찌 주자 장면을 직접 찾아 읽으며 과정도 평가받아야 한다고 말했습니다. 책에서 근거를 찾는 습관이 자리 잡고 있습니다.</p>
+        <p>다만 친구가 결과가 더 중요하다고 했을 때 바로 반박부터 했습니다. 다음 주에는 상대 의견을 한 문장으로 정리한 뒤 자기 생각을 말하는 연습을 함께 하겠습니다.</p>
+      </div>
+    </section>
+
+    <section class="sec" data-wr>
+      <h2 class="h">이번 주 글쓰기</h2>
+      <p class="hs">처음 쓴 글, 선생님 첨삭, 고쳐 쓴 글을 차례로 볼 수 있습니다.</p>
+      <div class="wr-task"><div class="k">고쳐 쓰기 과제</div><div class="t">과정과 결과 중 무엇이 더 중요할까?</div></div>
+      <div class="wr-tabs" role="tablist">
+        <button class="wr-tab" role="tab" aria-selected="false"><span class="n">1</span>초고</button>
+        <button class="wr-tab" role="tab" aria-selected="true"><span class="n">2</span>첨삭</button>
+        <button class="wr-tab" role="tab" aria-selected="false"><span class="n">3</span>고쳐 쓴 글</button>
+      </div>
+      <figure class="wr-fig"><button class="shot" data-group="wr" data-cap="초고"><img data-img="draft" alt="초고 원고 사진"><span class="zoom">크게 보기</span></button><figcaption>12월 19일 수업 중 처음 쓴 글</figcaption></figure>
+      <figure class="wr-fig on"><button class="shot" data-group="wr" data-cap="선생님 첨삭"><img data-img="marked" alt="선생님 첨삭 원고 사진"><span class="zoom">크게 보기</span></button><figcaption>빨간 글씨가 선생님 첨삭입니다</figcaption></figure>
+      <figure class="wr-fig"><button class="shot" data-group="wr" data-cap="고쳐 쓴 글"><img data-img="final" alt="고쳐 쓴 글 원고 사진"><span class="zoom">크게 보기</span></button><figcaption>첨삭을 보고 리라이팅 노트에 다시 쓴 글</figcaption></figure>
+      <div class="red-notes">
+        <div class="k">선생님 첨삭 (원문 그대로)</div>
+        <ol>
+          <li>'왜냐하면'으로 길게 잇지 말고 문장을 끊은 뒤 까닭을 따로 쓰자.</li>
+          <li>누가 억울한지 분명하게 써 보자.</li>
+          <li>누가 왜 박수를 쳤는지 책 속 장면으로 보여 주자.</li>
+          <li>반대 의견도 한 번 다뤄 보자.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2 class="h">수업 자료</h2>
+      <p class="hs">옆으로 넘겨 보세요. 누르면 크게 볼 수 있습니다.</p>
+      <div class="gal">
+        <figure><button class="shot" data-group="class" data-cap="판서"><img data-img="board" alt="판서 사진"></button><figcaption><b>판서</b>과정과 결과를 나눠 정리한 칠판</figcaption></figure>
+        <figure><button class="shot" data-group="class" data-cap="CORE 어휘 활동지"><img data-img="sheet" alt="어휘 활동지 사진"></button><figcaption><b>활동지</b>CORE 어휘: 평가와 판단 구별하기</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="q">
+        <span class="badge">함께 나눌 질문</span>
+        <div class="qq">열심히 했는데 결과가 좋지 않았던 적이 있었니? 그때 어떤 마음이 들었어?</div>
+        <div class="gd">정답이 있는 질문이 아닙니다. 아이의 이야기를 끝까지 들어 주시면 다음 수업 토의에 큰 도움이 됩니다.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ft">
+    <b>문해와 사유</b> <span class="ph">슬로건 자리</span><br>
+    문의 <span class="ph">02-000-0000</span> (대치본원)<br>
+    이 리포트는 2027년 1월 18일까지 열람할 수 있습니다.
+  </footer>
+</div>
+<script>
+/* 시안용 샘플 이미지 생성기: 원고지 첨삭본, 판서, 활동지 (실제 서비스에서는 강사가 올린 사진이 들어감) */
+const COSMO_IMG = (() => {
+  const FONT = "'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const uri = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const wrap = (W, H, body) =>
+    uri(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">${body}</svg>`);
+  function rng(seed) { let s = seed % 2147483647 || 7; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; }
+  const RED = '#D23B2E';
+
+  // 글자를 원고지 칸에 배치하고, 원문 글자 위치 -> (행, 열) 표를 만든다
+  function layout(text, cols) {
+    const pos = []; let row = 0, col = 1; // 첫 칸 들여쓰기
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '\n') { pos.push(null); row++; col = 1; continue; }
+      if (ch === ' ' && col === 0) { pos.push(null); continue; } // 줄 첫 칸 띄어쓰기 생략
+      pos.push({ row, col, ch });
+      col++; if (col === cols) { row++; col = 0; }
+    }
+    return pos;
+  }
+  function spans(pos, text, find) {
+    const i = text.indexOf(find); if (i < 0) return [];
+    const segs = {};
+    for (let k = i; k < i + find.length; k++) { const p = pos[k]; if (!p) continue; (segs[p.row] ||= []).push(p.col); }
+    return Object.entries(segs).map(([r, cs]) => ({ row: +r, c0: Math.min(...cs), c1: Math.max(...cs) }));
+  }
+
+  function manuscript({ title, text, marks = [], comment = '', seed = 7, rows = 12, check = '' }) {
+    const cols = 20, cell = 24, gap = 10, x0 = 30, y0 = 74, noteX = x0 + cols * cell + 14;
+    const W = noteX + 150; let H = y0 + rows * (cell + gap) + (comment ? 56 : 24);
+    const r = rng(seed), pos = layout(text, cols);
+    let g = `<text x="${x0}" y="38" font-size="15" font-weight="700" fill="#2b2b2b">${esc(title)}</text>`;
+    g += `<line x1="${x0}" y1="50" x2="${x0 + cols * cell}" y2="50" stroke="#CFB0B0"/>`;
+    const gc = '#DDA9A9';
+    for (let i = 0; i < rows; i++) {
+      const y = y0 + i * (cell + gap);
+      g += `<rect x="${x0}" y="${y}" width="${cols * cell}" height="${cell}" fill="none" stroke="${gc}"/>`;
+      for (let c = 1; c < cols; c++) g += `<line x1="${x0 + c * cell}" y1="${y}" x2="${x0 + c * cell}" y2="${y + cell}" stroke="${gc}" stroke-width="0.6"/>`;
+    }
+    pos.forEach(p => {
+      if (!p || p.ch === ' ' || p.row >= rows) return;
+      const cx = x0 + p.col * cell + cell / 2 + (r() - .5) * 2.2, cy = y0 + p.row * (cell + gap) + cell * .76 + (r() - .5) * 2;
+      const rot = ((r() - .5) * 9).toFixed(1);
+      g += `<text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" font-size="${(15.5 + r() * 1.6).toFixed(1)}" text-anchor="middle" fill="#3b3a38" transform="rotate(${rot} ${cx.toFixed(1)} ${cy.toFixed(1)})">${esc(p.ch)}</text>`;
+    });
+    let lastNoteY = 0;
+    marks.forEach(m => {
+      const ss = spans(pos, text, m.find); if (!ss.length) return;
+      ss.forEach(s => {
+        const y = y0 + s.row * (cell + gap), xa = x0 + s.c0 * cell, xb = x0 + (s.c1 + 1) * cell;
+        if (m.type === 'strike') g += `<path d="M${xa + 2} ${y + cell / 2 + 3} L${xb - 2} ${y + cell / 2 - 3}" stroke="${RED}" stroke-width="2.2" stroke-linecap="round"/>`;
+        if (m.type === 'under') {
+          let d = `M${xa + 2} ${y + cell + 3}`;
+          for (let x = xa + 2; x < xb - 2; x += 6) d += ` q3 3 6 0`;
+          g += `<path d="${d}" fill="none" stroke="${RED}" stroke-width="1.6"/>`;
+        }
+        if (m.type === 'circle') g += `<ellipse cx="${(xa + xb) / 2}" cy="${y + cell / 2}" rx="${(xb - xa) / 2 + 4}" ry="${cell / 2 + 5}" fill="none" stroke="${RED}" stroke-width="1.8" transform="rotate(-3 ${(xa + xb) / 2} ${y + cell / 2})"/>`;
+        if (m.type === 'insert') g += `<path d="M${xb - 3} ${y + cell + 6} l3 -6 l3 6" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${xb}" y="${y - 1}" font-size="14" font-weight="700" fill="${RED}" text-anchor="middle">${esc(m.text)}</text>`;
+      });
+      if (m.note) {
+        const s = ss[0]; let ny = Math.max(y0 + s.row * (cell + gap) + 14, lastNoteY + 6);
+        const lines = m.note.split('\n');
+        g += `<line x1="${x0 + cols * cell + 3}" y1="${ny - 4}" x2="${noteX - 3}" y2="${ny - 4}" stroke="${RED}" stroke-width="1"/>`;
+        lines.forEach((ln, k) => { g += `<text x="${noteX}" y="${ny + k * 16}" font-size="13" fill="${RED}">${esc(ln)}</text>`; });
+        lastNoteY = ny + (lines.length - 1) * 16 + 8;
+      }
+    });
+    const gridBottom = y0 + rows * (cell + gap);
+    if (comment) { const cy = Math.max(gridBottom + 26, lastNoteY + 22); g += `<text x="${x0}" y="${cy}" font-size="14" font-weight="700" fill="${RED}">${esc(comment)}</text>`; H = Math.max(H, cy + 30); }
+    H = Math.max(H, lastNoteY + 20);
+    if (check) {
+      const cx = W - 74, cy = H - 50;
+      g += `<circle cx="${cx}" cy="${cy}" r="36" fill="none" stroke="${RED}" stroke-width="2.4"/><text x="${cx}" y="${cy + 5}" font-size="12.5" font-weight="900" fill="${RED}" text-anchor="middle">${esc(check)}</text>`;
+    }
+    g = `<rect width="${W}" height="${H}" fill="#FBF9F3"/><rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#E6E0D2" stroke-width="2"/>` + g;
+    return wrap(W, H, g);
+  }
+
+  function board(title, left, right, question) {
+    const W = 760, H = 460;
+    let g = `<rect width="${W}" height="${H}" fill="#8A6B4A"/><rect x="14" y="14" width="${W - 28}" height="${H - 28}" fill="#2F4A3D"/>`;
+    const chalk = (x, y, s, size = 22, fill = '#F2F0E6', w = 400) => `<text x="${x}" y="${y}" font-size="${size}" font-weight="${w}" fill="${fill}" opacity="0.92">${esc(s)}</text>`;
+    g += chalk(46, 64, title, 26, '#F6E27A', 700);
+    g += `<line x1="380" y1="96" x2="380" y2="330" stroke="#F2F0E6" stroke-width="2" opacity=".6" stroke-dasharray="6 6"/>`;
+    g += chalk(60, 120, left[0], 24, '#9FE3C8', 700); left.slice(1).forEach((t, i) => g += chalk(70, 160 + i * 38, '- ' + t));
+    g += chalk(410, 120, right[0], 24, '#F7B3A1', 700); right.slice(1).forEach((t, i) => g += chalk(420, 160 + i * 38, '- ' + t));
+    g += chalk(46, 390, question, 22, '#F6E27A', 700);
+    g += `<rect x="14" y="${H - 30}" width="${W - 28}" height="16" fill="#6E5539"/>`;
+    return wrap(W, H, g);
+  }
+
+  function worksheet(title, items) {
+    const W = 600, H = 640; const r = rng(31);
+    let g = `<rect width="${W}" height="${H}" fill="#FFFFFF"/><rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#E2E5EE" stroke-width="2"/>`;
+    g += `<rect x="36" y="36" width="${W - 72}" height="54" rx="8" fill="#EEF1FB"/><text x="56" y="70" font-size="20" font-weight="900" fill="#14204A">${esc(title)}</text>`;
+    items.forEach((it, i) => {
+      const y = 130 + i * 160;
+      g += `<text x="44" y="${y}" font-size="16" font-weight="700" fill="#14204A">${i + 1}. ${esc(it.q)}</text>`;
+      for (let k = 0; k < 3; k++) g += `<line x1="44" y1="${y + 40 + k * 34}" x2="${W - 44}" y2="${y + 40 + k * 34}" stroke="#D5DCEB"/>`;
+      it.a.forEach((ln, k) => {
+        const rot = ((r() - .5) * 2).toFixed(1);
+        g += `<text x="52" y="${y + 34 + k * 34}" font-size="17" fill="#2E3A6B" transform="rotate(${rot} 52 ${y + 34 + k * 34})">${esc(ln)}</text>`;
+      });
+      if (it.mark) g += `<text x="${W - 120}" y="${y}" font-size="15" font-weight="700" fill="${RED}">${esc(it.mark)}</text>`;
+    });
+    return wrap(W, H, g);
+  }
+
+  /* ---- 샘플 세트: 1주차 고쳐 쓰기 ---- */
+  const T_DRAFT = '나는 과정이 더 중요하다고 생각한다 왜냐하면 결과만 보면 노력한 사람이 억울하기 때문이다 꼴찌 주자도 끝까지 달렸다 그래서 박수를 받았다 결과가 나빠도 과정이 좋으면 된다';
+  const T_FINAL = '나는 사람을 평가할 때 과정이 더 중요하다고 생각한다. 결과만 보면 끝까지 노력한 사람의 마음을 알 수 없기 때문이다. 책 속 꼴찌 주자는 순위와 상관없이 끝까지 달렸고, 길가의 사람들은 그 모습에 박수를 보냈다. 물론 결과가 중요하다는 친구의 말도 맞다. 하지만 좋은 결과도 결국 과정이 쌓여서 나온다.';
+  const TITLE = '과정과 결과 중 무엇이 더 중요할까?';
+  const sample = {
+    draft: manuscript({ title: TITLE + ' (초고)', text: T_DRAFT, seed: 11, rows: 7 }),
+    marked: manuscript({
+      title: TITLE + ' (첨삭)', text: T_DRAFT, seed: 11, rows: 7,
+      marks: [
+        { find: '생각한다', type: 'insert', text: '.' },
+        { find: '왜냐하면', type: 'strike', note: '문장을 끊고\n까닭은 따로 쓰자' },
+        { find: '억울하기', type: 'circle', note: '누가 억울한지\n분명하게' },
+        { find: '그래서 박수를 받았다', type: 'under', note: '누가 왜 박수를\n쳤는지 장면으로' },
+        { find: '과정이 좋으면 된다', type: 'under', note: '반대 의견도\n한 번 다뤄 보자' },
+      ],
+      comment: '근거가 분명해요. 책 장면을 더 살려서 고쳐 써 보세요.',
+    }),
+    final: manuscript({ title: TITLE + ' (고쳐 쓴 글)', text: T_FINAL, seed: 23, rows: 10, check: '잘 고쳤어요',
+      marks: [{ find: '길가의 사람들은 그 모습에 박수를 보냈다', type: 'under', note: '장면 근거가\n살아났어요' }] }),
+    board: board('과정과 결과, 무엇으로 평가할까?', ['과정', '끝까지 달린 꼴찌 주자', '노력과 성장', '보이지 않는 시간'], ['결과', '순위와 기록', '점수', '눈에 보이는 성과'], '내가 평가받고 싶은 방법은?'),
+    sheet: worksheet('CORE 어휘 활동지: 평가 / 판단', [
+      { q: '두 낱말의 뜻 차이를 써 보세요.', a: ['평가는 값어치를 매기는 것이고', '판단은 옳고 그름을 정하는 것이다.'], mark: '정확해요' },
+      { q: '알맞은 낱말을 넣어 문장을 만드세요.', a: ['선생님은 내 글을 꼼꼼히 평가해 주셨다.'] },
+      { q: '오늘 토의에서 내 생각을 한 문장으로.', a: ['결과보다 끝까지 달린 과정이 더 멋지다.'] },
+    ]),
+  };
+  // 월간 다른 주의 글 (썸네일용)
+  sample.weeks = [
+    { week: '1주 12/5', title: '내가 아끼는 물건 소개하기', img: manuscript({ title: '내가 아끼는 물건 소개하기', text: '내가 가장 아끼는 물건은 할머니가 주신 연필깎이다 낡았지만 손으로 돌릴 때 나는 소리가 좋다 이 물건을 보면 할머니 집 마루가 떠오른다', seed: 3, rows: 6, marks: [{ find: '좋다', type: 'insert', text: '.' }], comment: '떠오르는 장면이 좋아요.' }) },
+    { week: '2주 12/12', title: '헷갈리는 어휘로 문장 쓰기', img: manuscript({ title: '헷갈리는 어휘로 문장 쓰기', text: '결과와 결말은 비슷해 보이지만 다르다. 시험의 결과는 점수로 나오고 이야기의 결말은 마지막 장면으로 나온다.', seed: 5, rows: 6, check: '정확해요' }) },
+    { week: '3주 12/19', title: TITLE, img: sample.final },
+    { week: '4주 12/26', title: '반대 의견에 답하기', img: manuscript({ title: '반대 의견에 답하기', text: '친구는 결과가 좋아야 노력도 인정받는다고 했다. 그 말도 일리가 있다. 하지만 결과가 나쁘다고 노력이 사라지는 것은 아니다.', seed: 9, rows: 6, marks: [{ find: '일리가 있다', type: 'under', note: '상대 의견 정리\n아주 좋아요' }] }) },
+  ];
+  return { manuscript, board, worksheet, sample };
+})();
+
+(() => {
+  // 샘플 이미지 채우기 (실서비스: 서명 URL)
+  document.querySelectorAll('img[data-img]').forEach(im => {
+    let v = COSMO_IMG.sample; im.dataset.img.split('.').forEach(k => { v = v[k]; });
+    im.src = typeof v === 'string' ? v : v.img;
+  });
+  // 초고, 첨삭, 고쳐 쓴 글 탭
+  document.querySelectorAll('[data-wr]').forEach(w => {
+    const tabs = w.querySelectorAll('.wr-tab'), figs = w.querySelectorAll('.wr-fig');
+    tabs.forEach((t, i) => t.addEventListener('click', () => {
+      tabs.forEach((x, j) => x.setAttribute('aria-selected', String(i === j)));
+      figs.forEach((f, j) => f.classList.toggle('on', i === j));
+    }));
+  });
+  // 확대 보기
+  const box = document.createElement('div');
+  box.className = 'lb-wrap'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box.innerHTML = '<div class="lb-top"><b class="lb-t"></b><button class="lb-x" type="button">닫기</button></div>' +
+    '<div class="lb-stage"><img alt=""></div><div class="lb-cap">사진을 누르면 두 배로 커집니다</div>' +
+    '<div class="lb-nav"><button type="button" class="lb-p">이전</button><button type="button" class="lb-n">다음</button></div>';
+  document.body.appendChild(box);
+  const img = box.querySelector('img'), stage = box.querySelector('.lb-stage'), title = box.querySelector('.lb-t');
+  let list = [], idx = 0;
+  function show(i) {
+    idx = i; const b = list[i];
+    img.src = b.querySelector('img').src; img.alt = b.dataset.cap || '';
+    title.textContent = `${b.dataset.cap || ''}  (${i + 1}/${list.length})`;
+    stage.classList.remove('zoomed'); stage.scrollTop = 0;
+    box.querySelector('.lb-p').disabled = i === 0; box.querySelector('.lb-n').disabled = i === list.length - 1;
+  }
+  document.querySelectorAll('.shot').forEach(b => b.addEventListener('click', () => {
+    list = [...document.querySelectorAll(`.shot[data-group="${b.dataset.group}"]`)];
+    show(list.indexOf(b)); box.classList.add('on'); document.body.style.overflow = 'hidden';
+  }));
+  const close = () => { box.classList.remove('on'); document.body.style.overflow = ''; };
+  box.querySelector('.lb-x').onclick = close;
+  box.querySelector('.lb-p').onclick = () => idx > 0 && show(idx - 1);
+  box.querySelector('.lb-n').onclick = () => idx < list.length - 1 && show(idx + 1);
+  img.onclick = () => stage.classList.toggle('zoomed');
+  document.addEventListener('keydown', e => {
+    if (!box.classList.contains('on')) return;
+    if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft' && idx > 0) show(idx - 1); if (e.key === 'ArrowRight' && idx < list.length - 1) show(idx + 1);
+  });
+  let sx = null;
+  stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (sx === null || stage.classList.contains('zoomed')) return;
+    const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (dx < -50 && idx < list.length - 1) show(idx + 1); if (dx > 50 && idx > 0) show(idx - 1);
+  });
+})();
+
+</script>
+</body>
+</html>

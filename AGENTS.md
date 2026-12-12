@@ -1,0 +1,117 @@
+# AGENTS.md: COSMO 플랫폼
+
+모든 코딩 에이전트(Claude Code, Codex 등)가 따르는 공통 규칙이다. 이 파일은 지도다. 자세한 내용은 아래 문서에서 필요한 절만 읽는다.
+하위 폴더에 `AGENTS.md`가 있으면 그 폴더를 작업할 때 함께 따른다. 둘이 다르면 더 가까운 파일이 우선한다.
+
+## 무엇을 만드나
+- 문해와 사유(대치본원, 분당)의 **강사 관리와 학부모 소통 플랫폼**
+- 흐름: 강사가 수업 기록, 성적, 과제, 첨삭본 사진을 입력 → AI가 주간 피드백 초안 → 강사가 고치고 승인 → 로그인 없는 토큰 링크 리포트 + 클래스데이 일괄 문자용 엑셀 → 월간 성장 리포트와 A4 PDF
+- 사용자: 강사(`teacher`), 지점장과 실장(`branch_manager`), 본사(`hq_admin`). **학부모 계정은 없다**
+- 규모: 학생 약 100명, 지점 2곳, 1인 개발. **단순한 쪽을 고른다.** 추상화, 설정 옵션, 미래 대비 코드를 만들지 않는다
+- 범위 밖: 채점(COSMO 스펙트럼은 별도 저장소, 결과만 읽는다), 교재 제작, 직접 문자 발송
+
+## 지금 무엇을 하나
+`docs/progress.md` 맨 위의 **현재 Phase**만 만든다. 그 Phase의 카드는 `docs/plan/phases.md`에 있다.
+
+## 문서 지도
+| 언제 | 읽을 문서 |
+|---|---|
+| Phase 시작, 완료 기준 확인 | `docs/plan/phases.md` |
+| 화면 만들 때 | `docs/spec/teacher-screens.md`, `docs/spec/report-screens.md`, 시안 `docs/design/mockups/` |
+| 테이블 만들거나 바꿀 때 | `docs/spec/data-model.md` |
+| 모듈 위치, 의존 방향 | `docs/architecture.md` |
+| 왜 이렇게 정했나 | `docs/decisions/` (ADR) |
+| 용어가 헷갈릴 때 | `docs/glossary.md` |
+| 범위 밖 아이디어를 적을 곳 | `docs/plan/backlog.md` |
+
+## 명령
+| 명령 | 용도 | 비고 |
+|---|---|---|
+| `pnpm dev` | 개발 서버 | |
+| `pnpm typecheck` | 타입 검사 | |
+| `pnpm lint` | ESLint | |
+| `pnpm test` | 단위 테스트 (AI 호출 없음) | 항상 통과 |
+| `pnpm test:guards` | 불변 규칙 가드 테스트 | 지우거나 약화 금지 |
+| `pnpm check:copy` | 학부모 문안 검사 (가운데점, 번역투, 비교 표현) | |
+| `pnpm verify:fast` | typecheck + lint + test + guards + copy | 바꿀 때마다 |
+| `pnpm verify` | verify:fast + build + e2e | 커밋 전 필수 |
+| `pnpm screens` | 화면 캡처 (`artifacts/screens/`) | 시안과 비교할 때 |
+| `pnpm db:generate` | 마이그레이션 생성 | |
+| `pnpm db:migrate` / `pnpm db:rollback` | 적용, 되돌리기 | **실행 전 확인** |
+| `pnpm eval -- --cases <파일>` | AI 피드백 품질 검증 | **API 비용 발생, 실행 전 확인** |
+
+명령이 아직 없으면(Phase 0 전) `docs/plan/phases.md`의 Phase 0부터 한다.
+
+## 디렉터리 지도
+```
+src/app/(auth)        로그인
+src/app/(teacher)/t   강사 화면            → 하위 AGENTS.md
+src/app/(admin)/admin 관리자 화면
+src/app/r/[token]     학부모 리포트 페이지  → 하위 AGENTS.md
+src/components/       ui(공통), teacher, report
+src/server/           서버 전용 모듈 (import 'server-only')
+  auth/ org/ audit/ roster/ lessons/ assessments/ assignments/
+  intelligence/       AI 피드백 생성, 검증, 호칭  → 하위 AGENTS.md
+  llm/                Anthropic SDK 호출은 여기서만
+  report/ export/ media/ quality/ analytics/ spectrum/
+  db/                 Drizzle 스키마, 클라이언트  → 하위 AGENTS.md
+src/lib/              브라우저와 서버 공용 순수 함수 (조사, 바이트 수, 날짜)
+config/cosmo/         문안, 한도, 엑셀 매핑, 유효기간, 금지 표현, 리포트 구역
+prompts/              버전 붙은 프롬프트 (기존 버전 수정 금지)
+eval/                 AI 품질 검증 사례와 결과
+tests/guards/         불변 규칙 가드 테스트
+tests/e2e/            Playwright
+fixtures/             가짜 데이터만
+drizzle/              마이그레이션
+```
+
+## 절대 규칙
+1. **현재 Phase 밖 기능을 만들지 않는다.** 필요하면 `docs/plan/backlog.md`에 한 줄 제안으로 적는다.
+2. **모든 데이터 조회는 `scopeFor(user)`를 거친다.** 예외는 `// scope-exempt: 이유` 주석을 단다. `tests/guards`가 강제한다.
+3. **AI 요청에 학생 이름, 보호자 이름, 전화번호, 학교명을 넣지 않는다.** AI 입력은 `src/server/intelligence/ai-input.ts`의 `toAiInput()`으로만 만들고, 이름 자리는 `{호칭}`으로 쓴다. 이를 확인하는 테스트를 지우거나 약화하지 않는다.
+4. **숫자는 코드가 계산한다.** 점수, 비율, 추이, 완료율은 DB에서 집계한다. AI 출력에 입력값과 다른 숫자가 있으면 저장하지 않고 검증 실패로 둔다.
+5. **학부모에게 보이는 문장은 `approved` 상태만 나간다.** 리포트 페이지, 엑셀, PDF 모두.
+6. **문안, 글자 수 한도, 엑셀 열 매핑, 유효기간, 금지 표현, 리포트 구역 순서는 `config/cosmo/*.json`에서만 읽는다.** 코드에 하드코딩하지 않는다.
+7. **승인, 수정, 내보내기, 삭제, 권한 변경은 `audit_logs`에 남긴다.**
+8. **문자 발송 API 코드를 만들지 않는다.** 발송은 클래스데이 엑셀 업로드로 한다 (ADR 0002).
+9. **고치지 않는 파일:** 기존 `prompts/*_vN.md`, 이미 적용된 `drizzle/*.sql`, `docs/design/mockups/*`. 새 버전 파일을 만든다.
+10. **비밀값을 읽거나 출력하지 않는다.** `.env*`(`.env.example` 제외)를 열지 않는다. 로그에 학생 이름, 전화번호, 메모 원문, 사진 URL을 남기지 않는다.
+11. **실제 학생 데이터를 저장소에 넣지 않는다.** `fixtures/`와 테스트는 가짜 이름과 `010-0000-00xx` 번호만 쓴다.
+
+## AI 호출 규칙
+- Anthropic SDK는 `src/server/llm/`에서만 부른다. 모델 ID는 환경 변수(`FEEDBACK_MODEL`, `MONTHLY_MODEL`, `VLM_MODEL`)로만 정한다
+- 출력은 Structured Outputs(JSON Schema)로 받고 Zod로 다시 검증한다
+- 바뀌지 않는 부분(지시문, 문체 규칙, 예시)을 앞에 두고 프롬프트 캐싱을 건다. 학생별 입력은 맨 뒤에 둔다
+- 같은 (입력 해시, 프롬프트 버전, 모델) 조합은 저장된 결과를 다시 쓴다
+- 하루 지출 한도(`DAILY_COST_LIMIT_USD`)를 넘으면 호출을 멈추고 화면에 알린다
+- 모든 호출을 `ai_runs`에 기록한다: 모델, 프롬프트 버전, 입력 해시, 토큰(캐시 포함), 비용, 결과 상태
+- 단위 테스트와 e2e에서 실제 API를 부르지 않는다. `src/server/llm/mock.ts`를 쓴다
+
+## 학부모에게 나가는 문장 규칙
+- 합니다체. 짧은 문장. 가운데점(·) 금지. 번역투(`~를 통해`, `~에 있어서`, `~적인 부분`) 금지
+- 다른 학생이나 반 평균과 비교하지 않는다. 점수가 내려간 주는 평가하는 말 없이 숫자만 보여 준다
+- 메모에 없는 사실을 지어내지 않는다. 보장, 단정 표현(`반드시`, `확실히 오릅니다`)을 쓰지 않는다
+- 금지 표현 목록은 `config/cosmo/banned-phrases.json`. `pnpm check:copy`로 확인한다
+
+## 작업 루프
+1. **계획:** 관련 문서 절을 읽고 바꿀 파일, 확인 방법을 3~7줄로 먼저 적는다
+2. **테스트 먼저:** 규칙이나 계산이 있으면 실패하는 테스트부터 쓴다
+3. **작게 바꾼다:** 한 번에 한 모듈. 바꿀 때마다 `pnpm verify:fast`
+4. **화면은 눈으로 확인한다:** `pnpm screens`로 휴대폰 390px, PC 1366px 캡처를 열어 시안과 비교한다
+5. **커밋 전:** `pnpm verify` 통과
+6. **기록:** `docs/progress.md`에 한 일, 남은 일, 임시 결정을 적는다
+
+## 완료 정의 (모든 작업)
+- `pnpm verify` 통과, 새 로직에 테스트가 있음
+- 바뀐 화면을 캡처해 확인함
+- 마이그레이션이 있으면 적용과 되돌리기를 모두 확인함
+- `docs/progress.md` 갱신, 새 결정은 `docs/decisions/`에 ADR
+
+## 결정이 필요할 때
+- **기본값으로 진행하고 기록:** 되돌리기 쉬운 것 (UI 배치, 내부 함수 구조, 라이브러리 선택 중 작은 것). `docs/progress.md`에 "임시 결정"으로 적는다
+- **멈추고 묻는다:** 학부모에게 나가는 문안 구조, 개인정보 저장 방식, 데이터 삭제, 비용 한도, 권한 모델 변경, 외부 서비스 추가, 스펙트럼 저장소에 요청할 API
+
+## 브랜치와 커밋
+- 브랜치: `phase-N/짧은-설명` (예: `phase-2/roster-import`)
+- 커밋: `feat(roster): 명단 엑셀 가져오기` 형식. 한 커밋에 한 가지
+- `main`에 직접 푸시하지 않는다. 강제 푸시하지 않는다
