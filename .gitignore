@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+coverage/
+artifacts/
+playwright-report/
+test-results/
+.vercel/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+eval/results/*.json
+!eval/results/.gitkeep
