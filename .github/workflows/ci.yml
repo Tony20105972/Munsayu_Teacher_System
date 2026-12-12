@@ -1,0 +1,30 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 문안 검사 (Phase 0 전에도 실행)
+        run: node scripts/check-copy.mjs
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('package.json') != ''
+      - name: 의존성 설치
+        if: hashFiles('package.json') != ''
+        run: pnpm install --frozen-lockfile
+      - name: verify:fast
+        if: hashFiles('package.json') != ''
+        run: pnpm verify:fast
+      - name: build
+        if: hashFiles('package.json') != ''
+        run: pnpm build
+        env:
+          SKIP_ENV_VALIDATION: '1'
