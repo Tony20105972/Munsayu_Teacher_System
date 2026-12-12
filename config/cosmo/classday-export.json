@@ -1,27 +1,17 @@
 {
-  "$comment": "클래스데이 개별 문자 일괄 발송 엑셀. A열 이름, B열 휴대폰, C열부터 변수 (최대 15개). 원본 양식 파일을 복사해 값만 채운다.",
+  "$comment": "클래스데이 '문자관리 > 수신자 양식'(config/cosmo/classday-recipient-template.xlsx)에 값을 채운다. 4행 C열부터 변수 이름, 5행부터 수신자. A열 이름, B열 전화번호(하이픈 있어도 됨). 변수는 최대 15개이고, 문안의 {변수명}과 이름이 같아야 한다 (message-format.json). 양식 설명: docs/spec/classday-formats.md",
   "templateFile": "config/cosmo/classday-recipient-template.xlsx",
-  "sheet": 1,
-  "startRow": 2,
-  "weekly": {
-    "A": "보호자표시이름",
-    "B": "보호자휴대폰",
-    "C": "학생명",
-    "D": "주차",
-    "E": "어휘",
-    "F": "과제",
-    "G": "강점",
-    "H": "보완점",
-    "I": "링크"
+  "sheet": "SMS수신자",
+  "headerRow": 4,
+  "startRow": 5,
+  "variableStartColumn": "C",
+  "maxVariables": 15,
+  "recipient": {
+    "nameColumn": "A",
+    "phoneColumn": "B",
+    "nameFormat": "{학생명} 보호자",
+    "nameFormatStatus": "Phase 5 멈춤 항목: 수신자 이름이 학부모에게 보일 수 있어 확인 필요"
   },
-  "monthly": {
-    "A": "보호자표시이름",
-    "B": "보호자휴대폰",
-    "C": "학생명",
-    "D": "월",
-    "E": "어휘평균",
-    "F": "과제완료율",
-    "G": "링크"
-  },
-  "maxVariableColumns": 15
+  "weekly": { "variables": ["학생명", "주차", "어휘", "과제", "강점", "보완점", "링크"] },
+  "monthly": { "variables": ["학생명", "월", "어휘평균", "과제완료율", "링크"] }
 }

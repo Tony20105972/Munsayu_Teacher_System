@@ -27,6 +27,7 @@
 |---|---|
 | Phase 시작, 완료 기준 확인 | `docs/plan/phases.md` (카드), `docs/plan/phases/phase-N-*.md` (상세 설계) |
 | 화면 만들 때 | `docs/spec/teacher-screens.md`, `docs/spec/report-screens.md`, 시안 `docs/design/mockups/` |
+| 클래스데이 엑셀 (가져오기, 내보내기) | `docs/spec/classday-formats.md` |
 | 테이블 만들거나 바꿀 때 | `docs/spec/data-model.md` |
 | 모듈 위치, 의존 방향 | `docs/architecture.md` |
 | 왜 이렇게 정했나 | `docs/decisions/` (ADR) |
