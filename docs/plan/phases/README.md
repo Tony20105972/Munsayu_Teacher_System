@@ -8,11 +8,12 @@
 | 1 | `phase-1-auth.md` | 역할별 로그인, scopeFor, 감사 로그, 직원과 지점 관리 |
 | 2 | `phase-2-roster.md` | 학생, 반, 보호자, 명단 엑셀 가져오기 |
 | 3 | `phase-3-lessons.md` | 수업 기록, 어휘 점수, 과제 체크 |
-| 4 | `phase-4-intelligence.md` | AI 주간 피드백 생성, 검증, 검토와 승인 |
+| 4 | `phase-4-feedback.md` | 주간 피드백 작성(문장 모음), 검사, 승인 |
 | 5 | `phase-5-report-export.md` | 첨삭본 사진, 주간 리포트 링크, 클래스데이 엑셀 |
-| 6 | `phase-6-admin.md` | 관리자 품질 지표, AI 설정 |
+| 6 | `phase-6-admin.md` | 관리자 진행 현황, 품질 지표, 설정, 감사 로그 |
 | 7 | `phase-7-monthly.md` | 월간 리포트, A4 2쪽, 스펙트럼 연결 |
-| 8 | `phase-8-inputs.md` | 음성 메모, 손글씨 인식, 글 모음 |
+| 8 | `phase-8-inputs.md` | 음성 메모, 글 모음 |
+| 9 (선택) | `phase-9-ai-assist.md` | AI 초안(주간, 월간), 손글씨 인식. 시작 조건이 정해졌을 때만 |
 
 ## 모든 Phase 공통 규칙
 - 문서의 이름(테이블, 함수, 파일, 라우트)은 **그대로** 쓴다. 바꾸면 이 문서를 같은 커밋에서 고치고 이유를 진행표에 적는다

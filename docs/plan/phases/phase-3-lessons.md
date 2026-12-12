@@ -4,7 +4,7 @@
 강사가 수업 직후 휴대폰으로 한 주 기록(출결, 어휘 점수, 과제 확인, 관찰 메모)을 끝낸다. 리포트에 쓰일 숫자는 이 테이블에서 계산된다.
 
 ## 하지 않는 것
-AI 정리 (Phase 4). '저장하고 AI 정리 요청' 버튼은 Phase 4에서 붙인다. 음성 입력 버튼은 숨김 (Phase 8).
+주간 피드백 작성 (Phase 4). '저장하고 피드백 쓰기' 버튼은 Phase 4에서 붙인다. 음성 입력 버튼은 숨김 (Phase 8).
 
 ## 1. 테이블 (`src/server/db/schema/lessons.ts`)
 ```ts
@@ -63,7 +63,7 @@ assignment_status: assignment_id → assignments, student_id → students, done 
 |---|---|
 | `ensureAssessment(scope, weekId, kind, maxScore, title?)` | 어휘는 주차당 1개. 기본 만점 20 (화면 입력) |
 | `setScore(scope, assessmentId, studentId, score \| null)` | null이면 결과 삭제. `score > max`면 오류 |
-| `vocabHistory(scope, studentId, upToDate, weeks = 4)` | `{ date, percent \| null }[]` (서랍 그래프, Phase 4 비교용) |
+| `vocabHistory(scope, studentId, upToDate, weeks = 4)` | `{ date, percent \| null }[]` (서랍 그래프, Phase 5 리포트의 지난주 비교) |
 
 ### `src/server/assignments/`
 | 함수 | 동작 |

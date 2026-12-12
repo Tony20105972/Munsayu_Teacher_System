@@ -4,12 +4,12 @@
 빈 Next.js 앱 위에 **검증 장치가 모두 돌아가는 상태**를 만든다. 이후 Phase는 기능만 얹는다.
 
 ## 하지 않는 것
-로그인, 테이블, 화면 디자인. (빈 셸 페이지 하나만)
+로그인, 테이블, 화면 디자인 (빈 셸 페이지 하나만). AI 관련(`@anthropic-ai/sdk`, `src/server/llm`)은 Phase 9(선택)에서.
 
 ## 1. 설치
 ```bash
 pnpm create next-app@latest . --ts --app --eslint --src-dir --import-alias "@/*" --no-tailwind --use-pnpm
-pnpm add drizzle-orm postgres zod @anthropic-ai/sdk server-only @supabase/ssr @supabase/supabase-js sharp exceljs
+pnpm add drizzle-orm postgres zod server-only @supabase/ssr @supabase/supabase-js sharp exceljs
 pnpm add -D drizzle-kit vitest @vitest/coverage-v8 @electric-sql/pglite @playwright/test prettier tsx dotenv
 pnpm exec playwright install chromium
 ```
@@ -53,10 +53,6 @@ pnpm exec playwright install chromium
 | `src/server/db/test-db.ts` | PGlite로 새 DB를 만들고 `drizzle/*.sql`을 순서대로 적용해 돌려주는 `createTestDb()` (테스트 전용) |
 | `scripts/db-rollback.mjs` | 마지막 적용 마이그레이션의 `drizzle/down/<태그>.down.sql` 실행 → `drizzle.__drizzle_migrations` 마지막 행 삭제. down 파일이 없으면 실패 |
 | `scripts/seed.ts` | Phase 2부터 채움. 지금은 "seed 대상 없음" 출력 |
-| `src/server/llm/index.ts` | `callStructured()` 내보내기. `LLM_MODE=mock` 또는 `NODE_ENV=test`면 mock |
-| `src/server/llm/client.ts` | Anthropic SDK 호출 자리 (Phase 4에서 완성). 지금은 타입과 TODO 없이 `throw new Error('Phase 4')` |
-| `src/server/llm/mock.ts` | 입력 해시로 정해진 가짜 출력을 돌려주는 함수 |
-| `src/server/llm/types.ts` | `StructuredCall`, `StructuredResult<T>` 타입 (Phase 4 설계 3절) |
 | `src/lib/josa.ts` | `hasBatchim(word)`, `withJosa(word, '은'|'는'|'이'|'가'|'을'|'를'|'와'|'과')`, `callName(givenName)` (민준 → 민준이, 서아 → 서아) |
 | `src/lib/bytes.ts` | `lmsBytes(text)`: 한글 등 2바이트, ASCII 1바이트 (시안과 같은 계산) |
 | `src/lib/date.ts` | `formatKoreanDate(date)` "2026년 12월 19일 (토)", `todayInSeoul()` |
@@ -83,9 +79,8 @@ pnpm exec playwright install chromium
 | 3 | env.ts, db client, drizzle.config, `app` 스키마 | `pnpm typecheck` |
 | 4 | test-db(PGlite), db-rollback 스크립트 | `test-db.test.ts` |
 | 5 | lib: josa, bytes, date + 테스트 | `pnpm test` |
-| 6 | llm 골격(index, types, mock, client 자리) | 가드 `boundaries` 통과 |
-| 7 | layout, 폰트, tokens, 홈, smoke e2e | `pnpm test:e2e`, `pnpm screens -- --routes /` |
-| 8 | CI 초록색 | GitHub Actions |
+| 6 | layout, 폰트, tokens, 홈, smoke e2e | `pnpm test:e2e`, `pnpm screens -- --routes /` |
+| 7 | CI 초록색 | GitHub Actions |
 
 ## 완료 기준
 - `pnpm verify` 통과 (로컬), CI 통과

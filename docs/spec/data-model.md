@@ -23,8 +23,7 @@
 | 3 | `assessment_results` | assessment_id, student_id, score | 설계 |
 | 3 | `assignments` | class_id, assigned_week_id, due_date, kind(reading, exercise, rewrite, other), title, student_id(null이면 반 공통) | 설계 |
 | 3 | `assignment_status` | (assignment_id, student_id), done, checked_by, checked_at | 설계 |
-| 4 | `ai_runs` | purpose, model, prompt_version, input_hash, status, output(이름 없음), 토큰, cost_usd, latency_ms | 설계 |
-| 4 | `feedback_drafts` | lesson_record_id(unique), status(draft, needs_fix, approved), draft_*, final_*, issues, source_hash, approved_by, approved_at | 설계 |
+| 4 | `feedback_drafts` | lesson_record_id(unique), status(draft, needs_fix, approved), final_*(강사 문장), issues, written_by, approved_by, approved_at | 설계 |
 | 5 | `media_assets` | class_week_id, student_id(null이면 반 전체), kind(correction, worksheet, board, other), stage(draft, marked, final), assignment_id, key_original, key_display, key_thumb, correction_notes | 설계 |
 | 5 | `report_media` | (feedback_draft_id, media_asset_id), included (기본 규칙과 다를 때만) | 설계 |
 | 5 | `share_links` | target_type(weekly, monthly), target_id, student_id, token_hash(unique), expires_at, revoked_at | 설계 |
@@ -32,8 +31,9 @@
 | 5 | `export_batches` | branch_id, kind, class_week_id, month, row_count, exported_by, sent_marked_at | 설계 |
 | 5 | `export_rows` | export_batch_id, student_id, guardian_id, share_link_id | 설계 |
 | 6 | `app_settings` | key(pk), value, updated_by | 설계 |
-| 7 | `monthly_reports` | student_id, class_id, month, stats, timeline, draft_*, final_*, best_media_id, best_note, status | 설계 |
-| 8 | `media_assets` 열 추가 | key_masked, mask_rects, ocr_status, ocr_text, ocr_text_final, ocr_run_id | 설계 |
+| 7 | `monthly_reports` | student_id, class_id, month, stats, timeline, final_summary, final_next, best_media_id, best_note, status | 설계 |
+| 9 (선택) | `ai_runs` | purpose, model, prompt_version, input_hash, status, output(이름 없음), 토큰, cost_usd, latency_ms | 설계 |
+| 9 (선택) | 열 추가 | feedback_drafts, monthly_reports에 draft_*, source_hash, ai_run_id / media_assets에 key_masked, mask_rects, ocr_* | 설계 |
 
 ## 화면 표시 이름
 | 값 | 표시 |
@@ -44,7 +44,7 @@
 | assessment kind vocab / reading / writing | 어휘 / 독해 / 논술 |
 | media kind correction / worksheet / board / other | 첨삭본 / 활동지 / 판서 / 기타 |
 | media stage draft / marked / final | 초고 / 첨삭 / 고쳐 쓴 글 |
-| feedback status (+ 계산값 no_memo, absent) | 검토 대기, 검증 경고, 승인됨 (+ 메모 없음, 결석) |
+| feedback status draft / needs_fix / approved (+ 행 없음, 결석) | 작성 중 / 검사 경고 / 승인됨 (+ 작성 전, 결석) |
 
 ## 정해진 계산 (`src/server/analytics/`)
 - 어휘 성취도 % = `round(score / max_score × 100)`

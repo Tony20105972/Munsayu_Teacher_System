@@ -1,15 +1,16 @@
-# src/server/intelligence: AI 피드백 엔진
+# src/server/intelligence: AI 초안 (Phase 9, 선택)
 
-주간 피드백 초안(강점, 보완점, 코멘트)과 월간 총평을 만들고 검증한다. 루트 `AGENTS.md` 규칙 3, 4, 5가 여기서 가장 중요하다.
+**Phase 1~8에는 이 폴더를 만들지 않는다** (ADR 0009). 강사가 직접 쓰는 주간 피드백은 `src/server/feedback/`(Phase 4).
+주간 피드백 초안(강점, 보완점, 코멘트)과 월간 총평 초안을 만들고 검증한다. 설계는 `docs/plan/phases/phase-9-ai-assist.md`. 루트 `AGENTS.md` 규칙 3, 4, 5가 여기서 가장 중요하다.
 
-## 파일 구성 (Phase 4에서 만든다)
+## 파일 구성 (Phase 9에서 만든다)
 | 파일 | 하는 일 |
 |---|---|
 | `ai-input.ts` | `toAiInput(record)`: DB 기록 → AI 입력. **이름, 전화번호, 학교명 필드가 없는 타입 `AiStudentInput`만 반환** |
 | `build-request.ts` | `buildFeedbackRequest(input: AiStudentInput)`: 프롬프트 + 입력 → LLM 요청. 이름을 인자로 받지 않는다 |
 | `schema.ts` | 출력 JSON Schema와 Zod 스키마 (같은 원본에서 생성) |
 | `validate.ts` | 글자 수 한도, 숫자 일치, 금지 표현, 실명 포함 여부 검사. 결과는 `{ ok, issues[] }` |
-| `honorific.ts` | `{호칭}` → `민준이는`, `서아는` (받침에 따라 이, 조사 은/는, 이/가, 을/를, 와/과) |
+| (재사용) `src/server/feedback/honorific.ts`, `validate.ts` | Phase 4의 호칭 치환과 검사. 여기서는 AI 전용 검사(`validate-ai.ts`: 숫자, 이름)만 더한다 |
 | `generate.ts` | 반 단위 일괄 생성. 캐시 조회 → 호출 → 검증 → `feedback_drafts` 저장 |
 
 ## 규칙
