@@ -24,10 +24,10 @@ const baseRef = range.includes('...') ? base : range.split('..')[0];
 const CATS = [
   ['학부모 문안', /^(config\/cosmo\/(message-format|banned-phrases)\.json|src\/app\/r\/|src\/components\/report\/)/],
   ['프롬프트', /^prompts\//], ['마이그레이션', /^drizzle\//], ['DB 스키마', /^src\/server\/db\/schema\//],
-  ['가드 테스트', /^tests\/guards\//], ['하네스', /^(\.claude\/|AGENTS\.md|CLAUDE\.md|src\/.*\/AGENTS\.md|scripts\/)/],
+  ['가드 테스트', /^tests\/guards\//], ['하네스', /^(\.claude\/|AGENTS\.md|CLAUDE\.md|src\/.*\/(AGENTS|CLAUDE)\.md|scripts\/|docs\/agent\/)/],
   ['설계, 사양', /^docs\/(plan|spec|decisions|architecture)/], ['시안', /^docs\/design\/mockups\//],
   ['실행 상태, 보고서', /^docs\/(runs|reports|progress)/], ['의존성', /^(package\.json|pnpm-lock\.yaml)$/],
-  ['환경 변수', /^\.env/], ['CI/CD', /^\.github\//], ['앱 코드', /^src\//], ['설정', /^config\//],
+  ['환경 변수', /^\.env/], ['CI/CD', /^\.github\//], ['앱 코드', /^src\//], ['설정', /^config\//], ['문서', /^(docs\/|README\.md)/],
 ];
 const counts = {};
 for (const c of changes) { const cat = (CATS.find(([, re]) => re.test(c.path)) || ['기타'])[0]; counts[cat] = (counts[cat] || 0) + 1; }
