@@ -1,30 +1,164 @@
 name: ci
+# 모든 푸시와 PR에서 실행. 작업마다 결과를 요약에 남기고, PR에는 댓글 하나를 계속 갱신하고,
+# main이 깨지면 이슈를 연다. 작은 변화(문안, 프롬프트, 마이그레이션, 가드, 의존성, 환경 변수)도 '변경 감시'가 알린다.
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ['**']
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
 
 jobs:
-  verify:
+  detect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    outputs:
+      app: ${{ steps.d.outputs.app }}
+      e2e: ${{ steps.d.outputs.e2e }}
+      supabase: ${{ steps.d.outputs.supabase }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: |
+          echo "app=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "e2e=$(ls tests/e2e/*.spec.ts >/dev/null 2>&1 && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "supabase=$([ -f supabase/config.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  radar:
+    name: 변경 감시
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/ci/change-radar.mjs --ci
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: radar
+          path: artifacts/radar.json
+          if-no-files-found: ignore
+
+  harness:
+    name: 하네스, 문서 점검
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 문안 검사 (Phase 0 전에도 실행)
+      - name: 훅, 실행 스크립트, 변경 감시 테스트
+        run: node --test scripts/agent/*.test.mjs scripts/ci/*.test.mjs .claude/hooks/*.test.mjs
+      - name: 문서 경로, Phase 설계, 스킬
+        run: node scripts/ci/doc-check.mjs --ci
+      - name: 설정 JSON
+        run: for f in config/cosmo/*.json .claude/*.json; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || exit 1; done
+      - name: 문안 검사
         run: node scripts/check-copy.mjs
+
+  verify:
+    name: 타입, 린트, 테스트, 가드, 문안
+    needs: detect
+    if: needs.detect.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        if: hashFiles('package.json') != ''
-      - name: 의존성 설치
-        if: hashFiles('package.json') != ''
-        run: pnpm install --frozen-lockfile
-      - name: verify:fast
-        if: hashFiles('package.json') != ''
-        run: pnpm verify:fast
-      - name: build
-        if: hashFiles('package.json') != ''
-        run: pnpm build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/verify.mjs --fast --ci
         env:
           SKIP_ENV_VALIDATION: '1'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify
+          path: artifacts/verify.json
+          if-no-files-found: ignore
+
+  e2e:
+    name: 빌드, e2e
+    needs: [detect, verify]
+    if: needs.detect.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          SKIP_ENV_VALIDATION: '1'
+      - if: needs.detect.outputs.supabase == 'true' && needs.detect.outputs.e2e == 'true'
+        uses: supabase/setup-cli@v1
+      - if: needs.detect.outputs.supabase == 'true' && needs.detect.outputs.e2e == 'true'
+        run: supabase start && supabase status -o env >> "$GITHUB_ENV"
+      - if: needs.detect.outputs.e2e == 'true'
+        run: pnpm exec playwright install --with-deps chromium && pnpm test:e2e --reporter=line
+        env:
+          LLM_MODE: mock
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore
+
+  report:
+    name: 결과 모음
+    needs: [radar, harness, verify, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+        continue-on-error: true
+      - run: node scripts/ci/report.mjs
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+      - name: PR 댓글 갱신
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = require('fs').readFileSync('artifacts/ci-report.md', 'utf8');
+            const { owner, repo } = context.repo; const issue_number = context.issue.number;
+            const list = await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 100 });
+            const mine = list.data.find((c) => c.body.includes('<!-- cosmo-ci -->'));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+      - name: main 실패 이슈
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const ok = fs.readFileSync('artifacts/ci-ok', 'utf8').trim() === 'true';
+            const body = fs.readFileSync('artifacts/ci-report.md', 'utf8');
+            const { owner, repo } = context.repo;
+            const open = await github.rest.issues.listForRepo({ owner, repo, state: 'open', labels: 'ci-failure' });
+            if (!ok && !open.data.length) await github.rest.issues.create({ owner, repo, title: 'main CI 실패', body, labels: ['ci-failure'] });
+            else if (!ok) await github.rest.issues.createComment({ owner, repo, issue_number: open.data[0].number, body });
+            else for (const i of open.data) { await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body: '✅ 다시 통과했습니다.\n\n' + body }); await github.rest.issues.update({ owner, repo, issue_number: i.number, state: 'closed' }); }
+      - name: 실패하면 이 작업도 실패
+        run: test "$(cat artifacts/ci-ok)" = true

@@ -4,6 +4,7 @@
 - 새 저장소로 분리(ADR 0001)하면서 바뀐 점: **Phase 0 추가**, Phase 1 인증을 새로 구축, Phase 7 스펙트럼 연동을 API 읽기로 변경
 - 일정은 1인 개발과 코딩 에이전트 기준 추정치다. 실제 진행은 `docs/progress.md`에 적는다
 - Phase 1~5가 끝나면 학생 관리 → AI 피드백 → 강사 검토 → 엑셀 발송 → 학부모 리포트가 한 바퀴 돈다
+- **함수, 테이블, 라우트 단위 상세 설계는 `phases/phase-N-*.md`** (이 카드와 다르면 상세 설계가 최신)
 
 ## 모든 Phase 공통 완료 조건
 - `pnpm verify` 통과 (typecheck, lint, test, guards, copy, build, e2e)
@@ -29,7 +30,7 @@
 
 ## Phase 1: 기반, 인증, 권한, 조직 (3일)
 **만드는 것**
-- 데이터: `branches`, `staff`, `staff_class_assignments`, `audit_logs`
+- 데이터: `branches`, `staff`, `audit_logs` (`staff_class_assignments`는 반이 생기는 Phase 2)
 - 인증: 직원 이메일 매직 링크 (ADR 0006, 임시), 세션, 비활성 계정 차단
 - 권한: 역할 3종, `scopeFor(user)`, `requireRole()`, 라우트 미들웨어
 - 화면: 강사 셸(왼쪽 메뉴, 상단 반과 주차 선택), 관리자 셸, 지점 관리, 직원 관리(초대, 역할, 담당 반, 비활성)
@@ -37,18 +38,19 @@
 
 **완료 기준**
 - 역할 3종 계정이 각각 다른 메뉴와 데이터를 봄
-- 강사가 다른 강사 반 주소로 들어가면 404
+- 강사가 관리자 주소로 들어가면 404 (다른 반 접근 차단은 Phase 2)
 - 역할 변경이 audit 로그에 남음
 
 **테스트:** `scopeFor` 역할별 결과, 미들웨어 차단, 비활성 계정 거부
 
 ## Phase 2: 학생, 반 관리 (3일)
 **만드는 것**
-- 데이터: `classes`, `students`(`given_name` 포함), `enrollments`, `guardians`
+- 데이터: `classes`, `staff_class_assignments`, `students`(`given_name` 포함), `enrollments`, `guardians`, `roster_imports`
 - 클래스데이 명단 엑셀 가져오기: 열 매핑 → 미리보기(추가, 변경, 그대로, 오류) → 반영. 내보내기
 - 화면: 반과 학생 목록, 학생 상세 서랍 (시안 '반과 학생')
 
 **완료 기준**
+- 강사가 다른 반 학생 주소로 들어가면 404
 - 가짜 명단 30명 파일을 올려 미리보기와 반영이 됨, 같은 파일을 다시 올리면 '그대로'
 - 이름에서 `given_name` 자동 분리, 강사가 고칠 수 있음
 

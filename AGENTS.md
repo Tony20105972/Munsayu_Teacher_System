@@ -10,19 +10,29 @@
 - 규모: 학생 약 100명, 지점 2곳, 1인 개발. **단순한 쪽을 고른다.** 추상화, 설정 옵션, 미래 대비 코드를 만들지 않는다
 - 범위 밖: 채점(COSMO 스펙트럼은 별도 저장소, 결과만 읽는다), 교재 제작, 직접 문자 발송
 
+## 짧은 명령 (사용자는 이것만 말한다)
+| 사용자가 말하면 | 할 일 |
+|---|---|
+| `Phase N`, `Phase N 시작` | `docs/agent/runbook.md` 1절: 점검, 브랜치, 상태 파일, 작업 반복, 닫기와 보고서 |
+| `이어서` | runbook 2절: `docs/runs/phase-N/state.md`에서 이어받기 |
+| (컨텍스트가 커지면 스스로) | runbook 3절: 체크포인트 저장 후 세션 끝 |
+
+**컨텍스트 아끼기:** 필요한 문서 절만 읽고, 명령 출력은 줄여서 보고(`pnpm verify:fast`는 기본이 간결 모드), 작업 하나마다 커밋한다. 자세한 것은 runbook 0절.
+
 ## 지금 무엇을 하나
 `docs/progress.md` 맨 위의 **현재 Phase**만 만든다. 그 Phase의 카드는 `docs/plan/phases.md`에 있다.
 
 ## 문서 지도
 | 언제 | 읽을 문서 |
 |---|---|
-| Phase 시작, 완료 기준 확인 | `docs/plan/phases.md` |
+| Phase 시작, 완료 기준 확인 | `docs/plan/phases.md` (카드), `docs/plan/phases/phase-N-*.md` (상세 설계) |
 | 화면 만들 때 | `docs/spec/teacher-screens.md`, `docs/spec/report-screens.md`, 시안 `docs/design/mockups/` |
 | 테이블 만들거나 바꿀 때 | `docs/spec/data-model.md` |
 | 모듈 위치, 의존 방향 | `docs/architecture.md` |
 | 왜 이렇게 정했나 | `docs/decisions/` (ADR) |
 | 용어가 헷갈릴 때 | `docs/glossary.md` |
 | 범위 밖 아이디어를 적을 곳 | `docs/plan/backlog.md` |
+| 실행 절차, 보고서 양식, CI/CD | `docs/agent/runbook.md`, `docs/agent/report-template.md`, `docs/agent/cicd.md` |
 
 ## 명령
 | 명령 | 용도 | 비고 |
@@ -33,8 +43,8 @@
 | `pnpm test` | 단위 테스트 (AI 호출 없음) | 항상 통과 |
 | `pnpm test:guards` | 불변 규칙 가드 테스트 | 지우거나 약화 금지 |
 | `pnpm check:copy` | 학부모 문안 검사 (가운데점, 번역투, 비교 표현) | |
-| `pnpm verify:fast` | typecheck + lint + test + guards + copy | 바꿀 때마다 |
-| `pnpm verify` | verify:fast + build + e2e | 커밋 전 필수 |
+| `pnpm verify:fast` | typecheck + lint + test + guards + copy (간결 출력) | 작업 커밋마다 |
+| `pnpm verify` | verify:fast + build + e2e | Phase 닫기 전 필수 |
 | `pnpm screens` | 화면 캡처 (`artifacts/screens/`) | 시안과 비교할 때 |
 | `pnpm db:seed` | 가짜 데이터 넣기 (`fixtures/`) | 로컬 DB만 |
 | `pnpm db:generate` | 마이그레이션 생성 | |
@@ -99,11 +109,11 @@ drizzle/              마이그레이션
 2. **테스트 먼저:** 규칙이나 계산이 있으면 실패하는 테스트부터 쓴다
 3. **작게 바꾼다:** 한 번에 한 모듈. 바꿀 때마다 `pnpm verify:fast`
 4. **화면은 눈으로 확인한다:** `pnpm screens`로 휴대폰 390px, PC 1366px 캡처를 열어 시안과 비교한다
-5. **커밋 전:** `pnpm verify` 통과
+5. **커밋 전:** 작업 커밋은 `pnpm verify:fast`, Phase를 닫기 전에는 `pnpm verify`(빌드, e2e 포함)
 6. **기록:** `docs/progress.md`에 한 일, 남은 일, 임시 결정을 적는다
 
 ## 완료 정의 (모든 작업)
-- `pnpm verify` 통과, 새 로직에 테스트가 있음
+- 작업: `pnpm verify:fast` 통과, 새 로직에 테스트가 있음 / Phase: `pnpm verify` 통과, 보고서 `docs/reports/phase-N.md`
 - 바뀐 화면을 캡처해 확인함
 - 마이그레이션이 있으면 적용과 되돌리기를 모두 확인함
 - `docs/progress.md` 갱신, 새 결정은 `docs/decisions/`에 ADR
@@ -113,6 +123,6 @@ drizzle/              마이그레이션
 - **멈추고 묻는다:** 학부모에게 나가는 문안 구조, 개인정보 저장 방식, 데이터 삭제, 비용 한도, 권한 모델 변경, 외부 서비스 추가, 스펙트럼 저장소에 요청할 API
 
 ## 브랜치와 커밋
-- 브랜치: `phase-N/짧은-설명` (예: `phase-2/roster-import`)
-- 커밋: `feat(roster): 명단 엑셀 가져오기` 형식. 한 커밋에 한 가지
+- 브랜치: `phase-N/<설계 파일 이름>` (예: `phase-2/roster`, preflight가 알려 줌)
+- 커밋: `feat(roster): 명단 엑셀 가져오기` 형식. **작업 하나에 커밋 하나, 커밋마다 푸시** (CI가 작업 단위로 기록)
 - `main`에 직접 푸시하지 않는다. 강제 푸시하지 않는다
