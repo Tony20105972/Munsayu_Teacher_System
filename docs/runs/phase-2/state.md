@@ -5,7 +5,7 @@ branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 2
 started: 2026-12-14 09:35
-updated: 2026-12-14 09:51
+updated: 2026-12-14 09:52
 ---
 # Phase 2 실행 상태
 
@@ -21,7 +21,7 @@ updated: 2026-12-14 09:51
 - [ ] 9. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 없음
+- 작업 2 완료(scope.ts: classIds/classCondition/studentCondition/assertClass/assertStudent, 커밋 3a87893). 다음은 작업 3: lib korean-name, phone + 테스트 (phase-2-roster.md 3절).
 
 ## 막힌 것
 - 없음
@@ -30,4 +30,4 @@ updated: 2026-12-14 09:51
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
 |---|---|---|---|---|
 | 1 | 2026-12-14 09:35 | 2026-12-14 09:46 | 한도 | 1 |
-| 2 | 2026-12-14 09:48 |  |  | 2 |
+| 2 | 2026-12-14 09:48 | 2026-12-14 09:52 | 한도 | 2 |
