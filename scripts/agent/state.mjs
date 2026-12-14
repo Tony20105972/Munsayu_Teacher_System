@@ -77,7 +77,17 @@ switch (cmd) {
   case 'note': s.doing = `- ${a}`; break;
   case 'block': s.fm.status = 'blocked'; s.blocked = `- ${a}`; break;
   case 'unblock': s.fm.status = 'running'; s.blocked = ''; break;
-  case 'session-end': { const row = s.sessions.at(-1); if (row && !row[2]) { row[2] = now(); row[3] = a || ''; } break; }
+  case 'session-end': {
+    const row = s.sessions.at(-1); if (row && !row[2]) { row[2] = now(); row[3] = a || ''; }
+    // 두 세션 연속 완료한 작업이 없으면 같은 자리를 맴도는 것: 막힘으로 두고 사람에게 알린다 (loop.sh도 멈춘다)
+    const last2 = s.sessions.slice(-2);
+    if (s.fm.status === 'running' && last2.length === 2 && last2.every((r) => !String(r[4] || '').trim())) {
+      const cur = s.tasks.find((t) => t.mark !== 'x');
+      s.fm.status = 'blocked';
+      s.blocked = `- 두 세션 연속 완료한 작업 없음${cur ? ` (작업 ${cur.no})` : ''}: 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 \`state.mjs unblock\``;
+    }
+    break;
+  }
   case 'finish': {
     if (doneCount() < s.tasks.length) { console.error(`미완료 작업 ${s.tasks.length - doneCount()}개`); process.exit(1); }
     s.fm.status = 'done'; const row = s.sessions.at(-1); if (row && !row[2]) { row[2] = now(); row[3] = 'Phase 완료'; }

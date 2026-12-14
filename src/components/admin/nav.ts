@@ -1,0 +1,16 @@
+export type AdminRole = "hq_admin" | "branch_manager" | "teacher";
+
+export type AdminNavItem = {
+  href: string;
+  label: string;
+  roles: AdminRole[];
+};
+
+export const adminNav: AdminNavItem[] = [
+  { href: "/admin/branches", label: "지점", roles: ["hq_admin"] },
+  {
+    href: "/admin/staff",
+    label: "직원",
+    roles: ["hq_admin", "branch_manager"],
+  },
+];

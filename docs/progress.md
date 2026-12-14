@@ -1,9 +1,9 @@
 # 진행표
 
-## 현재 Phase: 1 (기반, 인증, 권한, 조직)
+## 현재 Phase: 2
 
-- 다음 할 일: Phase 1. `Phase 1` (또는 `/phase 1`)
-- 막힌 것: Supabase 개발용/운영용 프로젝트를 사용자가 먼저 만들어야 함 (Phase 0 완료 기준, 2026-12-12 답)
+- 다음 할 일: Phase 2 설계 문서(`docs/plan/phases/phase-2-*.md`) 읽고 시작
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절)
 
 ## 임시 결정
 
@@ -12,6 +12,38 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-14 Phase 1 닫기
+
+- `pnpm verify` 재실행 중 `test:e2e`의 "강사가 /admin 주소로 들어가면 404를 본다"가 전체 스위트에서만 실패 발견 → 로컬 Supabase 메일 OTP 레이트리밋(`max_frequency: 1s`, `over_email_send_rate_limit` 429)에 걸린 것으로 확인. `supabase/config.jsonc`를 `1ms`로 낮추고 재시작 후 통과 (로컬 전용 설정, 운영 영향 없음)
+- 점검 에이전트 4종 실행: scope-auditor, pii-auditor, copy-reviewer 모두 문제 없음. spec-checker가 설계와 다른 점 4개를 찾음(마이그레이션 번호, 로그인 폴더 구조, pnpm/Supabase 설정 파일명은 기능 영향 없는 버전 차이; `changeRole`이 본사 계정을 지점 있는 역할로 내리는 케이스를 지원하지 않는 것은 함수 시그니처가 애초에 `branchId`를 안 받아서 생긴 설계상 제약 — 완료 기준은 안 깨짐, 백로그에 기록)
+- `docs/reports/phase-1.md` 작성, 완료 기준 4개 모두 통과 확인
+
+### 2026-12-14 Phase 1 작업 13 e2e auth (완료, Phase 1 작업 끝)
+
+- `tests/e2e/helpers/seed.ts`(dotenv + postgres-js로 실제 dev DB에 지점 1 + 직원 4명 upsert/삭제), `helpers/mailpit.ts`(Mailpit API로 최신 메일에서 `/auth/v1/verify` 링크 추출), `helpers/login.ts`(`loginAs`: 로그인 폼 제출 → 메일 링크 이동, 우회 로그인 코드 없음). `playwright.config.ts`에 `globalSetup` 등록(시드 생성, 반환한 함수로 정리)
+- `tests/e2e/auth.spec.ts`: 역할 3종 로그인 후 메뉴 확인(강사 '홈'만, 지점장 '직원'만, 본사 '지점'+'직원'), 강사의 `/admin` 접근 404, 비활성화된 계정은 로그인 링크를 눌러도 `/login?error=inactive`로 — 전부 실제 로컬 Supabase + Mailpit으로 확인(mock 없음)
+- 같은 메일 주소로 OTP를 중복 요청하면 이전 토큰이 즉시 무효가 됨 → 이 파일은 `desktop` 프로젝트에서만, `serial` 모드로 실행(주소 공유로 인한 경합 방지). `mobile` 프로젝트는 건너뜀 — 반응형 확인은 `/ui-check` 몫
+- **버그 발견**: `(admin)/admin/layout.tsx`의 `requireRole()`이 던지는 `notFound()`가 같은 폴더의 `(admin)/admin/not-found.tsx`로 떨어지지 않고 Next 기본 404로 감 (레이아웃 안에서 던진 notFound는 그 레이아웃이 속한 세그먼트가 아니라 한 단계 위 경계를 찾음). 작업 11의 가정("notFound()가 이 not-found.tsx로 떨어짐")이 틀렸던 것 — `not-found.tsx`를 `(admin)/` 레벨로 옮겨 해결. 404 화면 문구는 그대로("페이지를 찾을 수 없습니다.")
+- `supabase/config.jsonc`의 `auth.additional_redirect_urls`에 `http://127.0.0.1:3000/auth/callback`, `http://localhost:3000/auth/callback`이 빠져 있어 로그인 메일 링크가 `/auth/callback`이 아니라 `site_url` 루트로 리다이렉트됨 → 추가 후 `supabase stop && supabase start`로 반영. 운영 Supabase 프로젝트의 redirect URL 허용 목록에도 같은 경로를 추가해야 함(정할 것 — 운영 메일 발송 항목과 함께 처리)
+- `pnpm verify:fast`, `pnpm test:e2e` 모두 통과. Phase 1 작업 13개 전부 끝 — 완료 기준 4개(역할별 메뉴, 강사 `/admin` 404, 비활성 로그인 불가, 역할변경/비활성 audit_logs)는 단위+e2e로 확인됨. 다음은 `/phase-close`
+
+### 2026-12-14 Phase 1 작업 12 지점, 직원 화면
+
+- `org/queries.ts`, `org/actions.ts`에 `db` 기본값(`defaultDb`) 적용 마무리: `staff/actions.ts`(`inviteStaff`/`changeRole`/`setActive` 호출), `staff/page.tsx`, `staff/[id]/page.tsx`에 남아있던 `db` import와 인자를 제거. `pnpm verify:fast` 통과(가드 테스트 포함)
+- 전용 시안이 없어(관리자 표 화면) 작업 10, 11과 같은 이유로 실제 로그인 캡처는 보류 — 비로그인 `/admin/branches`, `/admin/staff` 요청이 `/login`으로 307 되는 것만 확인
+
+### 2026-12-14 Phase 1 작업 11 관리자 셸
+
+- `src/components/admin/nav.ts`(배열, 항목별 `roles`로 접근 역할 지정: 지점은 `hq_admin`만, 직원은 `hq_admin`/`branch_manager`), `AdminNav.tsx`(역할로 필터링해 렌더링). 전용 시안이 없어 강사 셸 CSS(`admin-shell.module.css`)를 그대로 옮기고 로고 문구만 "COSMO Admin"으로 바꿈
+- `(admin)/admin/layout.tsx`에서 `requireRole('hq_admin', 'branch_manager')` + 상단 이름/로그아웃, `page.tsx`는 "메뉴에서 항목을 선택하세요." (실제 지점/직원 화면은 작업 12), `not-found.tsx`/`error.tsx`는 문구만(내부 정보 없음) — 강사가 `/admin`으로 들어오면 `requireRole`의 `notFound()`가 이 `not-found.tsx`로 떨어짐
+- 가드 테스트(`components는 server를 가져오지 않는다`)에 걸려 `nav.ts`/`AdminNav.tsx`가 `@/server/auth/types`의 `Role`을 쓰지 않고 로컬 `AdminRole` 리터럴 유니언을 따로 둠
+- `pnpm verify:fast` 통과. 캡처는 작업 10과 같은 이유로 보류(로그인 시드 도우미 없음) — 비로그인 `/admin` 요청이 `/login`으로 307 되는 것만 확인
+
+### 2026-12-14 Phase 1 작업 10 강사 셸
+
+- `src/components/teacher/nav.ts`(배열, 이 Phase는 '홈'만), `TeacherNav.tsx`(활성 링크, 그룹 헤더), `teacher-shell.module.css`(시안 `.side`/`.nav`/`.top`를 토큰값 그대로 CSS Module로 옮김). `(teacher)/t/layout.tsx`에서 `requireStaff()` + 상단 이름/로그아웃(`signOut` 서버 액션), `t/page.tsx`는 "담당 반이 아직 없습니다"
+- `pnpm verify:fast` 통과. `/ui-check`는 세션/시드 인프라(`db:seed`, e2e 로그인 도우미)가 아직 없어 실제 로그인 캡처는 보류 — 비로그인 `/t` 요청이 `/login`으로 307 리다이렉트되는 것만 확인. CSS 값은 시안에서 그대로 옮겨 수치 비교는 마쳤음. 다음에 시드/도우미가 생기면 캡처로 재확인
 
 ### 2026-12-12 클래스데이 내보내기 엑셀 v2
 

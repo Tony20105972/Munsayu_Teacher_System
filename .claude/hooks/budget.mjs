@@ -42,7 +42,7 @@ if (ev === 'PostToolUse') {
   }
   if (tokens >= cfg.warnTokens && (!sameSession || tokens - (flag.tokens || 0) >= cfg.warnEvery)) {
     writeFileSync(flagPath, JSON.stringify({ session_id: input.session_id, level: 'warn', tokens }));
-    out({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: `컨텍스트 경고: 약 ${k} 토큰 (경고 ${cfg.warnTokens / 1000}k). 지금 작업을 마치고 커밋한 뒤 /checkpoint로 저장하고 세션을 끝내세요. 새 작업을 시작하지 마세요.` } });
+    out({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: `컨텍스트 경고: 약 ${k} 토큰 (경고 ${cfg.warnTokens / 1000}k). 진행 중인 작업은 끝까지 하세요 (조사만 하고 저장하지 마세요. 그러면 다음 세션이 같은 조사를 반복합니다). 그 작업을 커밋한 뒤 /checkpoint. 다음 작업은 시작하지 마세요.` } });
   }
   process.exit(0);
 }
@@ -53,7 +53,8 @@ if (ev === 'PreToolUse' && sameSession && flag.level === 'stop') {
   const file = ti.file_path ? path.relative(root, path.isAbsolute(ti.file_path) ? ti.file_path : path.join(root, ti.file_path)).split(path.sep).join('/') : '';
   const okFile = /^(docs\/runs\/|docs\/reports\/|docs\/progress\.md$)/.test(file);
   const okBash = /^\s*(git\s+(add|commit|push|status|diff|log|rev-parse)\b|node\s+scripts\/agent\/(state|phase-report)\.mjs\b)/.test(String(ti.command || ''));
-  const allowed = (['Edit', 'Write', 'MultiEdit', 'Read'].includes(tool) && okFile) || (tool === 'Bash' && okBash);
+  const okSkill = tool === 'Skill' && /^(checkpoint|resume)$/.test(String(ti.skill || ti.command || '').replace(/^\//, ''));
+  const allowed = (['Edit', 'Write', 'MultiEdit', 'Read'].includes(tool) && okFile) || (tool === 'Bash' && okBash) || okSkill;
   if (!allowed) out({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: '컨텍스트 한도로 정지된 세션입니다. /checkpoint(상태 저장, 커밋, 푸시)만 하고 세션을 끝내세요. 새 세션에서 "이어서".' } });
 }
 process.exit(0);

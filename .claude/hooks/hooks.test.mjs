@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -57,15 +57,18 @@ test('budget: 경고 → 정지 → 체크포인트 도구만 → 새 세션은 
   const at = (n) => writeFileSync(t, `{"type":"assistant","message":{"usage":{"input_tokens":1000,"cache_read_input_tokens":${n},"output_tokens":100}}}\n`);
   const post = (sid) => hook(d, 'budget.mjs', { hook_event_name: 'PostToolUse', session_id: sid, transcript_path: t });
   const pre = (sid, tool_name, tool_input) => hook(d, 'budget.mjs', { hook_event_name: 'PreToolUse', session_id: sid, tool_name, tool_input })?.permissionDecision ?? 'allow';
+  const { warnTokens: W, stopTokens: S } = JSON.parse(readFileSync(path.join(d, '.claude', 'budget.json'), 'utf8'));
   at(50000); assert.equal(post('s1'), null);
-  at(115000); assert.match(post('s1').additionalContext, /컨텍스트 경고/);
-  at(118000); assert.equal(post('s1'), null);
+  at(W + 5000); assert.match(post('s1').additionalContext, /컨텍스트 경고/);
+  at(W + 8000); assert.equal(post('s1'), null);
   assert.equal(pre('s1', 'Bash', { command: 'pnpm test' }), 'allow');
-  at(141000); assert.match(post('s1').additionalContext, /한도 초과/);
+  at(S + 1000); assert.match(post('s1').additionalContext, /한도 초과/);
   assert.equal(pre('s1', 'Bash', { command: 'pnpm test' }), 'deny');
   assert.equal(pre('s1', 'Edit', { file_path: 'src/x.ts' }), 'deny');
   assert.equal(pre('s1', 'Edit', { file_path: 'docs/runs/phase-0/state.md' }), 'allow');
   assert.equal(pre('s1', 'Bash', { command: 'node scripts/agent/state.mjs note "x"' }), 'allow');
   assert.equal(pre('s1', 'Bash', { command: 'git commit -m x' }), 'allow');
+  assert.equal(pre('s1', 'Skill', { skill: 'checkpoint' }), 'allow');
+  assert.equal(pre('s1', 'Skill', { skill: 'phase-close' }), 'deny');
   assert.equal(pre('s2', 'Bash', { command: 'pnpm test' }), 'allow');
 });

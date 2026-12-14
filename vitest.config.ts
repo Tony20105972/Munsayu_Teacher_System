@@ -3,10 +3,14 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    alias: { "@": path.resolve(__dirname, "src") },
+    alias: {
+      "@": path.resolve(__dirname, "src"),
+      "server-only": path.resolve(__dirname, "vitest.server-only-stub.ts"),
+    },
   },
   test: {
     passWithNoTests: true,
+    env: { SKIP_ENV_VALIDATION: "1" },
     projects: [
       {
         extends: true,
@@ -14,6 +18,8 @@ export default defineConfig({
           name: "unit",
           environment: "node",
           include: ["src/**/*.test.ts"],
+          // PGlite(WASM) 첫 기동이 CI에서 5초를 넘기는 일이 있어 넉넉히 (2026-12-14 PR #10에서 test-db.test.ts 7.2초로 실패)
+          testTimeout: 20_000,
         },
       },
       {
