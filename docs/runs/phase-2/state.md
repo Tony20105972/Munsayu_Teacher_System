@@ -3,9 +3,9 @@ phase: 2
 status: running
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
-session: 3
+session: 4
 started: 2026-12-14 09:35
-updated: 2026-12-14 10:00
+updated: 2026-12-14 10:17
 ---
 # Phase 2 실행 상태
 
@@ -21,7 +21,7 @@ updated: 2026-12-14 10:00
 - [ ] 9. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업4 진행 중: roster queries.ts(listClasses, listStudents, getStudent)와 actions.ts(createClass/updateClass/archiveClass/assignTeachers/updateStudent/upsertGuardian/moveEnrollment) 작성, audit actions에 class.*/student.update/guardian.upsert/enrollment.move/roster.import_apply 추가 (커밋 2226e77). 아직 단위 테스트 없음 — 다음 세션에서 pnpm verify:fast로 typecheck/lint 먼저 확인하고 src/server/roster/*.test.ts (org 모듈의 PGlite 테스트 패턴 참고) 작성할 것. exportRoster(xlsx)는 아직 손대지 않음.
+- 작업4: queries.test.ts, actions.test.ts 작성 완료 (커밋 e6747f5, 푸시됨). listClasses/listStudents/getStudent, createClass/updateClass/archiveClass/assignTeachers/updateStudent/upsertGuardian/moveEnrollment 테스트 21개 통과, pnpm verify:fast 전체 통과. 다음: exportRoster(xlsx)는 아직 손대지 않음 — 작업4의 나머지 범위인지 docs/plan/phases/phase-2-roster.md에서 확인 후 진행. 전화번호 테스트 값은 반드시 010-0000-00xx 형식만 (guard가 막음).
 
 ## 막힌 것
 - 없음
@@ -32,3 +32,4 @@ updated: 2026-12-14 10:00
 | 1 | 2026-12-14 09:35 | 2026-12-14 09:46 | 한도 | 1 |
 | 2 | 2026-12-14 09:48 | 2026-12-14 09:52 | 한도 | 2 |
 | 3 | 2026-12-14 09:52 | 2026-12-14 10:00 | 한도 | 3 |
+| 4 | 2026-12-14 10:13 | 2026-12-14 10:17 | 한도 |  |
