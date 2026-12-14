@@ -3,9 +3,9 @@ phase: 1
 status: running
 branch: phase-1/auth
 doc: docs/plan/phases/phase-1-auth.md
-session: 7
+session: 8
 started: 2026-12-14 02:09
-updated: 2026-12-14 03:14
+updated: 2026-12-14 03:17
 ---
 # Phase 1 실행 상태
 
@@ -23,7 +23,7 @@ updated: 2026-12-14 03:14
 - [ ] 11. e2e auth | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 없음
+- 작업 9(강사 셸, 관리자 셸, 로그인 화면) 시작 전 조사만 완료: phase-1-auth.md 3절, teacher-screens.md 1절, 시안 .side/.top/.nav CSS, src/proxy.ts(미들웨어, 이미 보호 경로 구현됨) 확인. 코드 변경 없음. 다음: /login 페이지, src/components/teacher/nav.ts + /t layout(강사 셸), src/components/admin/nav.ts + /admin layout(관리자 셸) 만들고 /ui-check로 시안과 비교. 참고: 관리자 셸은 전용 시안 없음, phase-1-auth.md 94~106줄 설명을 따름.
 
 ## 막힌 것
 - 없음
@@ -38,3 +38,4 @@ updated: 2026-12-14 03:14
 | 5 | 2026-12-14 02:41 | 2026-12-14 02:47 | 컨텍스트 한도 (약 149k/stop 140k) |  |
 | 6 | 2026-12-14 02:48 | 2026-12-14 02:53 | 작업 완료 | 6, 7 |
 | 7 | 2026-12-14 03:08 | 2026-12-14 03:14 | 한도 | 8 |
+| 8 | 2026-12-14 03:16 | 2026-12-14 03:17 | 한도 |  |
