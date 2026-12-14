@@ -3,9 +3,9 @@ phase: 1
 status: running
 branch: phase-1/auth
 doc: docs/plan/phases/phase-1-auth.md
-session: 12
+session: 13
 started: 2026-12-14 02:09
-updated: 2026-12-14 04:44
+updated: 2026-12-14 04:50
 ---
 # Phase 1 실행 상태
 
@@ -25,7 +25,7 @@ updated: 2026-12-14 04:44
 - [ ] 13. e2e auth | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 9(로그인 화면) 완료·커밋·푸시함(367e6a5). /login: 이메일 폼 + requestMagicLink(redirect 방식, 클라이언트 컴포넌트 없음) + ?error=inactive 안내 + ?sent=1 안내. GENERIC_MESSAGE를 login.ts에서 export해 재사용. pnpm verify:fast 통과, pnpm screens로 3가지 상태(기본/error=inactive/sent=1) 모바일·데스크톱 캡처 확인함(가로 스크롤 없음). 다음 세션 할 일: 작업 10(강사 셸, src/components/teacher/nav.ts + (teacher)/t/layout.tsx + page.tsx) — 이전 세션 조사 메모(시안 .side/.nav/.top 클래스, requireStaff, signOut) 그대로 유효. 작업 11은 admin 셸, 작업 12는 지점/직원 화면(이번 세션 범위 아님).
+- 작업 10(강사 셸) 완료·커밋·푸시함(87eb5d7). src/components/teacher/{nav.ts,TeacherNav.tsx,teacher-shell.module.css} + (teacher)/t/layout.tsx(requireStaff, 상단 이름+signOut 로그아웃)·page.tsx(담당 반이 아직 없습니다). pnpm verify:fast 통과. /ui-check는 로그인 세션이 필요해 보류 — db:seed/e2e 로그인 도우미가 아직 없음(미인증 /t가 /login으로 307 되는 것만 확인, CSS는 시안 수치 그대로 옮김). 다음 세션: 작업 11(관리자 셸, src/components/admin/nav.ts + /admin layout, 전용 시안 없음)부터. 시드/로그인 도우미가 생기면 /t ui-check도 다시.
 
 ## 막힌 것
 - 없음
@@ -45,3 +45,4 @@ updated: 2026-12-14 04:44
 | 10 | 2026-12-14 03:21 | 2026-12-14 03:22 | 한도 |  |
 | 11 | 2026-12-14 03:22 | 2026-12-14 03:24 | 한도 |  |
 | 12 | 2026-12-14 04:39 | 2026-12-14 04:44 | 작업 완료 | 9 |
+| 13 | 2026-12-14 04:45 | 2026-12-14 04:50 | 한도 |  |
