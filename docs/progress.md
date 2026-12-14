@@ -2,8 +2,8 @@
 
 ## 현재 Phase: 1 (기반, 인증, 권한, 조직)
 
-- 다음 할 일: Phase 1. `Phase 1` (또는 `/phase 1`)
-- 막힌 것: Supabase 개발용/운영용 프로젝트를 사용자가 먼저 만들어야 함 (Phase 0 완료 기준, 2026-12-12 답)
+- 다음 할 일: Phase 1 작업 13개 모두 끝. `/phase-close`로 닫기
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가는 phase-close 전 '정할 것'에 메모)
 
 ## 임시 결정
 
@@ -12,6 +12,15 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-14 Phase 1 작업 13 e2e auth (완료, Phase 1 작업 끝)
+
+- `tests/e2e/helpers/seed.ts`(dotenv + postgres-js로 실제 dev DB에 지점 1 + 직원 4명 upsert/삭제), `helpers/mailpit.ts`(Mailpit API로 최신 메일에서 `/auth/v1/verify` 링크 추출), `helpers/login.ts`(`loginAs`: 로그인 폼 제출 → 메일 링크 이동, 우회 로그인 코드 없음). `playwright.config.ts`에 `globalSetup` 등록(시드 생성, 반환한 함수로 정리)
+- `tests/e2e/auth.spec.ts`: 역할 3종 로그인 후 메뉴 확인(강사 '홈'만, 지점장 '직원'만, 본사 '지점'+'직원'), 강사의 `/admin` 접근 404, 비활성화된 계정은 로그인 링크를 눌러도 `/login?error=inactive`로 — 전부 실제 로컬 Supabase + Mailpit으로 확인(mock 없음)
+- 같은 메일 주소로 OTP를 중복 요청하면 이전 토큰이 즉시 무효가 됨 → 이 파일은 `desktop` 프로젝트에서만, `serial` 모드로 실행(주소 공유로 인한 경합 방지). `mobile` 프로젝트는 건너뜀 — 반응형 확인은 `/ui-check` 몫
+- **버그 발견**: `(admin)/admin/layout.tsx`의 `requireRole()`이 던지는 `notFound()`가 같은 폴더의 `(admin)/admin/not-found.tsx`로 떨어지지 않고 Next 기본 404로 감 (레이아웃 안에서 던진 notFound는 그 레이아웃이 속한 세그먼트가 아니라 한 단계 위 경계를 찾음). 작업 11의 가정("notFound()가 이 not-found.tsx로 떨어짐")이 틀렸던 것 — `not-found.tsx`를 `(admin)/` 레벨로 옮겨 해결. 404 화면 문구는 그대로("페이지를 찾을 수 없습니다.")
+- `supabase/config.jsonc`의 `auth.additional_redirect_urls`에 `http://127.0.0.1:3000/auth/callback`, `http://localhost:3000/auth/callback`이 빠져 있어 로그인 메일 링크가 `/auth/callback`이 아니라 `site_url` 루트로 리다이렉트됨 → 추가 후 `supabase stop && supabase start`로 반영. 운영 Supabase 프로젝트의 redirect URL 허용 목록에도 같은 경로를 추가해야 함(정할 것 — 운영 메일 발송 항목과 함께 처리)
+- `pnpm verify:fast`, `pnpm test:e2e` 모두 통과. Phase 1 작업 13개 전부 끝 — 완료 기준 4개(역할별 메뉴, 강사 `/admin` 404, 비활성 로그인 불가, 역할변경/비활성 audit_logs)는 단위+e2e로 확인됨. 다음은 `/phase-close`
 
 ### 2026-12-14 Phase 1 작업 12 지점, 직원 화면
 
