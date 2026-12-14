@@ -5,7 +5,7 @@ branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 5
 started: 2026-12-14 09:35
-updated: 2026-12-14 10:30
+updated: 2026-12-14 10:27
 ---
 
 # Phase 2 실행 상태
@@ -24,7 +24,7 @@ updated: 2026-12-14 10:30
 
 ## 지금 하던 일
 
-- 작업4 끝. `exportRoster(scope, classId?, db?)` 추가(`src/server/roster/actions.ts`): hq/branch_manager만, teacher는 404. enrollments(종료 안 됨) 기준으로 한 줄 = 한 학생의 한 반, branch scope는 classes.branchId로 거름, classId 주면 `assertClass` 후 그 반만. 열: 학생명/학년/학교/반/상태(재원·휴원·퇴원 라벨)/보호자명/관계/휴대폰(formatPhone). `exceljs`로 버퍼 생성, audit `roster.export` 기록(새 액션, `src/server/audit/actions.ts`에 추가). 테스트 3개 추가(teacher 거부, 본사 전체, 지점장 범위). exceljs의 `workbook.xlsx.load()` 타입이 Node Buffer와 안 맞아 테스트에서 `as unknown as ExcelJS.Buffer` 캐스팅 필요했음(exceljs 타입 선언 이슈, 알려진 것). `pnpm verify:fast` 전체 통과. 커밋 c1718da, 푸시 전. 다음 세션: 작업 5(클래스데이 가져오기 parse/courses/slot/roster) 시작 — `docs/plan/phases/phase-2-roster.md` 71~82행, `config/cosmo/classday-import.json` 먼저 읽기.
+- 없음
 
 ## 막힌 것
 
@@ -38,4 +38,4 @@ updated: 2026-12-14 10:30
 | 2    | 2026-12-14 09:48 | 2026-12-14 09:52 | 한도      | 2           |
 | 3    | 2026-12-14 09:52 | 2026-12-14 10:00 | 한도      | 3           |
 | 4    | 2026-12-14 10:13 | 2026-12-14 10:17 | 한도      |             |
-| 5    | 2026-12-14 10:20 |                  |           |             |
+| 5    | 2026-12-14 10:20 | 2026-12-14 10:26 | 한도      | 4           |
