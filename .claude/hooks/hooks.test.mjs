@@ -43,6 +43,15 @@ test('protect-files: 막을 것, 물을 것, 통과할 것', () => {
   for (const [input, want] of cases) assert.equal(decision(d, input), want, JSON.stringify(input));
 });
 
+test('패키지 추가: 일반은 통과, 문자 발송과 AI SDK는 막음', () => {
+  const d = root();
+  const run = (command) => hook(d, 'protect-files.mjs', { tool_name: 'Bash', tool_input: { command } })?.permissionDecision ?? 'allow';
+  assert.equal(run('pnpm add -D drizzle-kit vitest @electric-sql/pglite'), 'allow');
+  assert.equal(run('pnpm add exceljs zod'), 'allow');
+  assert.equal(run('pnpm add solapi'), 'deny');
+  assert.equal(run('npm install @anthropic-ai/sdk'), 'deny');
+});
+
 test('병합: 대화형은 통과, --admin과 자동 실행은 막음', () => {
   const d = root();
   const merge = (command, env) => hook(d, 'protect-files.mjs', { tool_name: 'Bash', tool_input: { command } }, env)?.permissionDecision ?? 'allow';

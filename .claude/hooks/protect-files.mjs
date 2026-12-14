@@ -25,6 +25,11 @@ if (tool === 'Bash') {
     decide('deny', '비밀값 파일(.env*)을 읽는 명령은 막혀 있습니다 (AGENTS.md 규칙 10).');
   }
   if (/git\s+push\b.*(--force|\s-f\b)/.test(cmd)) decide('deny', '강제 푸시는 막혀 있습니다.');
+  // 패키지 추가는 확인 없이 하되, 금지 패키지만 막는다 (CI 변경 감시도 같은 규칙)
+  if (/\b(pnpm|npm|yarn)\s+(add|install|i)\b/.test(cmd)) {
+    if (/solapi|coolsms|aligo|twilio|nhncloud|alimtalk|bizm|@vonage/i.test(cmd)) decide('deny', '문자 발송 패키지는 추가하지 않습니다 (ADR 0002, 발송은 클래스데이 엑셀).');
+    if (/@anthropic-ai\/sdk|\bopenai\b/.test(cmd)) decide('deny', 'AI SDK는 Phase 9(선택)에서만 추가합니다 (ADR 0009). Phase 9를 시작할 때 이 줄을 사용자 확인 후 고칩니다.');
+  }
   if (/gh\s+pr\s+merge\b.*--admin/.test(cmd)) decide('deny', '검사를 건너뛰는 병합(--admin)은 막혀 있습니다.');
   if (/gh\s+pr\s+merge\b/.test(cmd) && process.env.HARNESS_HEADLESS === '1') decide('deny', '자동 실행에서는 병합하지 않습니다. 대화형 세션에서 사용자 확인 후 병합하세요.');
   if (/git\s+push\b.*\b(origin\s+)?(HEAD:)?(main|master)\b/.test(cmd)) decide('deny', 'main에 직접 푸시하지 않습니다. Phase 브랜치로 푸시하고 PR을 만드세요.');
