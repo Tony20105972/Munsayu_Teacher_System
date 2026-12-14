@@ -5,7 +5,7 @@ branch: phase-1/auth
 doc: docs/plan/phases/phase-1-auth.md
 session: 12
 started: 2026-12-14 02:09
-updated: 2026-12-14 04:43
+updated: 2026-12-14 04:44
 ---
 # Phase 1 실행 상태
 
@@ -25,7 +25,7 @@ updated: 2026-12-14 04:43
 - [ ] 13. e2e auth | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 없음
+- 작업 9(로그인 화면) 완료·커밋·푸시함(367e6a5). /login: 이메일 폼 + requestMagicLink(redirect 방식, 클라이언트 컴포넌트 없음) + ?error=inactive 안내 + ?sent=1 안내. GENERIC_MESSAGE를 login.ts에서 export해 재사용. pnpm verify:fast 통과, pnpm screens로 3가지 상태(기본/error=inactive/sent=1) 모바일·데스크톱 캡처 확인함(가로 스크롤 없음). 다음 세션 할 일: 작업 10(강사 셸, src/components/teacher/nav.ts + (teacher)/t/layout.tsx + page.tsx) — 이전 세션 조사 메모(시안 .side/.nav/.top 클래스, requireStaff, signOut) 그대로 유효. 작업 11은 admin 셸, 작업 12는 지점/직원 화면(이번 세션 범위 아님).
 
 ## 막힌 것
 - 없음
@@ -44,4 +44,4 @@ updated: 2026-12-14 04:43
 | 9 | 2026-12-14 03:17 | 2026-12-14 03:19 | 한도 |  |
 | 10 | 2026-12-14 03:21 | 2026-12-14 03:22 | 한도 |  |
 | 11 | 2026-12-14 03:22 | 2026-12-14 03:24 | 한도 |  |
-| 12 | 2026-12-14 04:39 |  |  | 9 |
+| 12 | 2026-12-14 04:39 | 2026-12-14 04:44 | 작업 완료 | 9 |
