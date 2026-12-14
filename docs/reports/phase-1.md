@@ -29,7 +29,7 @@
 | 가드 테스트   | 13 passed, 2 skipped                                                                                        |
 | e2e           | 7 passed (5 skipped — mobile 프로젝트, OTP 주소 공유로 desktop만 실행)                                      |
 | 문안 검사     | 통과                                                                                                        |
-| CI            | <PR 생성 후 채움>                                                                                           |
+| CI            | PR #10 통과 (9627f48). 처음엔 '빌드, e2e' 실패: CI에 앱용 Supabase 환경 변수가 없었고, setup-cli 2.20이 `config.jsonc`를 못 읽어 로그인 리다이렉트가 막힘 → 저장소 CLI로 실행, 값 연결, 마이그레이션 추가로 해결                                                                                           |
 | 점검 에이전트 | scope 0건, pii 0건, copy 0건, spec 4건 (아래 5절, 모두 기능상 영향 없거나 설계 자체의 제약으로 판단해 보류) |
 
 ## 4. 화면

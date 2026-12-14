@@ -25,7 +25,7 @@ updated: 2026-12-14 05:37
 - [x] 13. e2e auth | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- Phase 1 phase-close 진행 중. PR #10 생성(https://github.com/Tony20105972/Munsayu_Teacher_System/pull/10). CI 대부분 pass이나 '빌드, e2e' 잡 fail: WebServer 로그 'Your project's URL and Key are required to create a Supabase client!'(src/proxy.ts:10) 후 'Timed out waiting 60000ms from config.webServer.' — CI의 이 잡에 NEXT_PUBLIC_SUPABASE_URL/ANON_KEY(또는 로컬 Supabase 기동)가 전달 안 되는 것으로 보임. 로컬은 pnpm verify 전체 통과(e2e flake는 supabase/config.jsonc OTP max_frequency 1ms로 수정, 커밋 f229d6a). 점검 에이전트 4종 완료: scope/pii/copy 문제없음, spec-checker는 설계와 다른 점 4개(기능 영향 없거나 changeRole의 설계상 제약, 백로그 기록함) - docs/reports/phase-1.md에 반영됨. 다음 세션: .github/workflows에서 '빌드, e2e' 잡이 NEXT_PUBLIC_SUPABASE_URL 등을 어떻게 받는지 확인, 로컬 Supabase 기동 단계 있는지 확인 후 고치고 재푸시, gh pr checks 10 --watch 재확인. 통과하면 사용자에게 병합 여부 물어보기(아직 안 물어봄) → 승인되면 gh pr merge 10 --merge --delete-branch.
+- PR #10 CI 통과 (9627f48, e2e 수정 포함). 남은 것: 사용자 확인 후 병합
 
 ## 막힌 것
 - 없음
