@@ -3,9 +3,9 @@ phase: 0
 status: running
 branch: phase-0/foundation
 doc: docs/plan/phases/phase-0-foundation.md
-session: 1
+session: 2
 started: 2026-12-14 00:52
-updated: 2026-12-14 00:59
+updated: 2026-12-14 01:08
 ---
 # Phase 0 실행 상태
 
@@ -19,7 +19,7 @@ updated: 2026-12-14 00:59
 - [ ] 7. CI 초록색 | 확인: GitHub Actions
 
 ## 지금 하던 일
-- 작업 1(스캐폴드, 의존성 설치) 완료. 다음은 작업 2: scripts(seed.ts, db-rollback.mjs 아직 안 만듦), vitest 2 projects(unit/guards) 설정, playwright.config.ts, prettier, eslint 3-1절 Node 글로벌 블록. 주의: pnpm-workspace.yaml에 esbuild:true 추가함(drizzle-kit/vitest 빌드 스크립트 허용). next.config.ts는 빈 설정. layout.tsx는 임시(Geist 폰트 제거, LayoutProps 미사용) - 작업 6에서 fontsource로 교체 예정.
+- 작업2 진행중(wip): eslint 3-1절 수정, vitest.config.ts(2 projects, unit passWithNoTests 추가) 작성, playwright.config.ts 작성, scripts/seed.ts 스텁 작성. lint 통과(경고1, 기존과 동일). pnpm test는 guards project에 passWithNoTests 아직 미추가라 실패할 수 있음 - 다음 세션에서 guards도 passWithNoTests 추가 후 pnpm test, pnpm test:guards 재확인 필요. 커밋/푸시 전이라 워킹트리에 미반영 변경 있음.
 
 ## 막힌 것
 - 없음
@@ -28,3 +28,4 @@ updated: 2026-12-14 00:59
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
 |---|---|---|---|---|
 | 1 | 2026-12-14 00:52 | 2026-12-14 00:59 | 한도 | 1 |
+| 2 | 2026-12-14 01:07 | 2026-12-14 01:08 | 한도 |  |
