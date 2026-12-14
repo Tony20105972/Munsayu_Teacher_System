@@ -5,12 +5,12 @@ branch: phase-1/auth
 doc: docs/plan/phases/phase-1-auth.md
 session: 1
 started: 2026-12-14 02:09
-updated: 2026-12-14 02:09
+updated: 2026-12-14 02:12
 ---
 # Phase 1 실행 상태
 
 ## 작업
-- [ ] 1. 로컬 Supabase: `pnpm add -D supabase --allow-build=supabase`(`pnpm-workspace.yaml`의 `onlyBuiltDependencies`에 들어감), `pnpm exec supabase init` → `supabase/config.toml` 커밋 | 확인: `pnpm exec supabase start` 후 `status`, CI '빌드, e2e'에서 로컬 Supabase가 뜸
+- [x] 1. 로컬 Supabase: `pnpm add -D supabase --allow-build=supabase`(`pnpm-workspace.yaml`의 `onlyBuiltDependencies`에 들어감), `pnpm exec supabase init` → `supabase/config.toml` 커밋 | 확인: `pnpm exec supabase start` 후 `status`, CI '빌드, e2e'에서 로컬 Supabase가 뜸
 - [ ] 2. `/db-change`: branches, staff, audit_logs (+down) | 확인: 마이그레이션 적용, 되돌리기
 - [ ] 3. auth/types, scope + 테스트 | 확인: `scope.test.ts`
 - [ ] 4. audit 모듈 + actions 목록 | 확인: 단위 테스트
@@ -31,4 +31,4 @@ updated: 2026-12-14 02:09
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
 |---|---|---|---|---|
-| 1 | 2026-12-14 02:09 |  |  |  |
+| 1 | 2026-12-14 02:09 |  |  | 1 |

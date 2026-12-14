@@ -30,7 +30,7 @@ jobs:
         run: |
           echo "app=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "e2e=$(ls tests/e2e/*.spec.ts >/dev/null 2>&1 && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "supabase=$([ -f supabase/config.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "supabase=$([ -f supabase/config.toml -o -f supabase/config.jsonc ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   radar:
     name: 변경 감시
