@@ -6,7 +6,7 @@ import { staff } from "@/server/db/schema";
 import { createClient } from "@/server/supabase/server";
 import { env } from "@/server/env";
 
-const GENERIC_MESSAGE = "등록된 이메일이면 로그인 링크를 보냈습니다.";
+export const GENERIC_MESSAGE = "등록된 이메일이면 로그인 링크를 보냈습니다.";
 
 type SignInWithOtp = (
   email: string,
@@ -40,18 +40,17 @@ export async function requestMagicLinkFor(
   return { message: GENERIC_MESSAGE };
 }
 
-export async function requestMagicLink(
-  formData: FormData,
-): Promise<{ message: string }> {
+export async function requestMagicLink(formData: FormData): Promise<void> {
   "use server";
   const supabase = await createClient();
-  return requestMagicLinkFor(String(formData.get("email") ?? ""), {
+  await requestMagicLinkFor(String(formData.get("email") ?? ""), {
     db,
     signInWithOtp: async (otpEmail, options) => {
       await supabase.auth.signInWithOtp({ email: otpEmail, options });
     },
     emailRedirectTo: `${env.APP_URL}/auth/callback`,
   });
+  redirect("/login?sent=1");
 }
 
 export async function signOut(): Promise<void> {
