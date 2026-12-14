@@ -108,12 +108,11 @@ jobs:
         env:
           SKIP_ENV_VALIDATION: '1'
       - if: needs.detect.outputs.supabase == 'true' && needs.detect.outputs.e2e == 'true'
-        uses: supabase/setup-cli@v1
-      - if: needs.detect.outputs.supabase == 'true' && needs.detect.outputs.e2e == 'true'
         name: 로컬 Supabase 시작, 앱 환경 변수 연결, 마이그레이션
         run: |
-          supabase start
-          eval "$(supabase status -o env)"
+          # 저장소의 CLI(devDependency)를 쓴다. setup-cli 기본값(2.x)은 supabase/config.jsonc를 읽지 못해 리다이렉트 허용 목록이 빠진다
+          pnpm exec supabase start
+          eval "$(pnpm exec supabase status -o env)"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
