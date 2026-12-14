@@ -3,9 +3,9 @@ phase: 1
 status: running
 branch: phase-1/auth
 doc: docs/plan/phases/phase-1-auth.md
-session: 4
+session: 5
 started: 2026-12-14 02:09
-updated: 2026-12-14 02:40
+updated: 2026-12-14 02:46
 ---
 # Phase 1 실행 상태
 
@@ -23,15 +23,7 @@ updated: 2026-12-14 02:40
 - [ ] 11. e2e auth | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 6 설계 조사 완료, 코드 아직 안 씀. 사용자가 Supabase Auth(ADR 0006) 유지 확인함 — Clerk 등으로 바꾸지 않음. 다음 세션에서 바로 쓸 설계:
-1) src/server/supabase/server.ts: createClient() = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {cookies:{getAll, setAll}}) — cookies()는 next/headers, await 필요. get/set/remove는 deprecated, getAll/setAll만 쓴다.
-2) src/proxy.ts (주의: middleware.ts 아님, Next 16에서 middleware deprecated→proxy로 개명, export function proxy(request), config.matcher). /t, /admin 경로에서 supabase.auth.getUser() 확인, 없으면 /login 리다이렉트. request.cookies/response.cookies로 setAll 구현.
-3) src/server/auth/session.ts: getCurrentStaff = react cache(), createClient()로 user.email 가져와 staff 테이블 조회(eq, toLowerCase), active 아니면 null. requireStaff → redirect('/login'). requireRole(...roles) → notFound().
-4) src/server/auth/login.ts: 'use server' 디렉티브. 테스트 가능하게 핵심 로직을 분리: requestMagicLinkFor(email, {db, signInWithOtp}) 내보내고, requestMagicLink(formData)는 실제 db/supabase로 이 함수를 호출하는 얇은 래퍼. 미등록/비활성 이메일도 같은 문구 반환하고 signInWithOtp 호출 안 함 (// scope-exempt: 로그인 전). signOut()은 supabase.auth.signOut() 후 redirect('/login').
-5) src/app/auth/callback/route.ts: GET, searchParams.code로 exchangeCodeForSession, 이메일로 staff 조회, 없거나 비활성→signOut 후 /login?error=inactive, 있으면 authUserId 채우고 lastLoginAt 갱신, role별로 /t 또는 /admin 리다이렉트.
-6) env.ts에 APP_URL 추가 (.env.example에도), login.ts의 emailRedirectTo에 씀.
-7) login.test.ts: requestMagicLinkFor를 직접 테스트, db와 signInWithOtp를 모킹한 객체로 주입 (PGlite 안 씀).
-참고 문서 읽음: node_modules/next/dist/docs/app/api-reference/file-conventions/proxy.md, .../functions/cookies.md, .../guides/server-actions.md, @supabase/ssr dist/module/*.d.ts.
+- 작업 6 코드 작성 중, 아직 미완성 (커밋은 WIP). 완료 5개 파일: src/server/supabase/server.ts(createClient, getAll/setAll), src/proxy.ts(middleware->proxy 개명, /t,/admin 보호, matcher 전체 제외 _next/favicon), src/server/auth/session.ts(getCurrentStaff cache(), requireStaff, requireRole), src/server/auth/login.ts(requestMagicLinkFor는 deps{db,signInWithOtp,emailRedirectTo} 주입받는 순수 함수, requestMagicLink/signOut은 'use server' 인라인 지시어로 감싼 얇은 래퍼 — 파일 최상단에 'use server' 쓰면 requestMagicLinkFor도 action이 되어 버려서 인라인으로 뺌), src/server/auth/login.test.ts(PGlite, branch 하나 만들고 teacher 2명 active/inactive, signInWithOtp mock). env.ts/.env.example에 APP_URL 추가. vitest.config.ts에 server-only를 vitest.server-only-stub.ts로 alias하고 test.env.SKIP_ENV_VALIDATION=1 추가 (db/client.ts, env.ts가 server-only를 쓰는데 테스트에서 그대로 두면 import 자체가 깨짐 — 이 패턴은 앞으로 server 모듈 테스트할 때 계속 씀). pnpm typecheck, pnpm lint, pnpm test 모두 통과함. 미완성: src/app/auth/callback/route.ts를 db/schema 직접 import로 짜서 pnpm test:guards의 boundaries.test.ts, scope-required.test.ts 두 개가 실패함 (app이 server/db를 직접 부르면 안 됨). src/server/auth/callback.ts를 새로 만들어 resolveLoginCallback(email, authUserId): Promise<{ok:true,destination:string}|{ok:false}>를 이미 작성해 둠 (staff 조회+active 확인+authUserId/lastLoginAt 갱신, scope-exempt 주석 있음, 이 함수 자체는 테스트 안 거쳤음). 다음 세션에서 바로 할 일: 1) route.ts를 고쳐서 db/staff import 지우고 resolveLoginCallback만 쓰게 바꾸기 (코드: code = searchParams.get('code') -> supabase.auth.exchangeCodeForSession(code) -> user 없으면 /login?error=inactive 리다이렉트 -> 있으면 resolveLoginCallback(user.email, user.id) 호출 -> ok:false면 supabase.auth.signOut() 후 /login?error=inactive -> ok:true면 destination으로 리다이렉트). 2) pnpm test:guards, pnpm test, pnpm typecheck, pnpm lint 재실행해서 다 통과하는지 확인 (pnpm verify:fast). 3) 전부 통과하면 git add, 작업 6 커밋 (feat(auth): Supabase 클라이언트, 세션, 로그인 액션, 콜백) 후 push. 4) state.mjs done 6 <커밋해시>. 5) 작업 7(create-admin 스크립트)로 진행. 참고: EXEMPT_DIRS(scope-required.test.ts)에 src/server/auth/는 이미 포함돼 있어 callback.ts, login.ts는 scope 가드 대상 아님 — scope-exempt 주석은 설계 문서와 맞추려고 그냥 달아둔 것.
 
 ## 막힌 것
 - 없음
@@ -43,3 +35,4 @@ updated: 2026-12-14 02:40
 | 2 | 2026-12-14 02:19 | 2026-12-14 02:24 | 한도 | 3 |
 | 3 | 2026-12-14 02:30 | 2026-12-14 02:34 | 한도 | 4 |
 | 4 | 2026-12-14 02:35 | 2026-12-14 02:38 | 한도 | 5 |
+| 5 | 2026-12-14 02:41 |  |  |  |

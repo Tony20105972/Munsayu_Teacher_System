@@ -7,6 +7,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   MEDIA_BUCKET: z.string().min(1),
+  APP_URL: z.string().min(1),
   REPORT_BASE_URL: z.string().min(1),
   TOKEN_PEPPER: z.string().min(1),
   ANTHROPIC_API_KEY: z.string().optional(),
