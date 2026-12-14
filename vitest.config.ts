@@ -6,6 +6,7 @@ export default defineConfig({
     alias: { "@": path.resolve(__dirname, "src") },
   },
   test: {
+    passWithNoTests: true,
     projects: [
       {
         extends: true,
@@ -13,7 +14,6 @@ export default defineConfig({
           name: "unit",
           environment: "node",
           include: ["src/**/*.test.ts"],
-          passWithNoTests: true,
         },
       },
       {
