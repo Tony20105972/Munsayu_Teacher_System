@@ -19,7 +19,7 @@ updated: 2026-12-14 00:59
 - [ ] 7. CI 초록색 | 확인: GitHub Actions
 
 ## 지금 하던 일
-- 없음
+- 작업 1(스캐폴드, 의존성 설치) 완료. 다음은 작업 2: scripts(seed.ts, db-rollback.mjs 아직 안 만듦), vitest 2 projects(unit/guards) 설정, playwright.config.ts, prettier, eslint 3-1절 Node 글로벌 블록. 주의: pnpm-workspace.yaml에 esbuild:true 추가함(drizzle-kit/vitest 빌드 스크립트 허용). next.config.ts는 빈 설정. layout.tsx는 임시(Geist 폰트 제거, LayoutProps 미사용) - 작업 6에서 fontsource로 교체 예정.
 
 ## 막힌 것
 - 없음
@@ -27,4 +27,4 @@ updated: 2026-12-14 00:59
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
 |---|---|---|---|---|
-| 1 | 2026-12-14 00:52 |  |  | 1 |
+| 1 | 2026-12-14 00:52 | 2026-12-14 00:59 | 한도 | 1 |
