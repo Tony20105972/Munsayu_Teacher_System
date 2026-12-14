@@ -12,16 +12,30 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - name: 운영 DB 주소가 있나
+        id: c
+        run: echo "ready=$([ -n "$DATABASE_URL" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      - if: steps.c.outputs.ready != 'true'
+        run: echo "⏭️ 운영 DB 주소(PROD_DATABASE_URL)가 아직 없어 건너뜀. 운영 Supabase를 만든 뒤 production 환경에 승인자와 비밀값을 넣는다" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.c.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.c.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.c.outputs.ready == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: 적용할 마이그레이션
+      - if: steps.c.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.c.outputs.ready == 'true'
+        name: 적용할 마이그레이션
         run: ls drizzle/*.sql | tail -n 10 | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"
-      - run: pnpm db:migrate
+      - if: steps.c.outputs.ready == 'true'
+        run: pnpm db:migrate
         env:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
-      - run: echo "✅ 운영 DB 마이그레이션 완료" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.c.outputs.ready == 'true'
+        run: echo "✅ 운영 DB 마이그레이션 완료" >> "$GITHUB_STEP_SUMMARY"
