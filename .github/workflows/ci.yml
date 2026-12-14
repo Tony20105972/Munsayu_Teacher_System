@@ -110,7 +110,22 @@ jobs:
       - if: needs.detect.outputs.supabase == 'true' && needs.detect.outputs.e2e == 'true'
         uses: supabase/setup-cli@v1
       - if: needs.detect.outputs.supabase == 'true' && needs.detect.outputs.e2e == 'true'
-        run: supabase start && supabase status -o env >> "$GITHUB_ENV"
+        name: 로컬 Supabase 시작, 앱 환경 변수 연결, 마이그레이션
+        run: |
+          supabase start
+          eval "$(supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "DATABASE_URL=$DB_URL"
+            echo "MAILPIT_URL=$INBUCKET_URL"
+            echo "MEDIA_BUCKET=cosmo-media-private"
+            echo "APP_URL=http://localhost:3000"
+            echo "REPORT_BASE_URL=http://localhost:3000/r/"
+            echo "TOKEN_PEPPER=ci-only-pepper"
+          } >> "$GITHUB_ENV"
+          DATABASE_URL="$DB_URL" pnpm db:migrate
       - if: needs.detect.outputs.e2e == 'true'
         run: pnpm exec playwright install --with-deps chromium && pnpm test:e2e --reporter=line
         env:

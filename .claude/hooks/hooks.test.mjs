@@ -68,5 +68,7 @@ test('budget: 경고 → 정지 → 체크포인트 도구만 → 새 세션은 
   assert.equal(pre('s1', 'Edit', { file_path: 'docs/runs/phase-0/state.md' }), 'allow');
   assert.equal(pre('s1', 'Bash', { command: 'node scripts/agent/state.mjs note "x"' }), 'allow');
   assert.equal(pre('s1', 'Bash', { command: 'git commit -m x' }), 'allow');
+  assert.equal(pre('s1', 'Skill', { skill: 'checkpoint' }), 'allow');
+  assert.equal(pre('s1', 'Skill', { skill: 'phase-close' }), 'deny');
   assert.equal(pre('s2', 'Bash', { command: 'pnpm test' }), 'allow');
 });
