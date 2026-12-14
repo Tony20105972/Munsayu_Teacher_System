@@ -2,7 +2,7 @@
 
 ## 현재 Phase: 2
 
-- 다음 할 일: Phase 2 설계 문서(`docs/plan/phases/phase-2-*.md`) 읽고 시작
+- 다음 할 일: 작업 6 import apply(반, 학생) + 테스트 (`apply.test.ts`)
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절)
 
 ## 임시 결정
@@ -12,6 +12,13 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-14 Phase 2 작업 5 import parse, courses, slot, roster
+
+- `src/server/roster/import/`에 `parse.ts`(`parseSheet`: 시트/머리글 읽기, 빈 줄 제거, 필요한 열이 없으면 오류), `courses.ts`(`readCourses`, `classifyCourses`), `slot.ts`(`slotFromFileName`), `roster.ts`(`readRoster`, `classifyRoster`) 추가. 열 이름, 패턴은 모두 `config.classdayImport`에서 읽고 코드에 하드코딩하지 않음
+- DB 쓰기(반영)는 다음 작업(apply.ts)에서 — 이번 작업은 순수 함수만, DB 접근 없음
+- exceljs 4.4.0이 전역 `Buffer` 타입을 `ArrayBuffer` 확장으로 선언해 `@types/node`의 제네릭 `Buffer`와 충돌 → `parse.ts`에서 `workbook.xlsx.load` 호출 지점에만 캐스트(업스트림 타입 선언 버그, 우리 코드 문제 아님)
+- `courses.test.ts`, `slot.test.ts`, `roster.test.ts` 13개 모두 통과(가짜 과정 현황/학생명부 fixture로 직접 검증). `pnpm verify:fast` 통과
 
 ### 2026-12-14 Phase 1 닫기
 
