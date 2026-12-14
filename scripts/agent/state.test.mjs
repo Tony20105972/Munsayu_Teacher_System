@@ -61,6 +61,18 @@ test('state: block, unblock', () => {
   assert.match(run(d, 'state.mjs', 'show'), /running/);
 });
 
+test('state: 두 세션 연속 진척 없으면 막힘', () => {
+  const d = repo();
+  run(d, 'state.mjs', 'init', '0');
+  run(d, 'state.mjs', 'start', '1'); run(d, 'state.mjs', 'done', '1', 'abcdef1234'); run(d, 'state.mjs', 'session-end', '한도');
+  // 세션은 시작 훅의 show가 연다
+  assert.match(run(d, 'state.mjs', 'show'), /세션 2/); run(d, 'state.mjs', 'note', '조사만 함'); run(d, 'state.mjs', 'session-end', '한도');
+  assert.match(run(d, 'state.mjs', 'show'), /running, 세션 3/);
+  run(d, 'state.mjs', 'note', '또 조사만 함'); run(d, 'state.mjs', 'session-end', '한도');
+  const show = run(d, 'state.mjs', 'show');
+  assert.match(show, /blocked/); assert.match(show, /두 세션 연속 완료한 작업 없음 \(작업 2\)/);
+});
+
 test('phase-report: 사실 파일 생성', () => {
   const d = repo();
   run(d, 'state.mjs', 'init', '0');

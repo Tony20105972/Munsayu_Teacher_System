@@ -129,9 +129,11 @@ e2e 도우미 `tests/e2e/helpers/login.ts`: `loginAs(page, email)` = 로그인 �
 | 6 | Supabase 클라이언트(server, middleware), session, login 액션, callback | `login.test.ts` |
 | 7 | create-admin 스크립트 | 로컬에서 본사 계정 생성 |
 | 8 | org 조회와 액션 + 테스트 | `actions.test.ts` |
-| 9 | 강사 셸, 관리자 셸, 로그인 화면 | `/ui-check` (시안 왼쪽 메뉴와 비교) |
-| 10 | 지점, 직원 화면 | `/ui-check` |
-| 11 | e2e auth | `pnpm test:e2e` |
+| 9 | 로그인 화면 (`/login`, 이메일 폼, `?error=inactive` 안내) | `pnpm verify:fast`, 캡처 |
+| 10 | 강사 셸 (`nav.ts`, `/t` 레이아웃: 사이드바, 상단 이름과 로그아웃, 홈 '담당 반이 아직 없습니다') | `/ui-check` (시안 왼쪽 메뉴와 비교) |
+| 11 | 관리자 셸 (`/admin` 레이아웃, 메뉴: 지점은 본사만, 직원) + `not-found`, `error` | `pnpm verify:fast`, 캡처 |
+| 12 | 지점, 직원 화면 | `/ui-check` |
+| 13 | e2e auth | `pnpm test:e2e` |
 
 ## 완료 기준
 - 역할 3종 계정이 로그인해 각자 다른 메뉴를 봄

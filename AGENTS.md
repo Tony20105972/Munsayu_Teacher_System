@@ -19,7 +19,7 @@
 | `병합` | runbook 4절 8~9번: CI 확인 후 한 번 묻고 main에 병합 |
 | (컨텍스트가 커지면 스스로) | runbook 3절: 체크포인트 저장 후 세션 끝 |
 
-**컨텍스트 아끼기:** 필요한 문서 절만 읽고, 명령 출력은 줄여서 보고(`pnpm verify:fast`는 기본이 간결 모드), 작업 하나마다 커밋한다. 자세한 것은 runbook 0절.
+**컨텍스트 아끼기:** 시안 HTML과 `node_modules/next/dist/docs/`는 통째로 읽지 않는다 (`grep`으로 찾아 필요한 부분만, Next 문서는 그 작업에 필요한 파일 하나). 필요한 문서 절만 읽고, 명령 출력은 줄여서 보고(`pnpm verify:fast`는 기본이 간결 모드), 작업 하나마다 커밋한다. 자세한 것은 runbook 0절.
 
 ## 지금 무엇을 하나
 `docs/progress.md` 맨 위의 **현재 Phase**만 만든다. 그 Phase의 카드는 `docs/plan/phases.md`에 있다.
