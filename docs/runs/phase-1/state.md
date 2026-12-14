@@ -3,9 +3,9 @@ phase: 1
 status: running
 branch: phase-1/auth
 doc: docs/plan/phases/phase-1-auth.md
-session: 9
+session: 10
 started: 2026-12-14 02:09
-updated: 2026-12-14 03:19
+updated: 2026-12-14 03:22
 ---
 # Phase 1 실행 상태
 
@@ -23,7 +23,7 @@ updated: 2026-12-14 03:19
 - [ ] 11. e2e auth | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 9 조사 완료, 구현 시작 전 컨텍스트 한도로 체크포인트. 확인한 것: proxy.ts(이미 /t,/admin 보호 구현됨, requireRole은 레이아웃에서), auth/session.ts(getCurrentStaff/requireStaff/requireRole 구현됨), auth/login.ts(requestMagicLink/signOut 구현됨), org/queries.ts, db/schema/org.ts(staff.name/email/role/branchId). 시안 CSS 확인: .side(남색 232px 사이드바, .logo, .nav a, .nav a.on), .top(흰 배경 상단바, sticky), 860px 이하 미디어쿼리(가로 스크롤 메뉴). 다음 세션 할 일: 1) src/app/login/page.tsx (이메일 폼, requestMagicLink 호출, ?error=inactive 안내) 2) src/components/teacher/nav.ts(배열, 이 Phase는 '홈'만) + src/app/(teacher)/t/layout.tsx(강사 셸: requireStaff, 사이드바+상단 이름/로그아웃, CSS Module로 .side/.nav/.top 옮기기) + src/app/(teacher)/t/page.tsx(홈: '담당 반이 아직 없습니다') 3) src/components/admin/nav.ts(지점은 hq_admin만, 직원) + src/app/admin/layout.tsx(requireRole('hq_admin','branch_manager')) — 관리자 셸은 전용 시안 없음, phase-1-auth.md 94~106줄(표) 설명만 따름, 사이드바 스타일은 강사 셸과 비슷하게. 4) not-found.tsx, error.tsx (문구만). 5) /ui-check로 강사 셸 시안과 비교. 아직 코드 변경 없음 (이번 세션은 조사만).
+- 같은 대화가 이어지면서 컨텍스트가 바로 110k를 넘어 다시 체크포인트함 (실제 새 CLI 세션이 아니었을 가능성). 이번에도 코드 변경 없음 — 로그인/셸 구현에 필요한 기존 코드 확인만 했음(callback.ts: 로그인 성공 시 teacher→/t, 그외→/admin 이동. org/queries.ts: listBranches, listStaff. env.ts/.env.example에 APP_URL 이미 있음, 작업 4 완료 상태). 다음 세션은 진짜 새 터미널에서 /resume으로 시작할 것. 할 일은 이전 메모와 동일: 1) src/app/login/page.tsx 2) src/components/teacher/nav.ts + src/app/(teacher)/t/layout.tsx + page.tsx 3) src/components/admin/nav.ts + src/app/admin/layout.tsx (관리자 셸, 전용 시안 없음) 4) not-found.tsx, error.tsx 5) /ui-check 비교. 코드량이 많으니 다음 세션은 조사 없이 바로 구현부터 시작할 것(이번 메모에 필요한 정보 다 있음).
 
 ## 막힌 것
 - 없음
@@ -40,3 +40,4 @@ updated: 2026-12-14 03:19
 | 7 | 2026-12-14 03:08 | 2026-12-14 03:14 | 한도 | 8 |
 | 8 | 2026-12-14 03:16 | 2026-12-14 03:17 | 한도 |  |
 | 9 | 2026-12-14 03:17 | 2026-12-14 03:19 | 한도 |  |
+| 10 | 2026-12-14 03:21 | 2026-12-14 03:22 | 한도 |  |
