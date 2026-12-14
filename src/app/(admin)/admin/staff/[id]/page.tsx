@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
-import { db } from "@/server/db/client";
 import { getStaffMember, listBranches } from "@/server/org/queries";
 import { changeRoleAction, setActiveAction } from "../actions";
 import styles from "@/components/admin/admin-table.module.css";
@@ -17,8 +16,8 @@ export default async function StaffEditPage({
   const scope = await scopeFor(current);
   const { id } = await params;
   const { error } = await searchParams;
-  const target = await getStaffMember(scope, id, db);
-  const branchRows = await listBranches(scope, db);
+  const target = await getStaffMember(scope, id);
+  const branchRows = await listBranches(scope);
   const branchName = new Map(branchRows.map((b) => [b.id, b.name]));
   const isSelf = current.id === target.id;
 

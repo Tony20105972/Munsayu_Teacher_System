@@ -29,16 +29,12 @@ export async function inviteStaffAction(formData: FormData): Promise<void> {
 
   let failure: string | null = null;
   try {
-    await inviteStaff(
-      scope,
-      {
-        name: String(formData.get("name") ?? ""),
-        email: String(formData.get("email") ?? ""),
-        role,
-        branchId,
-      },
-      db,
-    );
+    await inviteStaff(scope, {
+      name: String(formData.get("name") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      role,
+      branchId,
+    });
   } catch (error) {
     failure = errorMessage(error);
   }
@@ -58,7 +54,7 @@ export async function changeRoleAction(formData: FormData): Promise<void> {
 
   let failure: string | null = null;
   try {
-    await changeRole(scope, staffId, role, db);
+    await changeRole(scope, staffId, role);
   } catch (error) {
     failure = errorMessage(error);
   }
@@ -78,7 +74,7 @@ export async function setActiveAction(formData: FormData): Promise<void> {
 
   let failure: string | null = null;
   try {
-    await setActive(scope, staffId, active, db);
+    await setActive(scope, staffId, active);
   } catch (error) {
     failure = errorMessage(error);
   }

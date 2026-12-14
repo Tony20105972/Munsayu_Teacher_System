@@ -13,6 +13,11 @@
 
 ## 기록
 
+### 2026-12-14 Phase 1 작업 12 지점, 직원 화면
+
+- `org/queries.ts`, `org/actions.ts`에 `db` 기본값(`defaultDb`) 적용 마무리: `staff/actions.ts`(`inviteStaff`/`changeRole`/`setActive` 호출), `staff/page.tsx`, `staff/[id]/page.tsx`에 남아있던 `db` import와 인자를 제거. `pnpm verify:fast` 통과(가드 테스트 포함)
+- 전용 시안이 없어(관리자 표 화면) 작업 10, 11과 같은 이유로 실제 로그인 캡처는 보류 — 비로그인 `/admin/branches`, `/admin/staff` 요청이 `/login`으로 307 되는 것만 확인
+
 ### 2026-12-14 Phase 1 작업 11 관리자 셸
 
 - `src/components/admin/nav.ts`(배열, 항목별 `roles`로 접근 역할 지정: 지점은 `hq_admin`만, 직원은 `hq_admin`/`branch_manager`), `AdminNav.tsx`(역할로 필터링해 렌더링). 전용 시안이 없어 강사 셸 CSS(`admin-shell.module.css`)를 그대로 옮기고 로고 문구만 "COSMO Admin"으로 바꿈

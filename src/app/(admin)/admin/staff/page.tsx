@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
-import { db } from "@/server/db/client";
 import { listBranches, listStaff } from "@/server/org/queries";
 import { inviteStaffAction } from "./actions";
 import styles from "@/components/admin/admin-table.module.css";
@@ -21,8 +20,8 @@ export default async function StaffPage({
   const scope = await scopeFor(current);
   const { error } = await searchParams;
   const [staffRows, branchRows] = await Promise.all([
-    listStaff(scope, db),
-    listBranches(scope, db),
+    listStaff(scope),
+    listBranches(scope),
   ]);
   const branchName = new Map(branchRows.map((b) => [b.id, b.name]));
 
