@@ -5,12 +5,12 @@ branch: phase-0/foundation
 doc: docs/plan/phases/phase-0-foundation.md
 session: 1
 started: 2026-12-14 00:52
-updated: 2026-12-14 00:52
+updated: 2026-12-14 00:59
 ---
 # Phase 0 실행 상태
 
 ## 작업
-- [ ] 1. 임시 폴더에 create-next-app → 필요한 파일만 옮김(1절 표), 의존성, tsconfig, Next 에이전트 블록을 AGENTS.md에 | 확인: `pnpm typecheck`
+- [x] 1. 임시 폴더에 create-next-app → 필요한 파일만 옮김(1절 표), 의존성, tsconfig, Next 에이전트 블록을 AGENTS.md에 | 확인: `pnpm typecheck`
 - [ ] 2. scripts, vitest(2 projects), playwright, prettier, ESLint 범위(3-1절) | 확인: `pnpm lint`, `pnpm test`, `pnpm test:guards` 실행됨
 - [ ] 3. env.ts, db client, drizzle.config, `app` 스키마 | 확인: `pnpm typecheck`
 - [ ] 4. test-db(PGlite), db-rollback 스크립트 | 확인: `test-db.test.ts`
@@ -27,4 +27,4 @@ updated: 2026-12-14 00:52
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
 |---|---|---|---|---|
-| 1 | 2026-12-14 00:52 |  |  |  |
+| 1 | 2026-12-14 00:52 |  |  | 1 |
