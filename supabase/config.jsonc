@@ -269,7 +269,8 @@
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-      "max_frequency": "1s",
+      // 1s로는 e2e가 여러 계정에 연이어 로그인 메일을 요청할 때 429(over_email_send_rate_limit)에 걸려 흔들림 → 로컬 전용이라 낮춤
+      "max_frequency": "1ms",
       // Number of characters used in the email OTP.
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
