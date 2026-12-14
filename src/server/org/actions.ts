@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { audit } from "@/server/audit";
 import type { Scope } from "@/server/auth/types";
+import { db as defaultDb } from "@/server/db/client";
 import { branches, staff } from "@/server/db/schema";
 import {
   createBranchSchema,
@@ -25,7 +26,7 @@ function requireHqAdmin(scope: Scope): void {
 export async function createBranch(
   scope: Scope,
   input: CreateBranchInput,
-  db: Db,
+  db: Db = defaultDb,
 ) {
   requireHqAdmin(scope);
   const data = createBranchSchema.parse(input);
@@ -46,7 +47,7 @@ export async function updateBranch(
   scope: Scope,
   id: string,
   input: UpdateBranchInput,
-  db: Db,
+  db: Db = defaultDb,
 ) {
   requireHqAdmin(scope);
   const data = updateBranchSchema.parse(input);
@@ -74,7 +75,7 @@ export async function updateBranch(
 export async function inviteStaff(
   scope: Scope,
   input: InviteStaffInput,
-  db: Db,
+  db: Db = defaultDb,
 ) {
   if (scope.kind === "teacher") {
     notFound();
@@ -128,7 +129,7 @@ export async function changeRole(
   scope: Scope,
   staffId: string,
   role: Role,
-  db: Db,
+  db: Db = defaultDb,
 ) {
   requireHqAdmin(scope);
 
@@ -183,7 +184,7 @@ export async function setActive(
   scope: Scope,
   staffId: string,
   active: boolean,
-  db: Db,
+  db: Db = defaultDb,
 ) {
   if (scope.kind === "teacher") {
     notFound();
