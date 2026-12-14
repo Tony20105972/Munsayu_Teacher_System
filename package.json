@@ -20,6 +20,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:rollback": "node scripts/db-rollback.mjs",
     "db:seed": "tsx scripts/seed.ts",
+    "admin:create": "tsx scripts/create-admin.ts",
     "eval": "tsx eval/run.ts"
   },
   "dependencies": {
