@@ -5,7 +5,7 @@ branch: phase-1/auth
 doc: docs/plan/phases/phase-1-auth.md
 session: 4
 started: 2026-12-14 02:09
-updated: 2026-12-14 02:38
+updated: 2026-12-14 02:40
 ---
 # Phase 1 실행 상태
 
@@ -23,7 +23,15 @@ updated: 2026-12-14 02:38
 - [ ] 11. e2e auth | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 5(config) 완료·커밋·푸시. 작업 6(Supabase 클라이언트, session, login, callback, middleware) 시작: 아직 코드 작성 안 함, 조사만 함. 주의: 이 Next.js(16.5.1)는 middleware.ts가 deprecated, src/proxy.ts에 export function proxy(request) 형태로 써야 함(phase 문서의 src/middleware.ts는 틀림, proxy.ts로 만들 것, 임시 결정으로 progress.md에 기록). cookies()는 async. env.ts에 이미 NEXT_PUBLIC_SUPABASE_URL/ANON_KEY, SUPABASE_SERVICE_ROLE_KEY 있음, APP_URL은 아직 없어 추가 필요(.env.example, env.ts). @supabase/ssr 0.12.7, @supabase/supabase-js 2.120.0 설치됨. 다음에 만들 파일: src/server/supabase/server.ts(createServerClient, cookies()로 get/set/remove), src/server/supabase/middleware.ts 또는 proxy 안에서 직접, src/server/auth/session.ts(getCurrentStaff with React cache, requireStaff, requireRole), src/server/auth/login.ts(requestMagicLink 'use server', signOut), src/app/auth/callback/route.ts, src/proxy.ts. 테스트: src/server/auth/login.test.ts (Supabase 클라이언트 mock, 미등록 이메일도 같은 문구/signInWithOtp 호출 안 함).
+- 작업 6 설계 조사 완료, 코드 아직 안 씀. 사용자가 Supabase Auth(ADR 0006) 유지 확인함 — Clerk 등으로 바꾸지 않음. 다음 세션에서 바로 쓸 설계:
+1) src/server/supabase/server.ts: createClient() = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {cookies:{getAll, setAll}}) — cookies()는 next/headers, await 필요. get/set/remove는 deprecated, getAll/setAll만 쓴다.
+2) src/proxy.ts (주의: middleware.ts 아님, Next 16에서 middleware deprecated→proxy로 개명, export function proxy(request), config.matcher). /t, /admin 경로에서 supabase.auth.getUser() 확인, 없으면 /login 리다이렉트. request.cookies/response.cookies로 setAll 구현.
+3) src/server/auth/session.ts: getCurrentStaff = react cache(), createClient()로 user.email 가져와 staff 테이블 조회(eq, toLowerCase), active 아니면 null. requireStaff → redirect('/login'). requireRole(...roles) → notFound().
+4) src/server/auth/login.ts: 'use server' 디렉티브. 테스트 가능하게 핵심 로직을 분리: requestMagicLinkFor(email, {db, signInWithOtp}) 내보내고, requestMagicLink(formData)는 실제 db/supabase로 이 함수를 호출하는 얇은 래퍼. 미등록/비활성 이메일도 같은 문구 반환하고 signInWithOtp 호출 안 함 (// scope-exempt: 로그인 전). signOut()은 supabase.auth.signOut() 후 redirect('/login').
+5) src/app/auth/callback/route.ts: GET, searchParams.code로 exchangeCodeForSession, 이메일로 staff 조회, 없거나 비활성→signOut 후 /login?error=inactive, 있으면 authUserId 채우고 lastLoginAt 갱신, role별로 /t 또는 /admin 리다이렉트.
+6) env.ts에 APP_URL 추가 (.env.example에도), login.ts의 emailRedirectTo에 씀.
+7) login.test.ts: requestMagicLinkFor를 직접 테스트, db와 signInWithOtp를 모킹한 객체로 주입 (PGlite 안 씀).
+참고 문서 읽음: node_modules/next/dist/docs/app/api-reference/file-conventions/proxy.md, .../functions/cookies.md, .../guides/server-actions.md, @supabase/ssr dist/module/*.d.ts.
 
 ## 막힌 것
 - 없음
