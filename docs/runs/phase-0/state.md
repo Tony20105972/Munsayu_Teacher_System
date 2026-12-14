@@ -5,7 +5,7 @@ branch: phase-0/foundation
 doc: docs/plan/phases/phase-0-foundation.md
 session: 5
 started: 2026-12-14 00:52
-updated: 2026-12-14 01:26
+updated: 2026-12-14 01:37
 ---
 # Phase 0 실행 상태
 
@@ -16,10 +16,10 @@ updated: 2026-12-14 01:26
 - [x] 4. test-db(PGlite), db-rollback 스크립트 | 확인: `test-db.test.ts` | 커밋: 9952f78
 - [x] 5. lib: josa, bytes, date + 테스트 | 확인: `pnpm test`
 - [x] 6. layout, 폰트(`@fontsource`), tokens, 홈, smoke e2e | 확인: `pnpm build`, `pnpm test:e2e`, `pnpm screens -- --routes /` (브라우저 없는 작업 공간이면 CI의 '빌드, e2e')
-- [ ] 7. CI 초록색 | 확인: GitHub Actions
+- [x] 7. CI 초록색 | 확인: GitHub Actions
 
 ## 지금 하던 일
-- 없음
+- 작업 1~7 모두 완료, CI 초록색 확인(run 49192713406). 다음 세션은 /phase-close로: 완료 기준 확인, 점검 에이전트, 보고서 docs/reports/phase-0.md, PR, 병합.
 
 ## 막힌 것
 - 없음
@@ -31,4 +31,4 @@ updated: 2026-12-14 01:26
 | 2 | 2026-12-14 01:07 | 2026-12-14 01:08 | 한도 |  |
 | 3 | 2026-12-14 01:10 | 2026-12-14 01:16 | 한도 | 2, 3 |
 | 4 | 2026-12-14 01:16 | 2026-12-14 01:19 | 한도 | 4 |
-| 5 | 2026-12-14 01:20 |  |  | 5, 6 |
+| 5 | 2026-12-14 01:20 | 2026-12-14 01:37 | 작업 완료 | 5, 6, 7 |
