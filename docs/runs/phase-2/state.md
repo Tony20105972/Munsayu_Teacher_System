@@ -5,12 +5,12 @@ branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 1
 started: 2026-12-14 09:35
-updated: 2026-12-14 09:36
+updated: 2026-12-14 09:46
 ---
 # Phase 2 실행 상태
 
 ## 작업
-- [~] 1. `/db-change`: classes, staff_class_assignments, students, enrollments, guardians, roster_imports | 확인: 적용, 되돌리기
+- [x] 1. `/db-change`: classes, staff_class_assignments, students, enrollments, guardians, roster_imports | 확인: 적용, 되돌리기 | 커밋: cf58342
 - [ ] 2. scope의 classIds, classCondition, studentCondition + 테스트 | 확인: `scope.test.ts`
 - [ ] 3. lib korean-name, phone + 테스트 | 확인: `pnpm test`
 - [ ] 4. roster 조회와 반, 학생, 보호자 액션 + audit | 확인: 단위 테스트
@@ -21,7 +21,7 @@ updated: 2026-12-14 09:36
 - [ ] 9. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 없음
+- 작업 1 완료(roster 마이그레이션, 커밋 cf58342). 다음은 작업 2: scope.ts에 classIds/classCondition/studentCondition 추가 (phase-2-roster.md 2절)
 
 ## 막힌 것
 - 없음
@@ -29,4 +29,4 @@ updated: 2026-12-14 09:36
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
 |---|---|---|---|---|
-| 1 | 2026-12-14 09:35 |  |  |  |
+| 1 | 2026-12-14 09:35 | 2026-12-14 09:46 | 한도 | 1 |
