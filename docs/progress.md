@@ -13,6 +13,13 @@
 
 ## 기록
 
+### 2026-12-14 Phase 1 작업 11 관리자 셸
+
+- `src/components/admin/nav.ts`(배열, 항목별 `roles`로 접근 역할 지정: 지점은 `hq_admin`만, 직원은 `hq_admin`/`branch_manager`), `AdminNav.tsx`(역할로 필터링해 렌더링). 전용 시안이 없어 강사 셸 CSS(`admin-shell.module.css`)를 그대로 옮기고 로고 문구만 "COSMO Admin"으로 바꿈
+- `(admin)/admin/layout.tsx`에서 `requireRole('hq_admin', 'branch_manager')` + 상단 이름/로그아웃, `page.tsx`는 "메뉴에서 항목을 선택하세요." (실제 지점/직원 화면은 작업 12), `not-found.tsx`/`error.tsx`는 문구만(내부 정보 없음) — 강사가 `/admin`으로 들어오면 `requireRole`의 `notFound()`가 이 `not-found.tsx`로 떨어짐
+- 가드 테스트(`components는 server를 가져오지 않는다`)에 걸려 `nav.ts`/`AdminNav.tsx`가 `@/server/auth/types`의 `Role`을 쓰지 않고 로컬 `AdminRole` 리터럴 유니언을 따로 둠
+- `pnpm verify:fast` 통과. 캡처는 작업 10과 같은 이유로 보류(로그인 시드 도우미 없음) — 비로그인 `/admin` 요청이 `/login`으로 307 되는 것만 확인
+
 ### 2026-12-14 Phase 1 작업 10 강사 셸
 
 - `src/components/teacher/nav.ts`(배열, 이 Phase는 '홈'만), `TeacherNav.tsx`(활성 링크, 그룹 헤더), `teacher-shell.module.css`(시안 `.side`/`.nav`/`.top`를 토큰값 그대로 CSS Module로 옮김). `(teacher)/t/layout.tsx`에서 `requireStaff()` + 상단 이름/로그아웃(`signOut` 서버 액션), `t/page.tsx`는 "담당 반이 아직 없습니다"
