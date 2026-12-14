@@ -3,9 +3,9 @@ phase: 0
 status: running
 branch: phase-0/foundation
 doc: docs/plan/phases/phase-0-foundation.md
-session: 4
+session: 5
 started: 2026-12-14 00:52
-updated: 2026-12-14 01:19
+updated: 2026-12-14 01:22
 ---
 # Phase 0 실행 상태
 
@@ -14,12 +14,12 @@ updated: 2026-12-14 01:19
 - [x] 2. scripts, vitest(2 projects), playwright, prettier, ESLint 범위(3-1절) | 확인: `pnpm lint`, `pnpm test`, `pnpm test:guards` 실행됨 | 커밋: 053ba32
 - [x] 3. env.ts, db client, drizzle.config, `app` 스키마 | 확인: `pnpm typecheck` | 커밋: 8e823c8
 - [x] 4. test-db(PGlite), db-rollback 스크립트 | 확인: `test-db.test.ts` | 커밋: 9952f78
-- [ ] 5. lib: josa, bytes, date + 테스트 | 확인: `pnpm test`
+- [x] 5. lib: josa, bytes, date + 테스트 | 확인: `pnpm test`
 - [ ] 6. layout, 폰트(`@fontsource`), tokens, 홈, smoke e2e | 확인: `pnpm build`, `pnpm test:e2e`, `pnpm screens -- --routes /` (브라우저 없는 작업 공간이면 CI의 '빌드, e2e')
 - [ ] 7. CI 초록색 | 확인: GitHub Actions
 
 ## 지금 하던 일
-- 작업 4(test-db PGlite, db-rollback) 완료, 커밋 6fac41f. 다음: 작업5 src/lib(josa, bytes, date)와 테스트 — phase-0-foundation.md 3절 표, 확인: pnpm test
+- 없음
 
 ## 막힌 것
 - 없음
@@ -31,3 +31,4 @@ updated: 2026-12-14 01:19
 | 2 | 2026-12-14 01:07 | 2026-12-14 01:08 | 한도 |  |
 | 3 | 2026-12-14 01:10 | 2026-12-14 01:16 | 한도 | 2, 3 |
 | 4 | 2026-12-14 01:16 | 2026-12-14 01:19 | 한도 | 4 |
+| 5 | 2026-12-14 01:20 |  |  | 5 |
