@@ -13,6 +13,11 @@
 
 ## 기록
 
+### 2026-12-14 Phase 1 작업 10 강사 셸
+
+- `src/components/teacher/nav.ts`(배열, 이 Phase는 '홈'만), `TeacherNav.tsx`(활성 링크, 그룹 헤더), `teacher-shell.module.css`(시안 `.side`/`.nav`/`.top`를 토큰값 그대로 CSS Module로 옮김). `(teacher)/t/layout.tsx`에서 `requireStaff()` + 상단 이름/로그아웃(`signOut` 서버 액션), `t/page.tsx`는 "담당 반이 아직 없습니다"
+- `pnpm verify:fast` 통과. `/ui-check`는 세션/시드 인프라(`db:seed`, e2e 로그인 도우미)가 아직 없어 실제 로그인 캡처는 보류 — 비로그인 `/t` 요청이 `/login`으로 307 리다이렉트되는 것만 확인. CSS 값은 시안에서 그대로 옮겨 수치 비교는 마쳤음. 다음에 시드/도우미가 생기면 캡처로 재확인
+
 ### 2026-12-12 클래스데이 내보내기 엑셀 v2
 
 - 주간 엑셀 C열에 `문자`(완성본)를 두고 D~M열에 나눈 변수 10개. 클래스데이 템플릿 A `{문자}`, B 나눈 변수 (`docs/spec/classday-formats.md` 3절)
