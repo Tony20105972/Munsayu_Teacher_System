@@ -1,9 +1,9 @@
 # 진행표
 
-## 현재 Phase: 1 (기반, 인증, 권한, 조직)
+## 현재 Phase: 2
 
-- 다음 할 일: Phase 1 작업 13개 모두 끝. `/phase-close`로 닫기
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가는 phase-close 전 '정할 것'에 메모)
+- 다음 할 일: Phase 2 설계 문서(`docs/plan/phases/phase-2-*.md`) 읽고 시작
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절)
 
 ## 임시 결정
 
@@ -12,6 +12,12 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-14 Phase 1 닫기
+
+- `pnpm verify` 재실행 중 `test:e2e`의 "강사가 /admin 주소로 들어가면 404를 본다"가 전체 스위트에서만 실패 발견 → 로컬 Supabase 메일 OTP 레이트리밋(`max_frequency: 1s`, `over_email_send_rate_limit` 429)에 걸린 것으로 확인. `supabase/config.jsonc`를 `1ms`로 낮추고 재시작 후 통과 (로컬 전용 설정, 운영 영향 없음)
+- 점검 에이전트 4종 실행: scope-auditor, pii-auditor, copy-reviewer 모두 문제 없음. spec-checker가 설계와 다른 점 4개를 찾음(마이그레이션 번호, 로그인 폴더 구조, pnpm/Supabase 설정 파일명은 기능 영향 없는 버전 차이; `changeRole`이 본사 계정을 지점 있는 역할로 내리는 케이스를 지원하지 않는 것은 함수 시그니처가 애초에 `branchId`를 안 받아서 생긴 설계상 제약 — 완료 기준은 안 깨짐, 백로그에 기록)
+- `docs/reports/phase-1.md` 작성, 완료 기준 4개 모두 통과 확인
 
 ### 2026-12-14 Phase 1 작업 13 e2e auth (완료, Phase 1 작업 끝)
 
