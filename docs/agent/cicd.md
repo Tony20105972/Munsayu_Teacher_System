@@ -3,10 +3,11 @@
 ## 한눈에
 | 언제 | 워크플로 | 하는 일 | 어디서 보나 |
 |---|---|---|---|
-| 모든 브랜치 푸시, PR | `ci.yml` | 변경 감시, 하네스와 문서 점검, 타입, 린트, 단위, 가드, 문안, 빌드, e2e | 실행 요약, **PR 댓글 하나(계속 갱신)** |
+| 작업 브랜치 푸시 | `ci.yml` | 변경 감시, 하네스와 문서 점검, 타입, 린트, 단위, 가드, 문안 (약 1분) | 실행 요약 |
+| PR, main 푸시, 야간 | `ci.yml` | 위 전부 + 빌드, e2e (로컬 Supabase는 e2e에 필요한 컨테이너만, 브라우저 캐시) | 실행 요약, **PR 댓글 하나(계속 갱신)** |
 | main이 깨지면 | `ci.yml` 결과 모음 | `ci-failure` 이슈 열기, 다시 통과하면 자동으로 닫기 | 이슈 (GitHub 알림, 메일) |
 | 매일 새벽 3시 | `nightly.yml` | main 전체 CI, 의존성 보안 감사, 멈춘 Phase 실행 감지 | 실행 요약, 실패 알림 메일 |
-| main에 마이그레이션 | `deploy-db.yml` | **승인 후** 운영 DB에 적용 | production 환경 승인 요청 |
+| main에 마이그레이션 | `deploy-db.yml` | **승인 후** 운영 DB에 적용. `PROD_DATABASE_URL`이 없으면 건너뜀 (실패 아님) | production 환경 승인 요청 |
 | PR, main | Vercel (Git 연동) | PR마다 미리보기 배포, main은 운영 배포 | PR의 Vercel 댓글 |
 
 에이전트는 작업 하나마다 커밋하고 푸시한다(runbook 2절). 그래서 **작업 단위로 CI가 돌고**, 어떤 작업에서 무엇이 깨졌는지 커밋별로 남는다.
@@ -25,5 +26,6 @@ Claude 훅이 없는 환경(Codex, 사람이 직접 고친 것)도 같은 규칙
 1. **브랜치 보호:** Settings > Branches > `main` 규칙: PR 필수, 상태 검사 필수(`결과 모음`), 강제 푸시 금지
 2. **알림:** 본인 GitHub 알림 설정에서 Actions 실패 메일 켜기 (기본 켜짐)
 3. **운영 DB 승인:** Settings > Environments > `production` 만들기, Required reviewers에 본인, 비밀값 `PROD_DATABASE_URL`
+   - 2026-12-14 현재: `production` 환경은 첫 실행 때 자동으로 만들어졌고 **승인자가 없다.** 비밀값을 넣기 전에 Required reviewers부터 지정한다
 4. **Vercel:** 저장소 연결 (Phase 5 전). 환경 변수는 `.env.example` 기준으로 넣기
 5. **라벨:** `ci-failure` 라벨은 처음 실패 때 자동으로 생기지 않으면 한 번 만들기

@@ -1,5 +1,6 @@
 name: ci
-# 모든 푸시와 PR에서 실행. 작업마다 결과를 요약에 남기고, PR에는 댓글 하나를 계속 갱신하고,
+# 모든 푸시와 PR에서 실행. 작업 브랜치 푸시는 빠른 검사만(약 1분), 빌드와 e2e는 PR, main, 야간 점검에서만 돈다.
+# 작업마다 결과를 요약에 남기고, PR에는 댓글 하나를 계속 갱신하고,
 # main이 깨지면 이슈를 연다. 작은 변화(문안, 프롬프트, 마이그레이션, 가드, 의존성, 환경 변수)도 '변경 감시'가 알린다.
 on:
   push:
@@ -93,7 +94,8 @@ jobs:
   e2e:
     name: 빌드, e2e
     needs: [detect, verify]
-    if: needs.detect.outputs.app == 'true'
+    # 작업 브랜치 푸시에서는 건너뜀 (PR이 열리면 PR 실행에서 돈다). 같은 커밋에 두 번 돌던 것 줄임
+    if: needs.detect.outputs.app == 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -111,7 +113,8 @@ jobs:
         name: 로컬 Supabase 시작, 앱 환경 변수 연결, 마이그레이션
         run: |
           # 저장소의 CLI(devDependency)를 쓴다. setup-cli 기본값(2.x)은 supabase/config.jsonc를 읽지 못해 리다이렉트 허용 목록이 빠진다
-          pnpm exec supabase start
+          # e2e에 쓰지 않는 컨테이너는 띄우지 않는다 (관리 화면, 로그, 함수, 이미지 변환, 실시간, 연결 풀)
+          pnpm exec supabase start -x studio,postgres-meta,logflare,vector,edge-runtime,imgproxy,realtime,supavisor
           eval "$(pnpm exec supabase status -o env)"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
@@ -126,7 +129,20 @@ jobs:
           } >> "$GITHUB_ENV"
           DATABASE_URL="$DB_URL" pnpm db:migrate
       - if: needs.detect.outputs.e2e == 'true'
-        run: pnpm exec playwright install --with-deps chromium && pnpm test:e2e --reporter=line
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - if: needs.detect.outputs.e2e == 'true'
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - if: needs.detect.outputs.e2e == 'true' && steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: needs.detect.outputs.e2e == 'true' && steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - if: needs.detect.outputs.e2e == 'true'
+        run: pnpm test:e2e --reporter=line
         env:
           LLM_MODE: mock
       - if: failure()
