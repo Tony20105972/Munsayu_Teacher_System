@@ -5,7 +5,7 @@ branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 3
 started: 2026-12-14 09:35
-updated: 2026-12-14 09:57
+updated: 2026-12-14 10:00
 ---
 # Phase 2 실행 상태
 
@@ -21,7 +21,7 @@ updated: 2026-12-14 09:57
 - [ ] 9. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 없음
+- 작업4 진행 중: roster queries.ts(listClasses, listStudents, getStudent)와 actions.ts(createClass/updateClass/archiveClass/assignTeachers/updateStudent/upsertGuardian/moveEnrollment) 작성, audit actions에 class.*/student.update/guardian.upsert/enrollment.move/roster.import_apply 추가 (커밋 2226e77). 아직 단위 테스트 없음 — 다음 세션에서 pnpm verify:fast로 typecheck/lint 먼저 확인하고 src/server/roster/*.test.ts (org 모듈의 PGlite 테스트 패턴 참고) 작성할 것. exportRoster(xlsx)는 아직 손대지 않음.
 
 ## 막힌 것
 - 없음
@@ -31,4 +31,4 @@ updated: 2026-12-14 09:57
 |---|---|---|---|---|
 | 1 | 2026-12-14 09:35 | 2026-12-14 09:46 | 한도 | 1 |
 | 2 | 2026-12-14 09:48 | 2026-12-14 09:52 | 한도 | 2 |
-| 3 | 2026-12-14 09:52 |  |  | 3 |
+| 3 | 2026-12-14 09:52 | 2026-12-14 10:00 | 한도 | 3 |
