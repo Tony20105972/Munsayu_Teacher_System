@@ -1,9 +1,29 @@
 import { notFound } from "next/navigation";
-import { eq, inArray, sql, type Column, type SQL } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNull,
+  sql,
+  type Column,
+  type SQL,
+} from "drizzle-orm";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { db as defaultDb } from "@/server/db/client";
+import {
+  classes,
+  enrollments,
+  staffClassAssignments,
+  students,
+} from "@/server/db/schema";
 import type { Scope, Staff } from "./types";
 
-// scopeFor: 강사의 담당 반 범위는 Phase 2에서 staff_class_assignments로 채운다. Phase 1은 항상 빈 배열.
-export async function scopeFor(staff: Staff): Promise<Scope> {
+type Db = PgDatabase<PgQueryResultHKT>;
+
+export async function scopeFor(
+  staff: Staff,
+  db: Db = defaultDb,
+): Promise<Scope> {
   if (staff.role === "hq_admin") {
     return { kind: "all", staffId: staff.id };
   }
@@ -13,11 +33,21 @@ export async function scopeFor(staff: Staff): Promise<Scope> {
   if (staff.role === "branch_manager") {
     return { kind: "branch", staffId: staff.id, branchId: staff.branchId };
   }
+  const assigned = await db
+    .select({ classId: staffClassAssignments.classId })
+    .from(staffClassAssignments)
+    .innerJoin(classes, eq(classes.id, staffClassAssignments.classId))
+    .where(
+      and(
+        eq(staffClassAssignments.staffId, staff.id),
+        eq(classes.active, true),
+      ),
+    );
   return {
     kind: "teacher",
     staffId: staff.id,
     branchId: staff.branchId,
-    classIds: [],
+    classIds: assigned.map((row) => row.classId),
   };
 }
 
@@ -28,13 +58,60 @@ export function branchCondition(scope: Scope, column: Column): SQL {
   return eq(column, scope.branchId);
 }
 
-// classCondition: branch(지점장)의 반 범위는 Phase 2에서 반의 branch_id로 채운다.
-export function classCondition(scope: Scope, column: Column): SQL {
+export function classCondition(
+  scope: Scope,
+  column: Column,
+  db: Db = defaultDb,
+): SQL {
   if (scope.kind === "teacher") {
     if (scope.classIds.length === 0) {
       return sql`false`;
     }
     return inArray(column, scope.classIds);
+  }
+  if (scope.kind === "branch") {
+    return inArray(
+      column,
+      db
+        .select({ id: classes.id })
+        .from(classes)
+        .where(eq(classes.branchId, scope.branchId)),
+    );
+  }
+  return sql`true`;
+}
+
+// studentCondition: teacher는 담당 반에 현재 수강 중인(end_date가 없는) 학생만, branch는 같은 지점 학생.
+export function studentCondition(
+  scope: Scope,
+  column: Column,
+  db: Db = defaultDb,
+): SQL {
+  if (scope.kind === "teacher") {
+    if (scope.classIds.length === 0) {
+      return sql`false`;
+    }
+    return inArray(
+      column,
+      db
+        .select({ studentId: enrollments.studentId })
+        .from(enrollments)
+        .where(
+          and(
+            inArray(enrollments.classId, scope.classIds),
+            isNull(enrollments.endDate),
+          ),
+        ),
+    );
+  }
+  if (scope.kind === "branch") {
+    return inArray(
+      column,
+      db
+        .select({ id: students.id })
+        .from(students)
+        .where(eq(students.branchId, scope.branchId)),
+    );
   }
   return sql`true`;
 }
@@ -44,6 +121,69 @@ export function assertBranch(scope: Scope, branchId: string): void {
     return;
   }
   if (scope.branchId !== branchId) {
+    notFound();
+  }
+}
+
+export async function assertClass(
+  scope: Scope,
+  classId: string,
+  db: Db = defaultDb,
+): Promise<void> {
+  if (scope.kind === "all") {
+    return;
+  }
+  if (scope.kind === "teacher") {
+    if (!scope.classIds.includes(classId)) {
+      notFound();
+    }
+    return;
+  }
+  const [row] = await db
+    .select({ branchId: classes.branchId })
+    .from(classes)
+    .where(eq(classes.id, classId))
+    .limit(1);
+  if (!row || row.branchId !== scope.branchId) {
+    notFound();
+  }
+}
+
+export async function assertStudent(
+  scope: Scope,
+  studentId: string,
+  db: Db = defaultDb,
+): Promise<void> {
+  if (scope.kind === "all") {
+    return;
+  }
+  if (scope.kind === "branch") {
+    const [row] = await db
+      .select({ branchId: students.branchId })
+      .from(students)
+      .where(eq(students.id, studentId))
+      .limit(1);
+    if (!row || row.branchId !== scope.branchId) {
+      notFound();
+    }
+    return;
+  }
+  if (scope.classIds.length === 0) {
+    notFound();
+    return;
+  }
+  const [row] = await db
+    .select({ id: enrollments.id })
+    .from(enrollments)
+    .where(
+      and(
+        eq(enrollments.studentId, studentId),
+        inArray(enrollments.classId, scope.classIds),
+        isNull(enrollments.endDate),
+      ),
+    )
+    .limit(1);
+  if (!row) {
     notFound();
   }
 }
