@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
+import ExcelJS from "exceljs";
 import { createTestDb } from "@/server/db/test-db";
 import { eq } from "drizzle-orm";
 import {
@@ -14,6 +15,7 @@ import {
   archiveClass,
   assignTeachers,
   createClass,
+  exportRoster,
   moveEnrollment,
   updateClass,
   updateStudent,
@@ -315,5 +317,54 @@ describe("roster actions", () => {
       .from(auditLogs)
       .where(eq(auditLogs.targetId, studentA));
     expect(logs.find((l) => l.action === "enrollment.move")).toBeTruthy();
+  });
+
+  it("teacher는 명단을 내려받지 못한다", async () => {
+    await expect(
+      exportRoster(teacherAScope(), undefined, db),
+    ).rejects.toThrow();
+  });
+
+  it("본사는 전체 명단을 내려받고 audit에 남는다", async () => {
+    const buffer = await exportRoster(hqScope(), undefined, db);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer);
+    const sheet = workbook.getWorksheet("명단")!;
+    expect(sheet.getRow(1).values).toEqual([
+      undefined,
+      "학생명",
+      "학년",
+      "학교",
+      "반",
+      "상태",
+      "보호자명",
+      "관계",
+      "휴대폰",
+    ]);
+    const studentRow = sheet.getRow(2).values as unknown[];
+    expect(studentRow).toEqual([
+      undefined,
+      "김학생",
+      "중2",
+      "",
+      "B반",
+      "재원",
+      "김보호자",
+      "모",
+      "010-0000-0012",
+    ]);
+
+    const logs = await db.select().from(auditLogs);
+    expect(logs.find((l) => l.action === "roster.export")).toBeTruthy();
+  });
+
+  it("지점장은 자기 지점 학생만 명단에 포함한다", async () => {
+    const buffer = await exportRoster(managerAScope(), undefined, db);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer);
+    const sheet = workbook.getWorksheet("명단")!;
+    expect(sheet.rowCount).toBe(1);
   });
 });

@@ -1,7 +1,8 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
+import ExcelJS from "exceljs";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { normalizePhone } from "@/lib/phone";
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import { audit } from "@/server/audit";
 import { assertClass, assertStudent } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
@@ -31,6 +32,23 @@ function requireManager(scope: Scope): void {
     notFound();
   }
 }
+
+const STUDENT_STATUS_LABELS: Record<string, string> = {
+  enrolled: "재원",
+  paused: "휴원",
+  left: "퇴원",
+};
+
+const ROSTER_EXPORT_HEADERS = [
+  "학생명",
+  "학년",
+  "학교",
+  "반",
+  "상태",
+  "보호자명",
+  "관계",
+  "휴대폰",
+];
 
 export async function createClass(
   scope: Scope,
@@ -259,4 +277,71 @@ export async function moveEnrollment(
     });
     return created!;
   });
+}
+
+// exportRoster: hq, branch_manager만. 한 줄 = 한 학생의 현재 수강(복수 반이면 반마다 한 줄)
+export async function exportRoster(
+  scope: Scope,
+  classId?: string,
+  db: Db = defaultDb,
+): Promise<Buffer> {
+  requireManager(scope);
+  if (classId) {
+    await assertClass(scope, classId, db);
+  }
+
+  const conditions = [isNull(enrollments.endDate)];
+  if (scope.kind === "branch") {
+    conditions.push(eq(classes.branchId, scope.branchId));
+  }
+  if (classId) {
+    conditions.push(eq(enrollments.classId, classId));
+  }
+
+  const rows = await db
+    .select({
+      studentName: students.name,
+      grade: students.grade,
+      school: students.school,
+      className: classes.name,
+      status: students.status,
+      guardianName: guardians.name,
+      guardianRelation: guardians.relation,
+      guardianPhone: guardians.phone,
+    })
+    .from(enrollments)
+    .innerJoin(students, eq(enrollments.studentId, students.id))
+    .innerJoin(classes, eq(enrollments.classId, classes.id))
+    .leftJoin(
+      guardians,
+      and(eq(guardians.studentId, students.id), eq(guardians.isPrimary, true)),
+    )
+    .where(and(...conditions))
+    .orderBy(asc(classes.name), asc(students.name));
+
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("명단");
+  sheet.addRow(ROSTER_EXPORT_HEADERS);
+  for (const row of rows) {
+    sheet.addRow([
+      row.studentName,
+      row.grade,
+      row.school ?? "",
+      row.className,
+      STUDENT_STATUS_LABELS[row.status] ?? row.status,
+      row.guardianName ?? "",
+      row.guardianRelation ?? "",
+      row.guardianPhone ? formatPhone(row.guardianPhone) : "",
+    ]);
+  }
+
+  await audit(db, {
+    actorStaffId: scope.staffId,
+    action: "roster.export",
+    targetType: "roster",
+    branchId: scope.kind === "branch" ? scope.branchId : undefined,
+    summary: classId ? { classId } : {},
+  });
+
+  return Buffer.from(await workbook.xlsx.writeBuffer());
 }
