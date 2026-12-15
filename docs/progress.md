@@ -1,9 +1,9 @@
 # 진행표
 
-## 현재 Phase: 2
+## 현재 Phase: 3
 
-- 다음 할 일: Phase 2 설계 문서(`docs/plan/phases/phase-2-*.md`) 읽고 시작
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절)
+- 다음 할 일: Phase 3 설계 문서(`docs/plan/phases/phase-3-*.md`)의 멈춤 항목 확인부터
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절)
 
 ## 임시 결정
 
@@ -12,6 +12,39 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-15 Phase 2 닫기
+
+- `pnpm verify` 통과(132 test, 13 guards+2 skip, e2e 10, build). 점검 에이전트 3개(scope 0건, pii 2건, spec 3건) 완료, 지적 5건 모두 `docs/plan/backlog.md`에 기록(운영 전 PII 정리 2건은 라벨을 `[운영 전, Phase 5 배포 전]`로)
+- 완료 기준 "강사가 다른 반 학생 주소로 들어가면 404"는 `/t/students`에 학생별 URL이 없어 문구 그대로는 확인 대상이 없음 — e2e(담당 반 인원 수)와 `scope.test.ts`의 `assertStudent` notFound로 경계만 검증, 통과로 표기하지 않음
+- `docs/reports/phase-2.md` 작성. 다음은 Phase 3
+
+### 2026-12-15 Phase 2 작업 11 `/admin/roster-export` + 관리자 메뉴
+
+- `(admin)/admin/roster-export/route.ts`: GET 라우트 핸들러, `requireRole("hq_admin","branch_manager")` + `scopeFor`로 범위 확인 후 기존 `exportRoster` 액션(권한, scope 필터, audit 기록은 이미 작업 4에서 구현됨) 호출, xlsx로 응답(`Content-Disposition` 첨부). `NextResponse` body는 `Buffer`를 바로 못 받아(`BodyInit` 아님) `Uint8Array`로 감쌈
+- 이 Next 버전에서도 `redirect()`/`notFound()`가 Route Handler에서 동작함을 문서로 확인(`node_modules/next/dist/docs/app/api-reference/functions/{redirect,not-found}.md`) — `requireRole` 그대로 재사용 가능
+- `components/admin/nav.ts`에 '반'(`/admin/classes`), '학생'(`/admin/students`) 메뉴 추가(둘 다 hq_admin/branch_manager). '명단 올리기'는 작업 12에서 `/admin/roster-import` 페이지와 함께 추가 예정
+- 전용 시안이 없어 다운로드 링크는 `/admin/students` 페이지 상단에 "명단 내려받기 (xlsx)" 한 줄로 최소 추가(기존 `.editLink`/`.hint` 스타일 재사용, 새 CSS 없음)
+- `pnpm verify:fast` 통과. 확인 항목이 `pnpm verify:fast`뿐이라 `/ui-check` 생략(설계대로). 다음은 작업 12 `/admin/roster-import`
+
+### 2026-12-15 Phase 2 작업 10 `/admin/students`
+
+- `/ui-check`: 작업 9와 같은 이유(로그인 시드 도우미 없음)로 실제 로그인 캡처는 보류 — 비로그인 `/admin/students` 요청이 `/login`으로 307 되는 것만 확인(`curl`)
+- `pnpm verify:fast`는 이전 세션에서 확인 완료. 작업 10 완료 처리, 다음은 작업 11 `/admin/roster-export` + `nav.ts`
+
+### 2026-12-15 Phase 2 작업 9 `/admin/classes` (목록, 수정, 담당 강사 지정)
+
+- `src/server/roster/queries.ts`에 `getClass`, `listClassTeacherIds`, `listBranchTeachers`(`assertBranch`로 지점 확인, `role=teacher`만), `getGuardians`, `getStudentEnrollment` 추가, 테스트(`queries.test.ts`) 포함
+- `/admin/classes` 목록 + `[id]` 상세(수정, 담당 강사 지정) 화면 추가. 참고용 시안 없음 — `admin/branches`, `admin/staff` 패턴 그대로 따름
+- `/ui-check`: 이번 Phase도 로그인 시드 도우미(`db:seed`는 아직 스텁, e2e `seedAuthFixtures`는 전용 지점/직원만 넣고 반·학생 데이터는 없음)가 없어 실제 로그인 캡처는 보류 — 작업 10·11과 같은 이유. 비로그인 `/admin/classes` 요청이 `/login`으로 307 되는 것만 확인
+- `pnpm verify:fast` 통과(이전 세션에서 확인). 작업 9 완료 처리, 다음은 작업 10 `/admin/students`
+
+### 2026-12-14 Phase 2 작업 5 import parse, courses, slot, roster
+
+- `src/server/roster/import/`에 `parse.ts`(`parseSheet`: 시트/머리글 읽기, 빈 줄 제거, 필요한 열이 없으면 오류), `courses.ts`(`readCourses`, `classifyCourses`), `slot.ts`(`slotFromFileName`), `roster.ts`(`readRoster`, `classifyRoster`) 추가. 열 이름, 패턴은 모두 `config.classdayImport`에서 읽고 코드에 하드코딩하지 않음
+- DB 쓰기(반영)는 다음 작업(apply.ts)에서 — 이번 작업은 순수 함수만, DB 접근 없음
+- exceljs 4.4.0이 전역 `Buffer` 타입을 `ArrayBuffer` 확장으로 선언해 `@types/node`의 제네릭 `Buffer`와 충돌 → `parse.ts`에서 `workbook.xlsx.load` 호출 지점에만 캐스트(업스트림 타입 선언 버그, 우리 코드 문제 아님)
+- `courses.test.ts`, `slot.test.ts`, `roster.test.ts` 13개 모두 통과(가짜 과정 현황/학생명부 fixture로 직접 검증). `pnpm verify:fast` 통과
 
 ### 2026-12-14 Phase 1 닫기
 
