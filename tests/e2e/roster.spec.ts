@@ -6,7 +6,7 @@ config({ path: ".env.local" });
 import postgres from "postgres";
 import { expect, test } from "@playwright/test";
 import { loginAs } from "./helpers/login";
-import { BRANCH_NAME, E2E_EMAILS, seedAuthFixtures } from "./helpers/seed";
+import { BRANCH_NAME, E2E_EMAILS } from "./helpers/seed";
 
 const EXCEL_MIME =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -21,14 +21,47 @@ test.beforeEach(({}, testInfo) => {
   );
 });
 
-let cleanup: () => Promise<void>;
+// 공용 계정은 global-setup이 만든다. 여기서는 이 파일이 만드는 반/학생 데이터만
+// 지워서 "처음 올리면 추가"를 매번 성립시킨다. desktop에서만 실행하므로
+// mobile 쪽 beforeAll은 아무것도 하지 않는다 (동시 실행 중인 desktop 데이터를 건드리지 않기 위해).
+test.beforeAll(async ({}, testInfo) => {
+  if (testInfo.project.name !== "desktop") return;
 
-test.beforeAll(async () => {
-  cleanup = await seedAuthFixtures();
-});
-
-test.afterAll(async () => {
-  await cleanup();
+  const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
+  await sql`
+    delete from app.roster_imports
+    where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+  `;
+  await sql`
+    delete from app.enrollments
+    where class_id in (
+      select id from app.classes
+      where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+    )
+  `;
+  await sql`
+    delete from app.guardians
+    where student_id in (
+      select id from app.students
+      where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+    )
+  `;
+  await sql`
+    delete from app.students
+    where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+  `;
+  await sql`
+    delete from app.staff_class_assignments
+    where class_id in (
+      select id from app.classes
+      where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+    )
+  `;
+  await sql`
+    delete from app.classes
+    where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+  `;
+  await sql.end();
 });
 
 test("과정 현황을 올리면 반이 추가되고, 같은 파일을 다시 올리면 그대로다", async ({

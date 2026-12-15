@@ -4,7 +4,7 @@ config({ path: ".env.local" });
 
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { eq } from "drizzle-orm";
+import { eq, sql as rawSql } from "drizzle-orm";
 import { branches, staff } from "@/server/db/schema";
 
 export const BRANCH_NAME = "e2e 테스트 지점";
@@ -55,13 +55,17 @@ export async function seedAuthFixtures() {
         branchId,
       },
     ])
-    .onConflictDoNothing({ target: staff.email });
+    .onConflictDoUpdate({
+      target: staff.email,
+      set: {
+        name: rawSql`excluded.name`,
+        role: rawSql`excluded.role`,
+        branchId: rawSql`excluded.branch_id`,
+        active: true,
+      },
+    });
 
   return async function cleanup() {
-    for (const email of Object.values(E2E_EMAILS)) {
-      await db.delete(staff).where(eq(staff.email, email));
-    }
-    await db.delete(branches).where(eq(branches.name, BRANCH_NAME));
     await sql.end();
   };
 }
