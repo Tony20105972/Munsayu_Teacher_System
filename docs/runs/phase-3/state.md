@@ -5,7 +5,7 @@ branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
 session: 7
 started: 2026-12-15 09:34
-updated: 2026-12-15 12:31
+updated: 2026-12-15 12:35
 ---
 # Phase 3 실행 상태
 
@@ -16,7 +16,7 @@ updated: 2026-12-15 12:31
 - [x] 4. assessments 모듈 + 테스트 | 확인: `score.test.ts` | 커밋: 05ef4e1
 - [x] 5. assignments 모듈 + 테스트 | 확인: 단위 테스트 | 커밋: 4c1d1fe
 - [x] 6. 상단 반, 주차 선택 + 자동 저장 상태 | 확인: `/ui-check` | 커밋: 9959966
-- [ ] 7. `/t/record/[weekId]` 뼈대 + `getWeekBoard` 데이터로 수업 정보 카드(주제, 설명, 함께 나눌 질문, 어휘 만점) | 확인: 렌더 확인
+- [x] 7. `/t/record/[weekId]` 뼈대 + `getWeekBoard` 데이터로 수업 정보 카드(주제, 설명, 함께 나눌 질문, 어휘 만점) | 확인: 렌더 확인 | 커밋: e0c222d
 - [ ] 8. 학생 카드(출결 3택, 어휘 점수, 마감 과제 체크, 관찰 메모) + 자동 저장 연결, 결석 시 안내 문구 | 확인: 수동 확인
 - [ ] 9. 독해·논술 '평가 추가' 열 | 확인: 수동 확인
 - [ ] 10. 작업 7(옛 번호) 전체 `/ui-check` (390px, 시안 비교) | 확인: `/ui-check`
@@ -25,7 +25,7 @@ updated: 2026-12-15 12:31
 - [ ] 13. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 6 ui-check 완료(6번 [x], 커밋 9959966/9b3a678). 매직링크 로그인+Playwright MCP 캡처 방식 확인함. 옛 작업 7(수업 기록 화면)을 7~10번으로 쪼갬 (사람 확인, docs/runs/phase-3/answers.md 참고). 다음은 작업 7: /t/record/[weekId] 뼈대 + 수업 정보 카드.
+- 작업 7 완료(커밋 e0c222d): /t/record, /t/record/[weekId] 뼈대 + 수업 정보 카드(주제/주제설명/함께나눌질문/어휘만점) 자동 저장 연결. 학생 카드(#recList)는 비워둠 — 다음은 작업 8: 학생 카드(출결 3택, 어휘 점수, 마감 과제 체크, 관찰 메모) + 자동 저장, 결석 시 안내 문구. getWeekBoard가 반환하는 board.students 배열 구조(src/server/lessons/queries.ts) 참고. saveRecord(attendance/memo), setScore(점수) 서버 함수 이미 있음, 과제 toggleStatus는 assignments 모듈 확인 필요.
 
 ## 막힌 것
 - 없음
@@ -39,4 +39,4 @@ updated: 2026-12-15 12:31
 | 4 | 2026-12-15 12:01 | 2026-12-15 12:05 | 한도 | 5 |
 | 5 | 2026-12-15 12:09 | 2026-12-15 12:15 | 한도 |  |
 | 6 | 2026-12-15 12:22 | 2026-12-15 12:28 | 한도 |  |
-| 7 | 2026-12-15 12:31 |  |  |  |
+| 7 | 2026-12-15 12:31 | 2026-12-15 12:35 | 한도 | 7 |
