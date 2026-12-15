@@ -5,13 +5,13 @@ branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
 session: 2
 started: 2026-12-15 09:34
-updated: 2026-12-15 11:43
+updated: 2026-12-15 11:45
 ---
 # Phase 3 실행 상태
 
 ## 작업
 - [x] 1. `/db-change`: class_weeks, lesson_records, assessments, assessment_results, assignments, assignment_status. 데이터 모델 문서 수정 | 확인: 적용, 되돌리기 | 커밋: d27e9e0
-- [ ] 2. analytics weekly, lib date + 테스트 | 확인: `pnpm test`
+- [x] 2. analytics weekly, lib date + 테스트 | 확인: `pnpm test` | 커밋: 8a0b03e
 - [ ] 3. lessons 모듈 (listWeeks, ensureWeek, getWeekBoard, saveRecord) + 테스트 | 확인: `board.test.ts`, `scope.test.ts`
 - [ ] 4. assessments 모듈 + 테스트 | 확인: `score.test.ts`
 - [ ] 5. assignments 모듈 + 테스트 | 확인: 단위 테스트
@@ -31,4 +31,4 @@ updated: 2026-12-15 11:43
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
 |---|---|---|---|---|
 | 1 | 2026-12-15 09:34 | 2026-12-15 11:24 | 막힘 |  |
-| 2 | 2026-12-15 11:30 |  |  | 1 |
+| 2 | 2026-12-15 11:30 |  |  | 1, 2 |
