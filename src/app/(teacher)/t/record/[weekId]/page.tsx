@@ -16,6 +16,10 @@ export default async function TeacherRecordWeekPage({
 
   const board = await getWeekBoard(scope, weekId);
   const vocab = board.assessments.find((a) => a.kind === "vocab");
+  const extraAssessments = board.assessments.filter(
+    (a): a is typeof a & { kind: "reading" | "writing" } =>
+      a.kind === "reading" || a.kind === "writing",
+  );
 
   return (
     <section>
@@ -30,6 +34,7 @@ export default async function TeacherRecordWeekPage({
         topicNote={board.week.topicNote}
         homeQuestion={board.week.homeQuestion}
         vocabMaxScore={vocab?.maxScore ?? null}
+        extraAssessments={extraAssessments}
       />
       <div>
         {board.students.map((student) => (
@@ -37,8 +42,7 @@ export default async function TeacherRecordWeekPage({
             key={student.id}
             weekId={board.week.id}
             student={student}
-            vocabAssessmentId={vocab?.id ?? null}
-            vocabMaxScore={vocab?.maxScore ?? null}
+            assessments={board.assessments}
           />
         ))}
       </div>

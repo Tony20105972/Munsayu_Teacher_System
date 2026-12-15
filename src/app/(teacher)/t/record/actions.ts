@@ -24,6 +24,16 @@ export async function setVocabMaxScoreAction(
   await ensureAssessment(scope, weekId, "vocab", maxScore);
 }
 
+export async function addAssessmentAction(
+  weekId: string,
+  kind: "reading" | "writing",
+  maxScore: number,
+): Promise<string> {
+  const staff = await requireStaff();
+  const scope = await scopeFor(staff);
+  return ensureAssessment(scope, weekId, kind, maxScore);
+}
+
 export async function saveRecordAction(
   weekId: string,
   studentId: string,

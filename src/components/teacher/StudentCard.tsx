@@ -17,11 +17,17 @@ const ATTENDANCE_OPTIONS: { value: Attendance; label: string }[] = [
   { value: "absent", label: "결석" },
 ];
 
+type AssessmentKind = "vocab" | "reading" | "writing";
+const ASSESSMENT_LABEL: Record<AssessmentKind, string> = {
+  vocab: "어휘 시험",
+  reading: "독해 평가",
+  writing: "논술 평가",
+};
+
 export function StudentCard({
   weekId,
   student,
-  vocabAssessmentId,
-  vocabMaxScore,
+  assessments,
 }: {
   weekId: string;
   student: {
@@ -32,24 +38,26 @@ export function StudentCard({
     scores: Record<string, number>;
     dueAssignments: { id: string; title: string; done: boolean }[];
   };
-  vocabAssessmentId: string | null;
-  vocabMaxScore: number | null;
+  assessments: { id: string; kind: AssessmentKind; maxScore: number }[];
 }) {
   const { run } = useSaveStatus();
   const [attendance, setAttendance] = useState<Attendance>(
     (student.attendance as Attendance | null) ?? "present",
   );
   const [memo, setMemo] = useState(student.memo);
-  const [score, setScoreValue] = useState(
-    vocabAssessmentId && student.scores[vocabAssessmentId] !== undefined
-      ? String(student.scores[vocabAssessmentId])
-      : "",
+  const [scores, setScores] = useState<Record<string, string>>(
+    Object.fromEntries(
+      assessments.map((a) => [
+        a.id,
+        student.scores[a.id] !== undefined ? String(student.scores[a.id]) : "",
+      ]),
+    ),
   );
   const [done, setDone] = useState<Record<string, boolean>>(
     Object.fromEntries(student.dueAssignments.map((a) => [a.id, a.done])),
   );
   const memoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scoreTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   function changeAttendance(next: Attendance) {
     setAttendance(next);
@@ -64,14 +72,15 @@ export function StudentCard({
     }, 600);
   }
 
-  function changeScore(next: string) {
-    setScoreValue(next);
-    if (!vocabAssessmentId) return;
-    if (scoreTimer.current) clearTimeout(scoreTimer.current);
-    scoreTimer.current = setTimeout(() => {
+  function changeScore(assessmentId: string, next: string) {
+    setScores((prev) => ({ ...prev, [assessmentId]: next }));
+    if (scoreTimers.current[assessmentId]) {
+      clearTimeout(scoreTimers.current[assessmentId]);
+    }
+    scoreTimers.current[assessmentId] = setTimeout(() => {
       run(() =>
         setScoreAction(
-          vocabAssessmentId,
+          assessmentId,
           student.id,
           next === "" ? null : Number(next),
         ),
@@ -119,22 +128,22 @@ export function StudentCard({
         </p>
       ) : (
         <div className={styles.stuGrid}>
-          {vocabAssessmentId ? (
-            <div className={styles.field}>
-              <span className={styles.label}>어휘 시험</span>
+          {assessments.map((a) => (
+            <div className={styles.field} key={a.id}>
+              <span className={styles.label}>{ASSESSMENT_LABEL[a.kind]}</span>
               <div className={styles.score}>
                 <input
                   className={styles.input}
                   type="number"
                   min={0}
-                  max={vocabMaxScore ?? undefined}
-                  value={score}
-                  onChange={(e) => changeScore(e.target.value)}
+                  max={a.maxScore}
+                  value={scores[a.id] ?? ""}
+                  onChange={(e) => changeScore(a.id, e.target.value)}
                 />
-                <span className={styles.muted}>/ {vocabMaxScore}</span>
+                <span className={styles.muted}>/ {a.maxScore}</span>
               </div>
             </div>
-          ) : null}
+          ))}
           {student.dueAssignments.length > 0 ? (
             <div className={styles.field}>
               <span className={styles.label}>마감 과제</span>

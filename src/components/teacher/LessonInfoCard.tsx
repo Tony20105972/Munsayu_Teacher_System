@@ -1,12 +1,20 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
+  addAssessmentAction,
   setVocabMaxScoreAction,
   updateWeekInfoAction,
 } from "@/app/(teacher)/t/record/actions";
 import { useSaveStatus } from "./SaveStatusProvider";
 import styles from "./record-screen.module.css";
+
+type ExtraKind = "reading" | "writing";
+const EXTRA_KIND_LABEL: Record<ExtraKind, string> = {
+  reading: "독해",
+  writing: "논술",
+};
 
 export function LessonInfoCard({
   weekId,
@@ -14,14 +22,25 @@ export function LessonInfoCard({
   topicNote,
   homeQuestion,
   vocabMaxScore,
+  extraAssessments,
 }: {
   weekId: string;
   topic: string | null;
   topicNote: string | null;
   homeQuestion: string | null;
   vocabMaxScore: number | null;
+  extraAssessments: { id: string; kind: ExtraKind; maxScore: number }[];
 }) {
   const { run } = useSaveStatus();
+  const router = useRouter();
+  const addedKinds = new Set(extraAssessments.map((a) => a.kind));
+  const availableKinds = (["reading", "writing"] as const).filter(
+    (k) => !addedKinds.has(k),
+  );
+  const [newKind, setNewKind] = useState<ExtraKind>(
+    availableKinds[0] ?? "reading",
+  );
+  const [newMaxScore, setNewMaxScore] = useState(20);
   const [values, setValues] = useState({
     topic: topic ?? "",
     topicNote: topicNote ?? "",
@@ -52,6 +71,15 @@ export function LessonInfoCard({
     timer.current = setTimeout(() => {
       run(() => setVocabMaxScoreAction(weekId, maxScore));
     }, 600);
+  }
+
+  function addAssessment() {
+    const kind = newKind;
+    const maxScore = newMaxScore;
+    run(async () => {
+      await addAssessmentAction(weekId, kind, maxScore);
+      router.refresh();
+    });
   }
 
   return (
@@ -116,6 +144,37 @@ export function LessonInfoCard({
         />
         <span>점</span>
       </div>
+      {availableKinds.length > 0 ? (
+        <div className={styles.vocabRow}>
+          <select
+            className={styles.select}
+            value={newKind}
+            onChange={(e) => setNewKind(e.target.value as ExtraKind)}
+          >
+            {availableKinds.map((k) => (
+              <option key={k} value={k}>
+                {EXTRA_KIND_LABEL[k]}
+              </option>
+            ))}
+          </select>
+          <span>만점</span>
+          <input
+            className={styles.input}
+            type="number"
+            min={1}
+            value={newMaxScore}
+            onChange={(e) => setNewMaxScore(Number(e.target.value))}
+          />
+          <span>점</span>
+          <button
+            type="button"
+            className={styles.addBtn}
+            onClick={addAssessment}
+          >
+            평가 추가
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

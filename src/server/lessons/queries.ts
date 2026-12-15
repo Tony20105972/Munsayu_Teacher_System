@@ -228,7 +228,7 @@ export async function getWeekBoard(
     students: studentBoards,
     assessments: assessmentRows.map((a) => ({
       id: a.id,
-      kind: a.kind,
+      kind: a.kind as "vocab" | "reading" | "writing",
       title: a.title,
       maxScore: Number(a.maxScore),
     })),

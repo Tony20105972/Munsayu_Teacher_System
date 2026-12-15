@@ -83,6 +83,24 @@
   width: 72px;
 }
 
+.select {
+  border: 1px solid var(--line-200);
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 13px;
+}
+
+.addBtn {
+  border: 1px solid var(--line-200);
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy-900);
+  cursor: pointer;
+}
+
 .muted {
   color: var(--slate-600);
   font-size: 13px;
