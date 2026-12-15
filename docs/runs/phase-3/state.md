@@ -3,9 +3,9 @@ phase: 3
 status: running
 branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
-session: 3
+session: 4
 started: 2026-12-15 09:34
-updated: 2026-12-15 11:57
+updated: 2026-12-15 12:02
 ---
 # Phase 3 실행 상태
 
@@ -14,7 +14,7 @@ updated: 2026-12-15 11:57
 - [x] 2. analytics weekly, lib date + 테스트 | 확인: `pnpm test` | 커밋: 8a0b03e
 - [x] 3. lessons 모듈 (listWeeks, ensureWeek, getWeekBoard, saveRecord) + 테스트 | 확인: `board.test.ts`, `scope.test.ts` | 커밋: 70a73ad
 - [x] 4. assessments 모듈 + 테스트 | 확인: `score.test.ts` | 커밋: 05ef4e1
-- [ ] 5. assignments 모듈 + 테스트 | 확인: 단위 테스트
+- [~] 5. assignments 모듈 + 테스트 | 확인: 단위 테스트
 - [ ] 6. 상단 반, 주차 선택 + 자동 저장 상태 | 확인: `/ui-check`
 - [ ] 7. 수업 기록 화면 | 확인: `/ui-check` (390px, 시안 비교)
 - [ ] 8. 과제 관리 화면 | 확인: `/ui-check`
@@ -33,3 +33,4 @@ updated: 2026-12-15 11:57
 | 1 | 2026-12-15 09:34 | 2026-12-15 11:24 | 막힘 |  |
 | 2 | 2026-12-15 11:30 | 2026-12-15 11:49 | 한도 | 1, 2, 3 |
 | 3 | 2026-12-15 11:53 | 2026-12-15 11:57 | 한도 | 4 |
+| 4 | 2026-12-15 12:01 |  |  |  |
