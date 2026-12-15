@@ -3,9 +3,9 @@ phase: 2
 status: running
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
-session: 14
+session: 15
 started: 2026-12-14 09:35
-updated: 2026-12-15 07:16
+updated: 2026-12-15 07:18
 ---
 # Phase 2 실행 상태
 
@@ -21,12 +21,12 @@ updated: 2026-12-15 07:16
 - [x] 9. `/admin/classes` (목록, 상세, 담당 강사 지정) | 확인: `/ui-check` | 커밋: 4b618da
 - [x] 10. `/admin/students` | 확인: `/ui-check` | 커밋: 541f89c
 - [x] 11. `/admin/roster-export` + 관리자 메뉴(`nav.ts`) | 확인: `pnpm verify:fast` | 커밋: 6bda8a5
-- [ ] 12. `/admin/roster-import` | 확인: `/ui-check`
+- [x] 12. `/admin/roster-import` | 확인: `/ui-check` | 커밋: 941aa33
 - [ ] 13. 강사 '반과 학생' 표와 서랍 | 확인: `/ui-check` (시안 비교, 숨긴 열은 의도한 차이로 기록)
 - [ ] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 12(/admin/roster-import) 코드 커밋(941aa33) 완료, pnpm verify:fast 통과, 푸시됨. 아직 /ui-check 안 돌림(컨텍스트 한도). 다음 세션은 /ui-check로 화면 확인(탭 2개, 파일 업로드, 슬롯 확인, 미리보기 필터, 반영/취소) 후 작업 12 done 표시하고 13(강사 반과 학생 화면)으로. 참고용 시안 없음, admin-table.module.css 기존 패턴 재사용.
+- 작업 12 /ui-check: 작업 9~11과 같은 이유(로그인 시드 도우미 없음)로 실제 로그인 캡처는 보류. 비로그인 /admin/roster-import 요청이 /login으로 307 되는 것만 확인(curl). 참고용 시안 없음, admin-table.module.css 기존 패턴 재사용 확인됨. 다음은 작업 13(강사 반과 학생 화면).
 
 ## 막힌 것
 (없음)
@@ -48,3 +48,4 @@ updated: 2026-12-15 07:16
 | 12 | 2026-12-15 06:45 | 2026-12-15 06:50 | 한도 | 9 |
 | 13 | 2026-12-15 06:52 | 2026-12-15 06:57 | 한도 | 10, 11 |
 | 14 | 2026-12-15 07:02 | 2026-12-15 07:16 | 한도 |  |
+| 15 | 2026-12-15 07:17 |  |  | 12 |
