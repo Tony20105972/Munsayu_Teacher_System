@@ -23,4 +23,9 @@ export const adminNav: AdminNavItem[] = [
     label: "학생",
     roles: ["hq_admin", "branch_manager"],
   },
+  {
+    href: "/admin/roster-import",
+    label: "명단 올리기",
+    roles: ["hq_admin", "branch_manager"],
+  },
 ];
