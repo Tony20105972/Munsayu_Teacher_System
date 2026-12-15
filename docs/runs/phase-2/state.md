@@ -5,7 +5,7 @@ branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 20
 started: 2026-12-14 09:35
-updated: 2026-12-15 09:02
+updated: 2026-12-15 09:06
 ---
 # Phase 2 실행 상태
 
@@ -26,7 +26,7 @@ updated: 2026-12-15 09:02
 - [x] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e` | 커밋: 921aae9
 
 ## 지금 하던 일
-- /phase-close 4~9번(phase-report.mjs 2 실행 → docs/reports/phase-2.md 작성 → progress.md 갱신 → state finish → 커밋/푸시 → PR 생성 → CI 확인 → 사용자 확인 후 병합)부터 이어서. 점검 에이전트 3개(scope/pii/spec) 완료, pnpm verify 전체 통과 확인됨. 발견 5건은 docs/plan/backlog.md에 기록 완료, 보고서의 '남은 문제'에 요약만 옮기면 됨.
+- Phase 2 /phase-close 진행 중. PR #14 생성됨(main ← phase-2/roster). 첫 CI에서 '하네스, 문서 점검' 실패(backlog.md의 백틱 경로 뒤에 :줄번호가 붙어 doc-check가 존재하지 않는 경로로 오인) → 경로와 줄번호를 분리해 고치고 커밋 b80aa34 푸시함. 다음 세션: gh pr checks 14 --watch로 재확인, 전부 통과하면 사용자에게 병합 확인 후 gh pr merge 14 --merge --delete-branch, main으로 전환
 
 ## 막힌 것
 - 없음
