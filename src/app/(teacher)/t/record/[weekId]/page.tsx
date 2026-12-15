@@ -2,6 +2,7 @@ import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { getWeekBoard } from "@/server/lessons/queries";
 import { LessonInfoCard } from "@/components/teacher/LessonInfoCard";
+import { StudentCard } from "@/components/teacher/StudentCard";
 import styles from "@/components/teacher/record-screen.module.css";
 
 export default async function TeacherRecordWeekPage({
@@ -30,6 +31,17 @@ export default async function TeacherRecordWeekPage({
         homeQuestion={board.week.homeQuestion}
         vocabMaxScore={vocab?.maxScore ?? null}
       />
+      <div>
+        {board.students.map((student) => (
+          <StudentCard
+            key={student.id}
+            weekId={board.week.id}
+            student={student}
+            vocabAssessmentId={vocab?.id ?? null}
+            vocabMaxScore={vocab?.maxScore ?? null}
+          />
+        ))}
+      </div>
     </section>
   );
 }
