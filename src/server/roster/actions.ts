@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -11,6 +11,7 @@ import {
   classes,
   enrollments,
   guardians,
+  staff,
   staffClassAssignments,
   students,
 } from "@/server/db/schema";
@@ -142,6 +143,19 @@ export async function assignTeachers(
 ) {
   requireManager(scope);
   await assertClass(scope, classId, db);
+
+  if (scope.kind === "branch" && staffIds.length > 0) {
+    const rows = await db
+      .select({ id: staff.id, branchId: staff.branchId, role: staff.role })
+      .from(staff)
+      .where(inArray(staff.id, staffIds));
+    const valid = rows.every(
+      (row) => row.role === "teacher" && row.branchId === scope.branchId,
+    );
+    if (!valid || rows.length !== staffIds.length) {
+      notFound();
+    }
+  }
 
   return db.transaction(async (tx) => {
     await tx

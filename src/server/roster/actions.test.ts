@@ -34,6 +34,7 @@ describe("roster actions", () => {
   let hqId: string;
   let managerAId: string;
   let teacherAId: string;
+  let teacherBId: string;
 
   beforeAll(async () => {
     const testDb = await createTestDb();
@@ -109,6 +110,12 @@ describe("roster actions", () => {
           role: "teacher",
           branchId: branchA,
         },
+        {
+          email: "teacher-b@test.com",
+          name: "분당 강사",
+          role: "teacher",
+          branchId: branchB,
+        },
       ])
       .returning({ id: staff.id, email: staff.email });
     hqId = insertedStaff.find((r) => r.email === "hq@test.com")!.id;
@@ -117,6 +124,9 @@ describe("roster actions", () => {
     )!.id;
     teacherAId = insertedStaff.find(
       (r) => r.email === "teacher-a@test.com",
+    )!.id;
+    teacherBId = insertedStaff.find(
+      (r) => r.email === "teacher-b@test.com",
     )!.id;
   });
 
@@ -226,6 +236,12 @@ describe("roster actions", () => {
       .from(auditLogs)
       .where(eq(auditLogs.targetId, classA));
     expect(logs.find((l) => l.action === "class.assign")).toBeTruthy();
+  });
+
+  it("지점장은 다른 지점 강사를 담당으로 지정하지 못한다", async () => {
+    await expect(
+      assignTeachers(managerAScope(), classA, [teacherBId], db),
+    ).rejects.toThrow();
   });
 
   it("지점장은 반을 보관 처리하고 audit에 남는다", async () => {
