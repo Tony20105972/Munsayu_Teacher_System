@@ -3,9 +3,9 @@ phase: 3
 status: running
 branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
-session: 9
+session: 10
 started: 2026-12-15 09:34
-updated: 2026-12-15 12:45
+updated: 2026-12-15 12:52
 ---
 # Phase 3 실행 상태
 
@@ -25,7 +25,7 @@ updated: 2026-12-15 12:45
 - [ ] 13. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 9 완료(독해·논술 평가 추가 열): LessonInfoCard에 종류 선택+만점 입력+'평가 추가' 버튼 추가, StudentCard는 vocabAssessmentId 전용 prop을 버리고 assessments[] 배열을 받아 어휘/독해/논술 점수 칸을 공통 렌더링하도록 일반화함. 다음은 작업 10: 수업 기록 화면 전체 /ui-check (390px, 시안 비교).
+- 작업10 /ui-check 진행: 로그인(mailpit)+시드로 /t/record 실제 캡처 성공(모바일/데스크톱, artifacts/screens/t_record_*.png). 시안 강사페이지 html은 해시 탭(#record)이라 별도 캡처(mockup_record_mobile.png) 필요했음. 발견: 시안·설계문서(phase-3-lessons.md 58,86줄)에 학생 카드 마감 과제 체크 항목이 있어야 하는데 현재 StudentCard에는 없음 — 다음 세션에서 확인 후 고칠 것. 음성입력 버튼·AI 정리 버튼 문구 차이는 설계문서에 Phase4/8로 명시된 의도한 차이. 루트에 .scratch-*.mjs 임시 캡처 스크립트 남아있으면 지울 것(커밋 금지).
 
 ## 막힌 것
 - 없음
@@ -42,3 +42,4 @@ updated: 2026-12-15 12:45
 | 7 | 2026-12-15 12:31 | 2026-12-15 12:35 | 한도 | 7 |
 | 8 | 2026-12-15 12:36 | 2026-12-15 12:39 | 한도 | 8 |
 | 9 | 2026-12-15 12:39 | 2026-12-15 12:45 | 한도 | 9 |
+| 10 | 2026-12-15 12:47 | 2026-12-15 12:52 | 한도 |  |
