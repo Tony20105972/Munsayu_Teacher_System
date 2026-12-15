@@ -3,9 +3,9 @@ phase: 2
 status: running
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
-session: 15
+session: 16
 started: 2026-12-14 09:35
-updated: 2026-12-15 07:23
+updated: 2026-12-15 07:31
 ---
 # Phase 2 실행 상태
 
@@ -26,7 +26,7 @@ updated: 2026-12-15 07:23
 - [ ] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 13 끝(커밋 0046048, 23ec40b). 다음 세션은 작업 14(seed, e2e) — Phase 2 마지막 작업: scripts/seed.ts 채우기(가짜 지점/직원 3명/반 4개/학생 8명, fixtures/classday 샘플 엑셀로 import 흐름 그대로 사용), tests/e2e/roster.spec.ts 작성. 이게 끝나면 완료 기준 확인 후 /phase-close.
+- 작업 14(seed, e2e): scripts/seed.ts 다시 씀(previewCourses/applyCourses는 @/server/db/client가 import server-only라 tsx에서 못 씀 -> parseSheet+classifyCourses/classifyRoster를 직접 써서 재구현, 가짜 지점/직원3/반4/학생8). tests/e2e/roster.spec.ts 새로 작성(과정/학생명부 업로드+재업로드 그대로 확인, 강사 404). 컨텍스트 한도로 pnpm verify:fast, pnpm db:seed, pnpm test:e2e 못 돌림 -- 다음 세션 1번: 이 세 명령부터 돌려서 확인. seed.ts의 splitGivenName/config.classdayImport 타입, roster.spec.ts의 app.students 원본 SQL 테이블명 확인 필요
 
 ## 막힌 것
 (없음)
@@ -49,3 +49,4 @@ updated: 2026-12-15 07:23
 | 13 | 2026-12-15 06:52 | 2026-12-15 06:57 | 한도 | 10, 11 |
 | 14 | 2026-12-15 07:02 | 2026-12-15 07:16 | 한도 |  |
 | 15 | 2026-12-15 07:17 | 2026-12-15 07:23 | 한도 | 12, 13 |
+| 16 | 2026-12-15 07:24 | 2026-12-15 07:31 | 한도 |  |
