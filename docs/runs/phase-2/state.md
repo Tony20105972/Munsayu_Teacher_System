@@ -1,11 +1,11 @@
 ---
 phase: 2
-status: blocked
+status: running
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 9
 started: 2026-12-14 09:35
-updated: 2026-12-15 06:29
+updated: 2026-12-15 06:31
 ---
 # Phase 2 실행 상태
 
@@ -24,7 +24,7 @@ updated: 2026-12-15 06:29
 - 작업7 A) src/server/roster/import/preview.ts, preview.test.ts 완료(커밋 a5e7da3, verify:fast 통과): previewCourses/previewRoster/confirmRosterSlot/cancelImport/getImportPreview 구현. 다음: B) /admin/classes(page+[id]+actions, listClasses/createClass/updateClass/archiveClass/assignTeachers 이미 있음) C) /admin/students(page+[id]+actions, givenName+withJosa 미리보기, upsertGuardian/moveEnrollment, getGuardians 쿼리 없으면 추가) D) /admin/roster-export/route.ts(GET, exportRoster 이미 있음) E) /admin/roster-import(page+[id]+actions, preview.ts 함수 사용: uploadCoursesAction=previewCourses, uploadRosterAction=previewRoster, confirmSlotAction=confirmRosterSlot, applyImportAction=applyCourses/applyRoster, cancelImportAction=cancelImport. getImportPreview로 [id] 화면 데이터) F) src/components/admin/nav.ts에 반/학생/명단 올리기 추가. 패턴은 admin/branches, admin/staff 그대로(admin-table.module.css, requireRole→scopeFor→try/catch error redirect). 탭/경고 박스 스타일이 필요하면 admin-table.module.css에 최소 추가. pnpm verify:fast 통과 후 작업 단위(B~F)로 각각 커밋+푸시.
 
 ## 막힌 것
-- 두 세션 연속 완료한 작업 없음 (작업 7): 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
+- 없음
 
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |

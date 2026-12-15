@@ -1,15 +1,65 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { maskPhone } from "@/lib/phone";
-import { classCondition, studentCondition } from "@/server/auth/scope";
+import {
+  assertBranch,
+  classCondition,
+  studentCondition,
+} from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
-import { classes, enrollments, guardians, students } from "@/server/db/schema";
+import {
+  classes,
+  enrollments,
+  guardians,
+  staff,
+  staffClassAssignments,
+  students,
+} from "@/server/db/schema";
 
 type Db = PgDatabase<PgQueryResultHKT>;
 
 export async function listClasses(scope: Scope, db: Db = defaultDb) {
   return db.select().from(classes).where(classCondition(scope, classes.id));
+}
+
+export async function getClass(scope: Scope, id: string, db: Db = defaultDb) {
+  const [row] = await db
+    .select()
+    .from(classes)
+    .where(and(eq(classes.id, id), classCondition(scope, classes.id)))
+    .limit(1);
+  if (!row) {
+    notFound();
+  }
+  return row;
+}
+
+export async function listClassTeacherIds(
+  scope: Scope,
+  classId: string,
+  db: Db = defaultDb,
+): Promise<string[]> {
+  await getClass(scope, classId, db);
+  const rows = await db
+    .select({ staffId: staffClassAssignments.staffId })
+    .from(staffClassAssignments)
+    .where(eq(staffClassAssignments.classId, classId));
+  return rows.map((row) => row.staffId);
+}
+
+// listBranchTeachers: assignTeachers 체크박스용. scope 밖 지점이면 404
+export async function listBranchTeachers(
+  scope: Scope,
+  branchId: string,
+  db: Db = defaultDb,
+) {
+  assertBranch(scope, branchId);
+  return db
+    .select({ id: staff.id, name: staff.name })
+    .from(staff)
+    .where(and(eq(staff.branchId, branchId), eq(staff.role, "teacher")));
 }
 
 export async function listStudents(
@@ -68,4 +118,37 @@ export async function getStudent(scope: Scope, id: string, db: Db = defaultDb) {
     .where(and(eq(students.id, id), studentCondition(scope, students.id)))
     .limit(1);
   return row ?? null;
+}
+
+// getGuardians: 학생 수정 화면용. scope 밖 학생이면 404
+export async function getGuardians(
+  scope: Scope,
+  studentId: string,
+  db: Db = defaultDb,
+) {
+  const student = await getStudent(scope, studentId, db);
+  if (!student) {
+    notFound();
+  }
+  return db.select().from(guardians).where(eq(guardians.studentId, studentId));
+}
+
+// getStudentEnrollment: 현재 수강 중인 반 id. 없으면 null
+export async function getStudentEnrollment(
+  scope: Scope,
+  studentId: string,
+  db: Db = defaultDb,
+) {
+  const student = await getStudent(scope, studentId, db);
+  if (!student) {
+    notFound();
+  }
+  const [row] = await db
+    .select({ classId: enrollments.classId })
+    .from(enrollments)
+    .where(
+      and(eq(enrollments.studentId, studentId), isNull(enrollments.endDate)),
+    )
+    .limit(1);
+  return row?.classId ?? null;
 }
