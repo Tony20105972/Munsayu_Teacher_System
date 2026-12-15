@@ -5,7 +5,7 @@ branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 17
 started: 2026-12-14 09:35
-updated: 2026-12-15 07:48
+updated: 2026-12-15 07:49
 ---
 # Phase 2 실행 상태
 
@@ -26,7 +26,7 @@ updated: 2026-12-15 07:48
 - [x] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e` | 커밋: 921aae9
 
 ## 지금 하던 일
-- 없음
+- 작업 14 완료(14/14). roster.spec.ts beforeAll/afterAll의 seedAuthFixtures/cleanup 제거하고 desktop 전용 반/학생 데이터 정리로 교체, helpers/seed.ts cleanup은 연결만 닫고 staff/branch/audit_logs는 보존, 계정 upsert는 매번 active=true로 되돌림. pnpm test:e2e 연속 2회(각 10 passed/8 skipped/0 failed) 확인. Phase 2 모든 작업 완료 기준 확인 후 /phase-close 진행.
 
 ## 막힌 것
 - 없음
