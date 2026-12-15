@@ -1,11 +1,11 @@
 ---
 phase: 2
-status: running
+status: blocked
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
-session: 16
+session: 17
 started: 2026-12-14 09:35
-updated: 2026-12-15 07:31
+updated: 2026-12-15 07:36
 ---
 # Phase 2 실행 상태
 
@@ -26,10 +26,10 @@ updated: 2026-12-15 07:31
 - [ ] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 14(seed, e2e): scripts/seed.ts 다시 씀(previewCourses/applyCourses는 @/server/db/client가 import server-only라 tsx에서 못 씀 -> parseSheet+classifyCourses/classifyRoster를 직접 써서 재구현, 가짜 지점/직원3/반4/학생8). tests/e2e/roster.spec.ts 새로 작성(과정/학생명부 업로드+재업로드 그대로 확인, 강사 404). 컨텍스트 한도로 pnpm verify:fast, pnpm db:seed, pnpm test:e2e 못 돌림 -- 다음 세션 1번: 이 세 명령부터 돌려서 확인. seed.ts의 splitGivenName/config.classdayImport 타입, roster.spec.ts의 app.students 원본 SQL 테이블명 확인 필요
+- 작업 14 확인: pnpm verify:fast 통과, pnpm db:seed 통과(멱등 확인, 반4/학생8 추가). pnpm test:e2e는 auth.spec.ts/roster.spec.ts 모두 Mailpit에서 로그인 메일을 못 찾아 실패 -- Docker/Supabase local을 이 세션에서 새로 시작(원래 꺼져 있었음, open -a Docker + npx supabase start)했는데, 재시작 후 GoTrue(supabase_auth) 컨테이너 로그에 /otp 요청 자체가 안 찍힘(docker logs supabase_auth_Munsayu_Teacher_System --since 10m 확인). 로그인 라우트가 보여주는 '로그인 링크를 보냈습니다' 문구는 이메일 열거 방지용 고정 문구라 실제 발송 성공을 보장 안 함. roster.spec.ts 자체 코드(파일 선택/반영/취소, app.students 쿼리)는 의심되는 지점 아님 -- 같은 실패가 기존 auth.spec.ts에도 그대로 남. 다음 세션: 1) next dev 서버가 재시작된 Supabase 컨테이너를 보고 있는지(SUPABASE_URL/키, .env.local) 확인, 2) 안 되면 pnpm dev 프로세스를 완전히 죽이고 새로 띄운 뒤 pnpm test:e2e 재시도, 3) 그래도 /otp가 GoTrue에 안 찍히면 로그인 API 라우트(action.ts 등)에서 signInWithOtp 호출 자체가 실패하는지 서버 콘솔로 확인. 코드 변경 없음(세션 내내 조사만).
 
 ## 막힌 것
-(없음)
+- 두 세션 연속 완료한 작업 없음 (작업 14): 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
 
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
@@ -50,3 +50,4 @@ updated: 2026-12-15 07:31
 | 14 | 2026-12-15 07:02 | 2026-12-15 07:16 | 한도 |  |
 | 15 | 2026-12-15 07:17 | 2026-12-15 07:23 | 한도 | 12, 13 |
 | 16 | 2026-12-15 07:24 | 2026-12-15 07:31 | 한도 |  |
+| 17 | 2026-12-15 07:32 | 2026-12-15 07:36 | 한도 |  |
