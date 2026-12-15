@@ -7,3 +7,4 @@
 - [이후] 분기 성장 책자 PDF (월간 3개 + 대표작 + 분기 총평)
 - [이후] `changeRole`에 지점 지정을 함께 받아 본사 계정을 지점이 있는 역할로 내리는 것을 지원 (Phase 1: 본사→타 역할 전환은 현재 항상 거부)
 - [이후] `roster_imports`가 `preview` 상태로 확인/취소 없이 남으면 일정 시간 뒤 자동으로 `cancelled` 처리해 `rows`/`mapping`의 PII를 지우는 정리 작업 (Phase 2: 현재는 담당자가 확인하거나 취소해야만 지워짐)
+- [이후] `courseWarnings`(`src/server/roster/import/preview.ts`) 재설계: 지금은 같은 `name`(시간 뺀 과정명)에 `classdayLabel`이 여럿이면 경고하는데, 같은 반이 요일만 다르게 두 번 열리는 정상 경우에도 경고가 뜬다. "같은 반, 다른 표기"를 잡으려면 표기 유사도(띄어쓰기, 특수문자)로 비교해야 하는데 기준을 아직 안 정함 (spec-checker 2026-12-15 지적)

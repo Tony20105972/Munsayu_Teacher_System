@@ -9,6 +9,7 @@ import {
   listClasses,
 } from "@/server/roster/queries";
 import { formatPhone } from "@/lib/phone";
+import { withJosa } from "@/lib/josa";
 import {
   moveEnrollmentAction,
   updateStudentAction,
@@ -65,6 +66,10 @@ export default async function StudentEditPage({
             className={styles.input}
           />
         </label>
+        <p className={styles.hint}>
+          {withJosa(studentRow.givenName, "는")} /{" "}
+          {withJosa(studentRow.givenName, "가")}
+        </p>
         <label className={styles.label}>
           학년
           <input

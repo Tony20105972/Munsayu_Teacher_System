@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
-import { listStudents } from "@/server/roster/queries";
+import { listClasses, listStudents } from "@/server/roster/queries";
 import { formatPhone } from "@/lib/phone";
 import styles from "@/components/admin/admin-table.module.css";
 
@@ -14,12 +14,15 @@ const STATUS_LABELS: Record<string, string> = {
 export default async function StudentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; classId?: string; status?: string }>;
 }) {
   const current = await requireRole("hq_admin", "branch_manager");
   const scope = await scopeFor(current);
-  const { error } = await searchParams;
-  const studentRows = await listStudents(scope);
+  const { error, classId, status } = await searchParams;
+  const [studentRows, classRows] = await Promise.all([
+    listStudents(scope, { classId, status }),
+    listClasses(scope),
+  ]);
 
   return (
     <section>
@@ -34,6 +37,34 @@ export default async function StudentsPage({
           {error}
         </p>
       )}
+
+      <form className={styles.form}>
+        <select
+          name="classId"
+          defaultValue={classId ?? ""}
+          className={styles.input}
+        >
+          <option value="">전체 반</option>
+          {classRows.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select
+          name="status"
+          defaultValue={status ?? ""}
+          className={styles.input}
+        >
+          <option value="">전체 상태</option>
+          <option value="enrolled">재원</option>
+          <option value="paused">휴원</option>
+          <option value="left">퇴원</option>
+        </select>
+        <button type="submit" className={styles.button}>
+          필터
+        </button>
+      </form>
 
       <div className={styles.tableWrap}>
         <table className={styles.table}>

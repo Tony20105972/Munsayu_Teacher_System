@@ -125,17 +125,36 @@ test("학생명부를 올리면 학생이 추가되고, 같은 파일을 다시 
   await page.getByRole("button", { name: "취소" }).click();
 });
 
-test("강사가 학생 주소로 들어가면 404를 본다", async ({ page }) => {
+test("강사를 반에 배정하면 담당 반 학생만 보이고, 다른 반 학생 주소로 들어가면 404", async ({
+  page,
+}) => {
   const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
-  const [student] = await sql<{ id: string }[]>`
-    select id from app.students
+  const [teacherClass] = await sql<{ id: string }[]>`
+    select id from app.classes
     where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+      and classday_label = '예비6 논리반 토 10:00'
+  `;
+  const [otherStudent] = await sql<{ id: string }[]>`
+    select s.id from app.students s
+    join app.enrollments e on e.student_id = s.id and e.end_date is null
+    join app.classes c on c.id = e.class_id
+    where s.branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+      and c.id != ${teacherClass!.id}
     limit 1
   `;
   await sql.end();
-  expect(student).toBeDefined();
+  expect(teacherClass).toBeDefined();
+  expect(otherStudent).toBeDefined();
+
+  await loginAs(page, E2E_EMAILS.branchManager);
+  await page.goto(`/admin/classes/${teacherClass!.id}`);
+  await page.getByRole("checkbox", { name: "e2e 강사" }).check();
+  await page.getByRole("button", { name: "담당 강사 저장" }).click();
 
   await loginAs(page, E2E_EMAILS.teacher);
-  await page.goto(`/admin/students/${student!.id}`);
+  await page.goto("/t/students");
+  await expect(page.locator("tbody tr")).toHaveCount(6);
+
+  await page.goto(`/admin/students/${otherStudent!.id}`);
   await expect(page.getByText("페이지를 찾을 수 없습니다")).toBeVisible();
 });
