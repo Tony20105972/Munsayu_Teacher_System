@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { classDatesAround, weekLabel } from "@/lib/date";
+import { classDatesAround, toDateOnly, weekLabel } from "@/lib/date";
 import { assertClass } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
@@ -22,13 +22,6 @@ type Db = PgDatabase<PgQueryResultHKT>;
 function parseDateOnly(value: string): Date {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year!, month! - 1, day!);
-}
-
-function toDateOnly(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 export async function getWeek(scope: Scope, weekId: string, db: Db) {
