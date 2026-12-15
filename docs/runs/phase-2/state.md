@@ -1,11 +1,11 @@
 ---
 phase: 2
-status: running
+status: blocked
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
-session: 18
+session: 19
 started: 2026-12-14 09:35
-updated: 2026-12-15 08:12
+updated: 2026-12-15 08:20
 ---
 # Phase 2 실행 상태
 
@@ -26,10 +26,10 @@ updated: 2026-12-15 08:12
 - [x] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e` | 커밋: 921aae9
 
 ## 지금 하던 일
-- 작업 14 완료 후 추가로: scope-auditor가 찾은 assignTeachers 지점 경계 검증 누락 수정(커밋 13fa4a1), pii-auditor가 찾은 roster_imports.mapping PII 주석 누락 수정(커밋 3ca9487). spec-checker가 여러 사양 불일치 발견: (1)requiredColumns가 실제 import 경로(preview.ts previewCourses/previewRoster)에 안 넘어가 머리글 검증이 동작 안 함 → 방금 수정(아직 커밋 안 됨), (2)scripts/seed.ts에 localhost 가드, 강사 반 배정(예비6 논리반 토 10:00) 없음 → 방금 추가(아직 커밋 안 됨, DB에서 동작 확인했으나 확인용 임시 파일 scripts/_check-assign.mjs를 지워야 함, 아직 삭제 못 함-다음 세션에서 먼저 지울 것), (3)/admin/students에 반/상태 필터 없음, (4)호칭용 이름 옆 josa 미리보기 없음, (5)e2e에 담당 반 학생 수 확인 없음, (6)courseWarnings 로직이 설계 의도와 다름 — 이 (3)~(6)은 아직 손 안 댐. 다음 세션: 1) scripts/_check-assign.mjs 삭제 2) preview.ts+seed.ts 수정 pnpm verify로 재확인 후 커밋 3) (3)~(6) 중 고칠 것/백로그로 남길 것 판단 4) 완료되면 /phase-close 나머지(보고서, PR)
+- 작업 14 + spec-checker (3)(4)(5) 처리 완료, 커밋 cc24fd1 푸시됨: /admin/students 반/상태 필터, 학생 수정 화면 josa 미리보기(은는/이가), e2e에 강사-반 배정 후 담당 반 6명 확인 + 다른 반 404 추가. (6) courseWarnings 로직 재검토는 기준 미정이라 docs/plan/backlog.md에 기록하고 보류. scripts/_check-assign.mjs(임시 디버그 파일)는 삭제함. pnpm verify:fast, pnpm test:e2e 모두 통과 확인. 다음 세션: Phase 2 완료 기준 다시 확인 후 /phase-close (보고서, PR).
 
 ## 막힌 것
-- 없음
+- 두 세션 연속 완료한 작업 없음: 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
 
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
@@ -52,3 +52,4 @@ updated: 2026-12-15 08:12
 | 16 | 2026-12-15 07:24 | 2026-12-15 07:31 | 한도 |  |
 | 17 | 2026-12-15 07:32 | 2026-12-15 07:36 | 한도 | 14 |
 | 18 | 2026-12-15 08:00 | 2026-12-15 08:12 | 한도 |  |
+| 19 | 2026-12-15 08:15 | 2026-12-15 08:20 | 한도 |  |
