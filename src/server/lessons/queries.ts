@@ -31,7 +31,7 @@ function toDateOnly(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-async function getWeek(scope: Scope, weekId: string, db: Db) {
+export async function getWeek(scope: Scope, weekId: string, db: Db) {
   const [week] = await db
     .select()
     .from(classWeeks)

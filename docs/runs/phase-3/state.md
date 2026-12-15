@@ -3,7 +3,7 @@ phase: 3
 status: running
 branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
-session: 2
+session: 3
 started: 2026-12-15 09:34
 updated: 2026-12-15 11:49
 ---
@@ -32,3 +32,4 @@ updated: 2026-12-15 11:49
 |---|---|---|---|---|
 | 1 | 2026-12-15 09:34 | 2026-12-15 11:24 | 막힘 |  |
 | 2 | 2026-12-15 11:30 | 2026-12-15 11:49 | 한도 | 1, 2, 3 |
+| 3 | 2026-12-15 11:53 |  |  |  |
