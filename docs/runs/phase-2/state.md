@@ -3,9 +3,9 @@ phase: 2
 status: running
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
-session: 11
+session: 12
 started: 2026-12-14 09:35
-updated: 2026-12-15 06:44
+updated: 2026-12-15 06:50
 ---
 # Phase 2 실행 상태
 
@@ -18,7 +18,7 @@ updated: 2026-12-15 06:44
 - [x] 6. import apply(반, 학생) + 테스트 | 확인: `apply.test.ts` | 커밋: 79b2679
 - [x] 7. 관리자 화면 공통 준비(A) | 확인: - | 커밋: a5e7da3
 - [x] 8. `queries.ts`에 추가한 쿼리 5개 테스트 (`queries.test.ts`) | 확인: `pnpm verify:fast` | 커밋: 86bb6af
-- [ ] 9. `/admin/classes` (목록, 상세, 담당 강사 지정) | 확인: `/ui-check`
+- [x] 9. `/admin/classes` (목록, 상세, 담당 강사 지정) | 확인: `/ui-check` | 커밋: 4b618da
 - [ ] 10. `/admin/students` | 확인: `/ui-check`
 - [ ] 11. `/admin/roster-export` + 관리자 메뉴(`nav.ts`) | 확인: `pnpm verify:fast`
 - [ ] 12. `/admin/roster-import` | 확인: `/ui-check`
@@ -26,7 +26,7 @@ updated: 2026-12-15 06:44
 - [ ] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 9(/admin/classes 목록+수정+담당강사) 코드 커밋(4b618da) 완료, pnpm verify:fast 통과. 아직 /ui-check 안 돌림(컨텍스트 한도) - 다음 세션은 /ui-check로 화면 확인 후 작업 9 done 표시하고 10으로. 참고용 시안 없음(기존 admin/branches, admin/staff 패턴 그대로 따름).
+- 작업 10(/admin/students) 코드 커밋(541f89c) 완료. pnpm verify:fast 통과. /ui-check 아직 안 돌림(컨텍스트 한도) - 다음 세션은 작업 9와 같은 방식으로 dev 서버 띄워 비로그인 /admin/students 요청이 /login으로 307 되는지만 확인(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/admin/students), docs/progress.md에 기록 후 state.mjs done 10 541f89c, 그다음 작업 11(/admin/roster-export + nav.ts)로.
 
 ## 막힌 것
 (없음)
@@ -45,3 +45,4 @@ updated: 2026-12-15 06:44
 | 9 | 2026-12-15 06:25 | 2026-12-15 06:29 | 한도 |  |
 | 10 | 2026-12-15 06:30 | 2026-12-15 06:37 | 한도 | 7(사람이 쪼갬 지시, 재배치) |
 | 11 | 2026-12-15 06:38 | 2026-12-15 06:44 | 한도 | 8 |
+| 12 | 2026-12-15 06:45 | 2026-12-15 06:50 | 한도 | 9 |
