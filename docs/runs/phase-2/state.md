@@ -5,7 +5,7 @@ branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 13
 started: 2026-12-14 09:35
-updated: 2026-12-15 06:52
+updated: 2026-12-15 06:56
 ---
 # Phase 2 실행 상태
 
@@ -20,7 +20,7 @@ updated: 2026-12-15 06:52
 - [x] 8. `queries.ts`에 추가한 쿼리 5개 테스트 (`queries.test.ts`) | 확인: `pnpm verify:fast` | 커밋: 86bb6af
 - [x] 9. `/admin/classes` (목록, 상세, 담당 강사 지정) | 확인: `/ui-check` | 커밋: 4b618da
 - [x] 10. `/admin/students` | 확인: `/ui-check` | 커밋: 541f89c
-- [ ] 11. `/admin/roster-export` + 관리자 메뉴(`nav.ts`) | 확인: `pnpm verify:fast`
+- [x] 11. `/admin/roster-export` + 관리자 메뉴(`nav.ts`) | 확인: `pnpm verify:fast` | 커밋: 6bda8a5
 - [ ] 12. `/admin/roster-import` | 확인: `/ui-check`
 - [ ] 13. 강사 '반과 학생' 표와 서랍 | 확인: `/ui-check` (시안 비교, 숨긴 열은 의도한 차이로 기록)
 - [ ] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
@@ -46,4 +46,4 @@ updated: 2026-12-15 06:52
 | 10 | 2026-12-15 06:30 | 2026-12-15 06:37 | 한도 | 7(사람이 쪼갬 지시, 재배치) |
 | 11 | 2026-12-15 06:38 | 2026-12-15 06:44 | 한도 | 8 |
 | 12 | 2026-12-15 06:45 | 2026-12-15 06:50 | 한도 | 9 |
-| 13 | 2026-12-15 06:52 |  |  | 10 |
+| 13 | 2026-12-15 06:52 |  |  | 10, 11 |

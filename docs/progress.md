@@ -2,7 +2,7 @@
 
 ## 현재 Phase: 2
 
-- 다음 할 일: 작업 11 (`/admin/roster-export` + `nav.ts`)
+- 다음 할 일: 작업 12 (`/admin/roster-import`)
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절)
 
 ## 임시 결정
@@ -12,6 +12,14 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-15 Phase 2 작업 11 `/admin/roster-export` + 관리자 메뉴
+
+- `(admin)/admin/roster-export/route.ts`: GET 라우트 핸들러, `requireRole("hq_admin","branch_manager")` + `scopeFor`로 범위 확인 후 기존 `exportRoster` 액션(권한, scope 필터, audit 기록은 이미 작업 4에서 구현됨) 호출, xlsx로 응답(`Content-Disposition` 첨부). `NextResponse` body는 `Buffer`를 바로 못 받아(`BodyInit` 아님) `Uint8Array`로 감쌈
+- 이 Next 버전에서도 `redirect()`/`notFound()`가 Route Handler에서 동작함을 문서로 확인(`node_modules/next/dist/docs/app/api-reference/functions/{redirect,not-found}.md`) — `requireRole` 그대로 재사용 가능
+- `components/admin/nav.ts`에 '반'(`/admin/classes`), '학생'(`/admin/students`) 메뉴 추가(둘 다 hq_admin/branch_manager). '명단 올리기'는 작업 12에서 `/admin/roster-import` 페이지와 함께 추가 예정
+- 전용 시안이 없어 다운로드 링크는 `/admin/students` 페이지 상단에 "명단 내려받기 (xlsx)" 한 줄로 최소 추가(기존 `.editLink`/`.hint` 스타일 재사용, 새 CSS 없음)
+- `pnpm verify:fast` 통과. 확인 항목이 `pnpm verify:fast`뿐이라 `/ui-check` 생략(설계대로). 다음은 작업 12 `/admin/roster-import`
 
 ### 2026-12-15 Phase 2 작업 10 `/admin/students`
 
