@@ -20,6 +20,7 @@ import {
   enrollments,
   guardians,
   staff,
+  staffClassAssignments,
   students,
 } from "../src/server/db/schema";
 import {
@@ -36,7 +37,17 @@ import {
 
 const BRANCH_NAME = "가짜 지점";
 
+function requireLocalDatabase(url: string) {
+  const { hostname } = new URL(url);
+  if (hostname !== "localhost" && hostname !== "127.0.0.1") {
+    throw new Error(
+      `DATABASE_URL이 localhost가 아닙니다 (${hostname}). 로컬 DB에서만 실행하세요.`,
+    );
+  }
+}
+
 async function main() {
+  requireLocalDatabase(process.env.DATABASE_URL!);
   const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
   const db = drizzle(sql);
 
@@ -51,7 +62,7 @@ async function main() {
       .returning({ id: branches.id });
     const branchId = branch!.id;
 
-    await db
+    const insertedStaff = await db
       .insert(staff)
       .values([
         {
@@ -73,7 +84,11 @@ async function main() {
           branchId,
         },
       ])
-      .onConflictDoUpdate({ target: staff.email, set: { branchId } });
+      .onConflictDoUpdate({ target: staff.email, set: { branchId } })
+      .returning({ id: staff.id, email: staff.email });
+    const teacherStaffId = insertedStaff.find(
+      (row) => row.email === "seed-teacher@cosmo.test",
+    )!.id;
 
     // 반: 과정 현황 샘플 엑셀을 과정 분류와 같은 규칙으로 읽어 새 반만 추가한다
     const existingClassRows = await db
@@ -137,6 +152,15 @@ async function main() {
     for (const row of classRows) {
       if (row.classdayLabel) classesByLabel[row.classdayLabel] = row.id;
       gradeByClassId.set(row.id, row.grade);
+    }
+
+    // 강사: '예비6 논리반 토 10:00' 담당
+    const teacherClassId = classesByLabel["예비6 논리반 토 10:00"];
+    if (teacherClassId) {
+      await db
+        .insert(staffClassAssignments)
+        .values({ staffId: teacherStaffId, classId: teacherClassId })
+        .onConflictDoNothing();
     }
 
     const studentRows = await db

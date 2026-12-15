@@ -3,9 +3,9 @@ phase: 2
 status: running
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
-session: 17
+session: 18
 started: 2026-12-14 09:35
-updated: 2026-12-15 07:49
+updated: 2026-12-15 08:12
 ---
 # Phase 2 실행 상태
 
@@ -26,7 +26,7 @@ updated: 2026-12-15 07:49
 - [x] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e` | 커밋: 921aae9
 
 ## 지금 하던 일
-- 작업 14 완료(14/14). roster.spec.ts beforeAll/afterAll의 seedAuthFixtures/cleanup 제거하고 desktop 전용 반/학생 데이터 정리로 교체, helpers/seed.ts cleanup은 연결만 닫고 staff/branch/audit_logs는 보존, 계정 upsert는 매번 active=true로 되돌림. pnpm test:e2e 연속 2회(각 10 passed/8 skipped/0 failed) 확인. Phase 2 모든 작업 완료 기준 확인 후 /phase-close 진행.
+- 작업 14 완료 후 추가로: scope-auditor가 찾은 assignTeachers 지점 경계 검증 누락 수정(커밋 13fa4a1), pii-auditor가 찾은 roster_imports.mapping PII 주석 누락 수정(커밋 3ca9487). spec-checker가 여러 사양 불일치 발견: (1)requiredColumns가 실제 import 경로(preview.ts previewCourses/previewRoster)에 안 넘어가 머리글 검증이 동작 안 함 → 방금 수정(아직 커밋 안 됨), (2)scripts/seed.ts에 localhost 가드, 강사 반 배정(예비6 논리반 토 10:00) 없음 → 방금 추가(아직 커밋 안 됨, DB에서 동작 확인했으나 확인용 임시 파일 scripts/_check-assign.mjs를 지워야 함, 아직 삭제 못 함-다음 세션에서 먼저 지울 것), (3)/admin/students에 반/상태 필터 없음, (4)호칭용 이름 옆 josa 미리보기 없음, (5)e2e에 담당 반 학생 수 확인 없음, (6)courseWarnings 로직이 설계 의도와 다름 — 이 (3)~(6)은 아직 손 안 댐. 다음 세션: 1) scripts/_check-assign.mjs 삭제 2) preview.ts+seed.ts 수정 pnpm verify로 재확인 후 커밋 3) (3)~(6) 중 고칠 것/백로그로 남길 것 판단 4) 완료되면 /phase-close 나머지(보고서, PR)
 
 ## 막힌 것
 - 없음
@@ -51,3 +51,4 @@ updated: 2026-12-15 07:49
 | 15 | 2026-12-15 07:17 | 2026-12-15 07:23 | 한도 | 12, 13 |
 | 16 | 2026-12-15 07:24 | 2026-12-15 07:31 | 한도 |  |
 | 17 | 2026-12-15 07:32 | 2026-12-15 07:36 | 한도 | 14 |
+| 18 | 2026-12-15 08:00 | 2026-12-15 08:12 | 한도 |  |

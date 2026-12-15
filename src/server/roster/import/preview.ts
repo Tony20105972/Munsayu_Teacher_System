@@ -151,7 +151,10 @@ export async function previewCourses(
   requireManager(scope);
   const branchId = resolveBranchId(scope, input.branchId);
 
-  const parsed = await parseSheet(input.buffer, config.classdayImport.courses);
+  const parsed = await parseSheet(input.buffer, {
+    ...config.classdayImport.courses,
+    requiredColumns: Object.values(config.classdayImport.courses.columns),
+  });
   const items = readCourses(parsed);
   const existing = await loadCourseExisting(branchId, db);
   const classification = classifyCourses(existing, items);
@@ -187,7 +190,10 @@ export async function previewRoster(
   requireManager(scope);
   const branchId = resolveBranchId(scope, input.branchId);
 
-  const parsed = await parseSheet(input.buffer, config.classdayImport.roster);
+  const parsed = await parseSheet(input.buffer, {
+    ...config.classdayImport.roster,
+    requiredColumns: Object.values(config.classdayImport.roster.columns),
+  });
   const slot = slotFromFileName(input.fileName);
 
   if (!slot) {
