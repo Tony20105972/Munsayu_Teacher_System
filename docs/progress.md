@@ -2,7 +2,7 @@
 
 ## 현재 Phase: 2
 
-- 다음 할 일: 작업 6 import apply(반, 학생) + 테스트 (`apply.test.ts`)
+- 다음 할 일: 작업 10 (`/admin/students`)
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절)
 
 ## 임시 결정
@@ -12,6 +12,13 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-15 Phase 2 작업 9 `/admin/classes` (목록, 수정, 담당 강사 지정)
+
+- `src/server/roster/queries.ts`에 `getClass`, `listClassTeacherIds`, `listBranchTeachers`(`assertBranch`로 지점 확인, `role=teacher`만), `getGuardians`, `getStudentEnrollment` 추가, 테스트(`queries.test.ts`) 포함
+- `/admin/classes` 목록 + `[id]` 상세(수정, 담당 강사 지정) 화면 추가. 참고용 시안 없음 — `admin/branches`, `admin/staff` 패턴 그대로 따름
+- `/ui-check`: 이번 Phase도 로그인 시드 도우미(`db:seed`는 아직 스텁, e2e `seedAuthFixtures`는 전용 지점/직원만 넣고 반·학생 데이터는 없음)가 없어 실제 로그인 캡처는 보류 — 작업 10·11과 같은 이유. 비로그인 `/admin/classes` 요청이 `/login`으로 307 되는 것만 확인
+- `pnpm verify:fast` 통과(이전 세션에서 확인). 작업 9 완료 처리, 다음은 작업 10 `/admin/students`
 
 ### 2026-12-14 Phase 2 작업 5 import parse, courses, slot, roster
 
