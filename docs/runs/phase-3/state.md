@@ -1,0 +1,33 @@
+---
+phase: 3
+status: running
+branch: phase-3/lessons
+doc: docs/plan/phases/phase-3-lessons.md
+session: 1
+started: 2026-12-15 09:34
+updated: 2026-12-15 09:34
+---
+# Phase 3 실행 상태
+
+## 작업
+- [ ] 1. `/db-change`: class_weeks, lesson_records, assessments, assessment_results, assignments, assignment_status. 데이터 모델 문서 수정 | 확인: 적용, 되돌리기
+- [ ] 2. analytics weekly, lib date + 테스트 | 확인: `pnpm test`
+- [ ] 3. lessons 모듈 (listWeeks, ensureWeek, getWeekBoard, saveRecord) + 테스트 | 확인: `board.test.ts`, `scope.test.ts`
+- [ ] 4. assessments 모듈 + 테스트 | 확인: `score.test.ts`
+- [ ] 5. assignments 모듈 + 테스트 | 확인: 단위 테스트
+- [ ] 6. 상단 반, 주차 선택 + 자동 저장 상태 | 확인: `/ui-check`
+- [ ] 7. 수업 기록 화면 | 확인: `/ui-check` (390px, 시안 비교)
+- [ ] 8. 과제 관리 화면 | 확인: `/ui-check`
+- [ ] 9. 반과 학생 열, 서랍 그래프, 홈 카드 | 확인: `/ui-check`
+- [ ] 10. e2e | 확인: `pnpm test:e2e`
+
+## 지금 하던 일
+- 없음
+
+## 막힌 것
+- 없음
+
+## 세션 기록
+| 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
+|---|---|---|---|---|
+| 1 | 2026-12-15 09:34 |  |  |  |
