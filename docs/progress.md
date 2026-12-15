@@ -2,7 +2,7 @@
 
 ## 현재 Phase: 2
 
-- 다음 할 일: 작업 10 (`/admin/students`)
+- 다음 할 일: 작업 11 (`/admin/roster-export` + `nav.ts`)
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절)
 
 ## 임시 결정
@@ -12,6 +12,11 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-15 Phase 2 작업 10 `/admin/students`
+
+- `/ui-check`: 작업 9와 같은 이유(로그인 시드 도우미 없음)로 실제 로그인 캡처는 보류 — 비로그인 `/admin/students` 요청이 `/login`으로 307 되는 것만 확인(`curl`)
+- `pnpm verify:fast`는 이전 세션에서 확인 완료. 작업 10 완료 처리, 다음은 작업 11 `/admin/roster-export` + `nav.ts`
 
 ### 2026-12-15 Phase 2 작업 9 `/admin/classes` (목록, 수정, 담당 강사 지정)
 
