@@ -141,7 +141,7 @@ export const guardians = app.table(
   ],
 );
 
-// rows: PII (반영 후 null로 지움)
+// rows, mapping: PII (반영 후 null로 지움)
 export const rosterImports = app.table(
   "roster_imports",
   {
