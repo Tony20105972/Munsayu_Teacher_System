@@ -1,11 +1,11 @@
 ---
 phase: 2
-status: blocked
+status: done
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
 session: 20
 started: 2026-12-14 09:35
-updated: 2026-12-15 08:46
+updated: 2026-12-15 09:02
 ---
 # Phase 2 실행 상태
 
@@ -29,7 +29,7 @@ updated: 2026-12-15 08:46
 - /phase-close 4~9번(phase-report.mjs 2 실행 → docs/reports/phase-2.md 작성 → progress.md 갱신 → state finish → 커밋/푸시 → PR 생성 → CI 확인 → 사용자 확인 후 병합)부터 이어서. 점검 에이전트 3개(scope/pii/spec) 완료, pnpm verify 전체 통과 확인됨. 발견 5건은 docs/plan/backlog.md에 기록 완료, 보고서의 '남은 문제'에 요약만 옮기면 됨.
 
 ## 막힌 것
-- 두 세션 연속 완료한 작업 없음: 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
+- 없음
 
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |

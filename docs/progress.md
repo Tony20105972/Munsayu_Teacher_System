@@ -1,9 +1,9 @@
 # 진행표
 
-## 현재 Phase: 2
+## 현재 Phase: 3
 
-- 다음 할 일: 작업 12 (`/admin/roster-import`)
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절)
+- 다음 할 일: Phase 3 설계 문서(`docs/plan/phases/phase-3-*.md`)의 멈춤 항목 확인부터
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절)
 
 ## 임시 결정
 
@@ -12,6 +12,12 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-15 Phase 2 닫기
+
+- `pnpm verify` 통과(132 test, 13 guards+2 skip, e2e 10, build). 점검 에이전트 3개(scope 0건, pii 2건, spec 3건) 완료, 지적 5건 모두 `docs/plan/backlog.md`에 기록(운영 전 PII 정리 2건은 라벨을 `[운영 전, Phase 5 배포 전]`로)
+- 완료 기준 "강사가 다른 반 학생 주소로 들어가면 404"는 `/t/students`에 학생별 URL이 없어 문구 그대로는 확인 대상이 없음 — e2e(담당 반 인원 수)와 `scope.test.ts`의 `assertStudent` notFound로 경계만 검증, 통과로 표기하지 않음
+- `docs/reports/phase-2.md` 작성. 다음은 Phase 3
 
 ### 2026-12-15 Phase 2 작업 11 `/admin/roster-export` + 관리자 메뉴
 
