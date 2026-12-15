@@ -14,3 +14,28 @@ export function todayInSeoul(): Date {
   });
   return new Date(seoulWallClock);
 }
+
+export function weekLabel(date: Date): string {
+  const month = date.getMonth() + 1;
+  const week = Math.ceil(date.getDate() / 7);
+  return `${month}월 ${week}주차`;
+}
+
+export function classDatesAround(
+  weekday: number,
+  today: Date,
+  back = 8,
+  ahead = 1,
+): Date[] {
+  const diffToAnchor = (today.getDay() - weekday + 7) % 7;
+  const anchor = new Date(today);
+  anchor.setDate(anchor.getDate() - diffToAnchor);
+
+  const dates: Date[] = [];
+  for (let i = -back; i <= ahead; i++) {
+    const date = new Date(anchor);
+    date.setDate(date.getDate() + i * 7);
+    dates.push(date);
+  }
+  return dates;
+}
