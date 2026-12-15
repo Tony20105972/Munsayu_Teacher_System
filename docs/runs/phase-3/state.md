@@ -5,7 +5,7 @@ branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
 session: 3
 started: 2026-12-15 09:34
-updated: 2026-12-15 11:56
+updated: 2026-12-15 11:57
 ---
 # Phase 3 실행 상태
 
@@ -22,7 +22,7 @@ updated: 2026-12-15 11:56
 - [ ] 10. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 없음
+- 작업 4(assessments: ensureAssessment, setScore, vocabHistory) 완료·커밋·푸시함(05ef4e1). 다음은 작업 5: assignments 모듈(createAssignment, updateAssignment, archiveAssignment, listAssigned, listDue, toggleStatus, completionRate) + 단위 테스트. src/server/lessons/queries.ts의 getWeek(export됨)과 assessments/queries.ts 패턴을 그대로 따르면 됨. archiveAssignment는 audit 로그(assignment.archive) 남길 것.
 
 ## 막힌 것
 - 없음
@@ -32,4 +32,4 @@ updated: 2026-12-15 11:56
 |---|---|---|---|---|
 | 1 | 2026-12-15 09:34 | 2026-12-15 11:24 | 막힘 |  |
 | 2 | 2026-12-15 11:30 | 2026-12-15 11:49 | 한도 | 1, 2, 3 |
-| 3 | 2026-12-15 11:53 |  |  | 4 |
+| 3 | 2026-12-15 11:53 | 2026-12-15 11:57 | 한도 | 4 |
