@@ -5,9 +5,20 @@ import {
   classes,
   enrollments,
   guardians,
+  staff,
+  staffClassAssignments,
   students,
 } from "@/server/db/schema";
-import { listClasses, listStudents, getStudent } from "./queries";
+import {
+  listClasses,
+  listStudents,
+  getStudent,
+  getClass,
+  listClassTeacherIds,
+  listBranchTeachers,
+  getGuardians,
+  getStudentEnrollment,
+} from "./queries";
 import type { Scope } from "@/server/auth/types";
 
 describe("roster queries: listClasses, listStudents, getStudent", () => {
@@ -19,6 +30,8 @@ describe("roster queries: listClasses, listStudents, getStudent", () => {
   let classB: string;
   let studentA: string;
   let studentB: string;
+  let studentNoEnrollment: string;
+  let teacherStaffId: string;
 
   beforeAll(async () => {
     const testDb = await createTestDb();
@@ -88,6 +101,42 @@ describe("roster queries: listClasses, listStudents, getStudent", () => {
         isPrimary: true,
       },
     ]);
+
+    const insertedNoEnrollment = await db
+      .insert(students)
+      .values([
+        {
+          branchId: branchA,
+          name: "박학생",
+          givenName: "학생",
+          grade: "중1",
+        },
+      ])
+      .returning({ id: students.id });
+    studentNoEnrollment = insertedNoEnrollment[0]!.id;
+
+    const insertedStaff = await db
+      .insert(staff)
+      .values([
+        {
+          branchId: branchA,
+          email: "teacher-a@example.com",
+          name: "강사A",
+          role: "teacher",
+        },
+        {
+          branchId: branchB,
+          email: "manager-b@example.com",
+          name: "실장B",
+          role: "branch_manager",
+        },
+      ])
+      .returning({ id: staff.id });
+    teacherStaffId = insertedStaff[0]!.id;
+
+    await db
+      .insert(staffClassAssignments)
+      .values([{ staffId: teacherStaffId, classId: classA }]);
   });
 
   afterAll(async () => {
@@ -105,6 +154,11 @@ describe("roster queries: listClasses, listStudents, getStudent", () => {
     staffId: "",
     branchId: branchA,
     classIds: [classA],
+  });
+  const managerBScope = (): Scope => ({
+    kind: "branch",
+    staffId: "",
+    branchId: branchB,
   });
 
   it("본사는 모든 반을 본다", async () => {
@@ -148,5 +202,65 @@ describe("roster queries: listClasses, listStudents, getStudent", () => {
   it("지점장이 다른 지점 학생을 조회하면 null", async () => {
     const row = await getStudent(managerAScope(), studentB, db);
     expect(row).toBeNull();
+  });
+
+  it("getClass: 본사는 어떤 반이든 조회한다", async () => {
+    const row = await getClass(hqScope, classA, db);
+    expect(row.id).toBe(classA);
+  });
+
+  it("getClass: 지점장이 다른 지점 반을 조회하면 notFound", async () => {
+    await expect(getClass(managerBScope(), classA, db)).rejects.toThrow();
+  });
+
+  it("listClassTeacherIds: 반 담당 강사 id를 반환한다", async () => {
+    const ids = await listClassTeacherIds(hqScope, classA, db);
+    expect(ids).toEqual([teacherStaffId]);
+  });
+
+  it("listClassTeacherIds: scope 밖 반이면 notFound", async () => {
+    await expect(
+      listClassTeacherIds(managerBScope(), classA, db),
+    ).rejects.toThrow();
+  });
+
+  it("listBranchTeachers: 지점의 teacher만 반환한다", async () => {
+    const rows = await listBranchTeachers(hqScope, branchA, db);
+    expect(rows.map((r) => r.id)).toEqual([teacherStaffId]);
+  });
+
+  it("listBranchTeachers: scope 밖 지점이면 notFound", async () => {
+    await expect(
+      listBranchTeachers(managerBScope(), branchA, db),
+    ).rejects.toThrow();
+  });
+
+  it("getGuardians: scope 안 학생의 보호자를 반환한다", async () => {
+    const rows = await getGuardians(hqScope, studentA, db);
+    expect(rows.map((r) => r.studentId)).toEqual([studentA]);
+  });
+
+  it("getGuardians: scope 밖 학생이면 notFound", async () => {
+    await expect(getGuardians(managerAScope(), studentB, db)).rejects.toThrow();
+  });
+
+  it("getStudentEnrollment: 현재 수강 중인 반 id를 반환한다", async () => {
+    const classId = await getStudentEnrollment(hqScope, studentA, db);
+    expect(classId).toBe(classA);
+  });
+
+  it("getStudentEnrollment: 수강 중인 반이 없으면 null", async () => {
+    const classId = await getStudentEnrollment(
+      hqScope,
+      studentNoEnrollment,
+      db,
+    );
+    expect(classId).toBeNull();
+  });
+
+  it("getStudentEnrollment: scope 밖 학생이면 notFound", async () => {
+    await expect(
+      getStudentEnrollment(managerAScope(), studentB, db),
+    ).rejects.toThrow();
   });
 });
