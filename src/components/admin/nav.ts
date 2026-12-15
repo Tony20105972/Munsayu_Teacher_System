@@ -13,4 +13,14 @@ export const adminNav: AdminNavItem[] = [
     label: "직원",
     roles: ["hq_admin", "branch_manager"],
   },
+  {
+    href: "/admin/classes",
+    label: "반",
+    roles: ["hq_admin", "branch_manager"],
+  },
+  {
+    href: "/admin/students",
+    label: "학생",
+    roles: ["hq_admin", "branch_manager"],
+  },
 ];

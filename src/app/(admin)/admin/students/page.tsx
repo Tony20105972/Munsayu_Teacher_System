@@ -24,6 +24,11 @@ export default async function StudentsPage({
   return (
     <section>
       <h1 className={styles.title}>학생</h1>
+      <p className={styles.hint}>
+        <a href="/admin/roster-export" className={styles.editLink}>
+          명단 내려받기 (xlsx)
+        </a>
+      </p>
       {error && (
         <p className={styles.errorNotice} role="alert">
           {error}
