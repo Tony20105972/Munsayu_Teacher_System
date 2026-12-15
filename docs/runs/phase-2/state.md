@@ -3,9 +3,9 @@ phase: 2
 status: running
 branch: phase-2/roster
 doc: docs/plan/phases/phase-2-roster.md
-session: 13
+session: 14
 started: 2026-12-14 09:35
-updated: 2026-12-15 06:57
+updated: 2026-12-15 07:16
 ---
 # Phase 2 실행 상태
 
@@ -26,7 +26,7 @@ updated: 2026-12-15 06:57
 - [ ] 14. seed, e2e | 확인: `pnpm db:seed`, `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업 11(/admin/roster-export + nav.ts 반/학생) 완료, verify:fast 통과, 커밋 486ba20까지 푸시됨. 다음은 작업 12 /admin/roster-import: 탭 2개(반/학생 가져오기), 파일 업로드 → (학생명부는)시간대 확인 → 미리보기(추가/변경/그대로/오류, 같은 반 다른 표기 경고) → 반영. 기존 import 모듈(parse/courses/slot/roster/apply, preview.ts)은 이미 구현됨(작업 5,6) — 화면만 새로 만들면 됨. nav.ts에 '명단 올리기' 항목도 이때 추가. 확인은 /ui-check(전용 시안 없음, 작업 9-11과 같은 패턴으로 비로그인 307만 확인 예정).
+- 작업 12(/admin/roster-import) 코드 커밋(941aa33) 완료, pnpm verify:fast 통과, 푸시됨. 아직 /ui-check 안 돌림(컨텍스트 한도). 다음 세션은 /ui-check로 화면 확인(탭 2개, 파일 업로드, 슬롯 확인, 미리보기 필터, 반영/취소) 후 작업 12 done 표시하고 13(강사 반과 학생 화면)으로. 참고용 시안 없음, admin-table.module.css 기존 패턴 재사용.
 
 ## 막힌 것
 (없음)
@@ -47,3 +47,4 @@ updated: 2026-12-15 06:57
 | 11 | 2026-12-15 06:38 | 2026-12-15 06:44 | 한도 | 8 |
 | 12 | 2026-12-15 06:45 | 2026-12-15 06:50 | 한도 | 9 |
 | 13 | 2026-12-15 06:52 | 2026-12-15 06:57 | 한도 | 10, 11 |
+| 14 | 2026-12-15 07:02 | 2026-12-15 07:16 | 한도 |  |
