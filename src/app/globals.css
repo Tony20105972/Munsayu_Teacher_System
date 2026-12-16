@@ -3,15 +3,9 @@
   --foreground: #171717;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 html {
   height: 100%;
+  color-scheme: light;
 }
 
 html,
@@ -42,8 +36,11 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+input,
+select,
+textarea {
+  background: #ffffff;
+  color: var(--navy-900, var(--foreground));
+  border: 1px solid var(--line-200, #d1d5db);
+  font-family: inherit;
 }
