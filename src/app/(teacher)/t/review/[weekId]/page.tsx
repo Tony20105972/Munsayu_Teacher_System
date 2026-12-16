@@ -2,6 +2,7 @@ import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { config } from "@/server/config";
 import { getFeedbackBoard } from "@/server/feedback/board";
+import { listReportMedia } from "@/server/report/media-selection";
 import { FeedbackReviewScreen } from "@/components/teacher/FeedbackReviewScreen";
 
 export default async function TeacherReviewWeekPage({
@@ -28,6 +29,10 @@ export default async function TeacherReviewWeekPage({
     ? await getFeedbackBoard(scope, weekId, selectedStudentId)
     : boardWithoutSelection;
 
+  const reportMedia = board.selected?.draft.id
+    ? await listReportMedia(scope, board.selected.draft.id)
+    : [];
+
   return (
     <FeedbackReviewScreen
       weekId={weekId}
@@ -35,6 +40,7 @@ export default async function TeacherReviewWeekPage({
       selected={board.selected}
       selectedStudentId={selectedStudentId ?? null}
       phraseBank={config.phraseBank}
+      reportMedia={reportMedia}
     />
   );
 }

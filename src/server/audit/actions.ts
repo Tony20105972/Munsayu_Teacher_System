@@ -20,4 +20,5 @@ export type AuditAction =
   | "feedback.edit"
   | "media.upload"
   | "media.archive"
-  | "media.notes_edit";
+  | "media.notes_edit"
+  | "report_media.toggle";
