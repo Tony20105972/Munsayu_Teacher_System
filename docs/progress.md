@@ -1,17 +1,43 @@
 # 진행표
 
-## 현재 Phase: 4
+## 현재 Phase: 5
 
-- 다음 할 일: Phase 4 설계 문서(`docs/plan/phases/phase-4-*.md`)의 멈춤 항목 확인부터
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010)
+- 다음 할 일: Phase 5 설계 문서(`docs/plan/phases/phase-5-report-export.md`)의 멈춤 항목 확인부터 — 엑셀 A열 수신자 이름 형식, 리포트 도메인(162~167행)
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010)
 
 ## 임시 결정
 
-| 날짜       | 결정                                            | 되돌리는 법               |
-| ---------- | ----------------------------------------------- | ------------------------- |
-| 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
+| 날짜       | 결정                                                                                                                                                                                                                                                                                     | 되돌리는 법                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css                                                                                                                                                                                                                                          | 컴포넌트 단위로 교체 가능                                                           |
+| 2026-12-16 | 피드백 `approvedAt`/`approvedBy`는 승인 취소로 지우지 않고 유지(다시 승인하면 덮어씀). 한 번이라도 승인됐던 기록이 남아 있는 채로 다시 고치면 `feedback.edit`를 감사 로그에 남긴다                                                                                                       | Phase 5에서 다른 신호가 필요하면 `unapprove`에서 null로 바꾸고 별도 열 추가         |
+| 2026-12-16 | 주간 문자 미리보기의 `{링크}`/`{기한}`은 공유 링크(Phase 5)가 없어 `config/cosmo/share.json`의 `reportBaseUrl` + 자리수만 맞춘 더미 토큰, 만료일은 주차 날짜 + `expiresInDays`로 계산한 값을 쓴다. 과제 부분 완료 문구(`n/총n개 완료`)는 `message-format.json`에 템플릿이 없어 직접 정함 | Phase 5에서 실제 토큰 생성 시 `src/server/feedback/board.ts`의 `previewLink`만 교체 |
 
 ## 기록
+
+### 2026-12-16 Phase 4 닫기 점검
+
+- `pnpm verify` 통과(typecheck, lint, test 209, guards 13+2 skip, check:copy, build, e2e 12)
+- 점검 에이전트 4개(scope, pii, copy, spec) 완료. **고쳐서 커밋한 것 4건**:
+  1. (copy-reviewer) 어휘 점수가 지난주보다 내려갔을 때 문자 미리보기 문구가 `"지난주 {n}%"`였는데, 실제로 채워 넣는 값은 이번 주(하락한) 점수라 학부모가 지난주 점수로 오인할 수 있었음 → `config/cosmo/message-format.json`의 `compare.down`을 `"이번 주 {n}%"`로 수정, `board.test.ts`에 하락 케이스 테스트 추가
+  2. (spec-checker) 결석한 학생도 `saveFeedback`이 그대로 저장을 받아줘 `feedback_drafts` 행이 생기던 것 → 서버에서 결석이면 거부하도록 수정, 화면도 결석 학생을 고르면 작성 칸 대신 "결석한 주입니다. 이번 주 리포트를 보내지 않습니다." 안내 카드로 바꿈(시안 `drawReview`의 결석 분기와 일치)
+  3. (spec-checker) "승인하면 다음 작성 전 학생으로 이동"(사양 62행)이 구현에 없어 승인 후 같은 화면에 머물렀음 → 승인 시 `?student=` 쿼리를 지우고 이동해 서버의 기본 선택 로직을 타게 함. 이 기본 선택 로직도 결석 학생을 다음 대상으로 잘못 고르던 것을 함께 고침(`[weekId]/page.tsx`)
+  4. (scope-auditor) `unapprove`가 이미 draft/needs_fix인 초안에도 동작해 실제로는 아무것도 안 바뀌었는데 `feedback.unapprove` 감사 로그가 쌓이던 것 → `status !== 'approved'`면 no-op하도록 수정
+  - 덤으로 (spec-checker) "학부모에게 보이는 문장" 미리보기에 강점·보완점만 있고 코멘트가 빠진 것을 발견해 한 줄 추가(`board.ts`가 이미 계산해 두고 화면에서만 안 쓰던 값)
+- **낮은 심각도라 고치지 않고 `docs/plan/backlog.md`에 적은 것 5건**: 금지 표현 빨간 글씨 미리보기 없음(정보 자체는 검사 목록에 이미 나옴, Phase 5 리포트 미리보기와 함께), `/t/review` 전용 scope 가드 테스트 부재(로직 자체는 안전함을 수동 확인), `requireRole` 문서 규칙과 `requireStaff` 사용 불일치(여러 역할이 쓰는 화면이라 의도된 것), 문장 모음 금지 표현 테스트 위치가 설계 문서와 다름(기능은 `pnpm check:copy`로 커버됨), 마이그레이션 파일명이 설계 문서의 가제(`0004_feedback`)와 다름(문서만 실제 파일명으로 고침)
+- **확인만 하고 넘어간 것**: "지난주 문장 가져오기" 버튼이 시안보다 위쪽(작성 칸 앞)에 있음 — 배치만 다르고 기능 차이 없어 그대로 둠
+- pii-auditor는 문제 없음(AI 호출 코드 없음, 로그에 PII 없음, audit_logs에 원문 텍스트 없음, URL에 이름·전화번호 없음)
+- 완료 기준 4개 모두 확인: 반 학생 피드백 작성·승인(검사 경고 시 승인 버튼 꺼짐) `actions.test.ts`, 문장 모음 호칭 치환 `honorific.test.ts`+`board.test.ts`, 문자 미리보기 2000바이트 초과 경고 `board.test.ts`(이번에 통과/초과 두 케이스 모두 추가), AI API 호출 코드 없음(`@anthropic-ai/sdk` 의존성 없음, `src/server/llm/` 없음)
+- 다음은 보고서 작성, PR, 병합 확인
+
+### 2026-12-16 Phase 4 작업 5 `/ui-check` — `/t/review/[weekId]`
+
+- 로그인 캡처(mailpit 경유)로 구현과 시안 `#review`를 비교. 구조는 대체로 일치. 차이 3건을 모두 '의도한 차이'로 확정, 코드 수정 없음
+  1. "자동 검사"(구현) vs "자동 검증"(시안 h3 한 곳): `docs/spec/teacher-screens.md`는 상태명·버튼·요약 문구 모두 "검사"로 통일(검사 경고, 검사 목록, 검사 통과 모두 승인), 구현도 내부적으로 일관되게 "검사"만 씀. 시안 쪽의 그 한 곳이 자기 문서 안에서도 어긋나는 것 → 구현 유지, 시안은 고치지 않는 파일(AGENTS.md 규칙 9)이라 그대로 둠
+  2. 통과 시 한 줄 요약(구현) vs 4개 항목 체크리스트 항상 표시(시안): 시안의 해당 화면은 'AI 피드백 검토'(AI 초안 수정, '다시 만들기' 버튼 포함) — Phase 9 전용 기능이고 Phase 4 설계 문서(`phase-4-feedback.md` 64행)에 "AI 문구 없음은 의도한 차이"로 이미 명시됨. 한 줄 요약은 AGENTS.md의 단순함 원칙과도 맞음 → 구현 유지
+  3. SMS 미리보기 문구 차이: 구현은 `config/cosmo/message-format.json`의 `weeklyLms`를 그대로 씀(`board.ts`의 `buildWeeklyMessage`, AGENTS.md 규칙 6과 일치). 시안의 `smsText()`는 데모용으로 하드코딩한 별개 문자열이라 애초에 같을 이유가 없음 → 구현이 맞음
+- (참고, 버그 아님) 메뉴 배지 숫자가 0으로 보이는 것은 오늘 날짜가 seed 주차와 안 맞는 픽스처 날짜 차이 — Phase 3 노트(작업 13·15)와 같은 종류
+- 작업 5 완료 처리. 다음은 작업 6 e2e
 
 ### 2026-12-16 Phase 3 PR에 권한 모델 결정 반영
 

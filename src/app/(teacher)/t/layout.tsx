@@ -3,6 +3,7 @@ import { classDatesAround, toDateOnly, todayInSeoul } from "@/lib/date";
 import { requireStaff } from "@/server/auth/session";
 import { signOut } from "@/server/auth/login";
 import { scopeFor } from "@/server/auth/scope";
+import { getFeedbackBoard } from "@/server/feedback/board";
 import { listWeeks } from "@/server/lessons/queries";
 import { listClasses } from "@/server/roster/queries";
 import { ClassWeekBar } from "@/components/teacher/ClassWeekBar";
@@ -31,6 +32,16 @@ export default async function TeacherLayout({
       )
     : null;
 
+  const todayWeekId = weeks.find((w) => w.date === todayDate)?.weekId;
+  const reviewBoard = todayWeekId
+    ? await getFeedbackBoard(scope, todayWeekId)
+    : null;
+  const reviewBadge = reviewBoard
+    ? reviewBoard.students.filter(
+        (s) => s.status === "draft" || s.status === "needs_fix",
+      ).length
+    : 0;
+
   return (
     <SaveStatusProvider>
       <div className={styles.app}>
@@ -42,7 +53,7 @@ export default async function TeacherLayout({
               <small>문해와 사유 강사 페이지</small>
             </div>
           </div>
-          <TeacherNav />
+          <TeacherNav badges={{ review: reviewBadge }} />
         </aside>
 
         <div className={styles.main}>

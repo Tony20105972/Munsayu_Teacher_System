@@ -2,6 +2,7 @@ import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { getWeekBoard } from "@/server/lessons/queries";
 import { LessonInfoCard } from "@/components/teacher/LessonInfoCard";
+import { RecordFooter } from "@/components/teacher/RecordFooter";
 import { StudentCard } from "@/components/teacher/StudentCard";
 import styles from "@/components/teacher/record-screen.module.css";
 
@@ -45,6 +46,7 @@ export default async function TeacherRecordWeekPage({
           />
         ))}
       </div>
+      <RecordFooter weekId={board.week.id} />
     </section>
   );
 }

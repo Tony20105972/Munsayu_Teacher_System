@@ -22,6 +22,13 @@
       "when": 1797327342371,
       "tag": "0002_organic_doomsday",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797403457004,
+      "tag": "0003_red_chronomancer",
+      "breakpoints": true
     }
   ]
 }
