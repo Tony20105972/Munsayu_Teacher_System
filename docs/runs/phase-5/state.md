@@ -5,12 +5,12 @@ branch: phase-5/report-export
 doc: docs/plan/phases/phase-5-report-export.md
 session: 1
 started: 2026-12-16 07:59
-updated: 2026-12-16 07:59
+updated: 2026-12-16 08:02
 ---
 # Phase 5 실행 상태
 
 ## 작업
-- [~] 1. `/db-change`: media_assets, report_media, share_links, share_views, export_batches, export_rows | 확인: 적용, 되돌리기
+- [x] 1. `/db-change`: media_assets, report_media, share_links, share_views, export_batches, export_rows | 확인: 적용, 되돌리기 | 커밋: 062927c
 - [ ] 2. 저장소 버킷, 서명 URL 도우미, sharp 처리 + 테스트 | 확인: `process.test.ts`
 - [ ] 3. 올리기 흐름(createUploadTargets, finalizeUpload), 보관, 첨삭 원문 | 확인: 로컬 Supabase에서 실제 업로드
 - [ ] 4. 원고와 사진 화면 | 확인: `/ui-check`
@@ -31,4 +31,4 @@ updated: 2026-12-16 07:59
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
 |---|---|---|---|---|
-| 1 | 2026-12-16 07:59 |  |  |  |
+| 1 | 2026-12-16 07:59 |  |  | 1 |
