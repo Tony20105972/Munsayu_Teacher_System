@@ -29,9 +29,10 @@ export async function issueShareLink(
     targetId: string;
     studentId: string;
     createdBy: string;
+    token?: string;
   },
 ): Promise<{ id: string; token: string; expiresAt: Date }> {
-  const token = createToken();
+  const token = input.token ?? createToken();
   const expiresAt = new Date(
     Date.now() + config.share.expiresInDays * 24 * 60 * 60 * 1000,
   );

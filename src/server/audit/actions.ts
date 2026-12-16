@@ -22,4 +22,6 @@ export type AuditAction =
   | "media.archive"
   | "media.notes_edit"
   | "report_media.toggle"
-  | "share.revoke";
+  | "share.revoke"
+  | "export.weekly"
+  | "export.mark_sent";
