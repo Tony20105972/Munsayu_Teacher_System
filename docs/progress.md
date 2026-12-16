@@ -2,7 +2,7 @@
 
 ## 현재 Phase: 5
 
-- 다음 할 일: Phase 5 설계 문서(`docs/plan/phases/phase-5-report-export.md`)의 멈춤 항목 확인부터 — 엑셀 A열 수신자 이름 형식, 리포트 도메인(162~167행)
+- 다음 할 일: Phase 5 작업 10 — e2e, check:copy, 점검 에이전트(pii, scope, copy, spec) → `/phase-close`
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010)
 
 ## 임시 결정
@@ -14,6 +14,17 @@
 | 2026-12-16 | 주간 문자 미리보기의 `{링크}`/`{기한}`은 공유 링크(Phase 5)가 없어 `config/cosmo/share.json`의 `reportBaseUrl` + 자리수만 맞춘 더미 토큰, 만료일은 주차 날짜 + `expiresInDays`로 계산한 값을 쓴다. 과제 부분 완료 문구(`n/총n개 완료`)는 `message-format.json`에 템플릿이 없어 직접 정함 | Phase 5에서 실제 토큰 생성 시 `src/server/feedback/board.ts`의 `previewLink`만 교체 |
 
 ## 기록
+
+### 2026-12-16 Phase 5 작업 9 — 내보내기와 발송 화면, 홈, 서랍 구역
+
+- `getSendBoard`에 `batch`(현재 주 배치 id·내보낸 때·발송 표시), `linkExpiry`(기한 일수·표시용 날짜), `history` 각 주에 `exportedAt`/`sent`를 추가. `/t/send/[weekId]`(`SendScreen.tsx`): 통계 카드 3개, 엑셀 내려받기(클릭하면 짧게 뒤 `router.refresh()`로 방금 만든 배치 반영), 체크리스트 4개 + '발송 완료로 표시'(체크 4개 + 내려받기 후에만 활성, `markSentAction`), 발송 이력 표. `/t/send` redirect 라우트와 메뉴 항목(`내보내기와 발송`) 추가
+- `src/server/report/home.ts`(`getHomeBoard`): `getWeekBoard`+`getFeedbackBoard`+미디어 단계+`exportBatches`를 모아 6단계 진행 상태(수업 기록→원고 사진→피드백 작성→승인→엑셀 내보내기→발송 완료), 숫자 카드 4개, 지금 할 일(최대 6개, 검사 경고→작성 전→메모 없음→사진 없음 순), 지난주 리포트 열람(학생별 열람 시각)을 계산. `/t`(`HomeBoard.tsx`)를 Phase 1 셸에서 교체
+- `/t/students` 서랍에 '글 모음'(`listStudentPortfolio`, 첨삭본 '고쳐 쓴 글' 썸네일), '보낸 리포트'(`listSentWeeklyReports`, 주차·열람 여부·미리보기 링크) 구역 추가
+- 아키텍처 가드(`components는 server를 가져오지 않는다`)에 걸려 `HomeBoard.tsx`가 `@/server/report/home`의 타입을 `import type`하던 것을 로컬 타입 선언으로 바꿈 — 다른 컴포넌트(`StudentsTable.tsx` 등)와 같은 패턴
+- 로그인 캡처(mailpit 경유, `pnpm db:seed`의 `seedWeeklyReportDemo` 데이터)로 홈/학생/발송 화면 확인: 390px·1366px 모두 가로 스크롤 없음, 콘솔 오류 없음. 캡처 중 학생 서랍 '보낸 리포트' 목록에서 React key 중복 오류를 발견(같은 학생에게 반복 시드로 생긴 여러 `share_links`가 같은 `draftId`를 key로 써서) → `listSentWeeklyReports`가 `shareLinkId`를 돌려주고 그것을 key로 쓰도록 수정. 같은 주를 여러 번 내보내면 실제로 서로 다른 링크가 여러 개 쌓이는 것은 의도된 동작(이전 링크를 취소하지 않음, 작업 8)이라 목록에 여러 줄 보이는 것 자체는 버그 아님
+- (버그 아님, 픽스처 데이터 차이) 홈 화면 숫자 카드가 모두 0으로 보인 것은 `pnpm db:seed`가 수강 시작일을 스크립트 실행일(오늘)로 넣어서, 시드가 미리 만들어 둔 지난 주차(2026-12-12)에는 아직 그 학생이 등록되지 않은 것으로 계산되기 때문(Phase 3 노트와 같은 종류의 차이)
+- `pnpm verify:fast` 통과(typecheck, lint, test 244, guards 13+2 skip, check:copy)
+- 다음은 작업 10: e2e, check:copy, 점검 에이전트(pii, scope, copy, spec) → `/phase-close`
 
 ### 2026-12-16 Phase 4 닫기 점검
 
