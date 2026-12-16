@@ -317,5 +317,15 @@ describe("report: weekly", () => {
     expect(await getWeeklyByToken("존재하지-않는-토큰", db)).toEqual({
       expired: true,
     });
+
+    const monthlyIssue = await issueShareLink(db, {
+      targetType: "monthly",
+      targetId: draftId,
+      studentId,
+      createdBy: teacherId,
+    });
+    expect(await getWeeklyByToken(monthlyIssue.token, db)).toEqual({
+      expired: true,
+    });
   });
 });

@@ -443,7 +443,12 @@ export async function getWeeklyByToken(
     .from(shareLinks)
     .where(eq(shareLinks.tokenHash, tokenHash))
     .limit(1);
-  if (!link || link.revokedAt !== null || link.expiresAt < new Date()) {
+  if (
+    !link ||
+    link.targetType !== "weekly" ||
+    link.revokedAt !== null ||
+    link.expiresAt < new Date()
+  ) {
     return { expired: true };
   }
 
