@@ -13,4 +13,8 @@ export type AuditAction =
   | "enrollment.move"
   | "roster.import_apply"
   | "roster.export"
-  | "assignment.archive";
+  | "assignment.archive"
+  | "feedback.create"
+  | "feedback.approve"
+  | "feedback.unapprove"
+  | "feedback.edit";
