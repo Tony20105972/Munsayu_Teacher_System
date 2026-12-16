@@ -195,6 +195,44 @@ function courseWarnings(items: CourseItem[]): string[] {
   return warnings;
 }
 
+// pickRosterColumns: 시간대 확인 전 미리보기 단계에 보관하는 원본 행에서
+// 학생명부로 쓰는 열만 남긴다. 학생 본인 전화번호, 과정/학생 메모 등은
+// config의 columns에 없으므로 여기서 걸러져 preview 단계 동안 DB에 남지 않는다
+function pickRosterColumns(
+  rows: Record<string, string>[],
+): Record<string, string>[] {
+  const columns = config.classdayImport.roster.columns as Record<
+    string,
+    string
+  >;
+  const allowed = new Set(Object.values(columns));
+  return rows.map((row) => {
+    const picked: Record<string, string> = {};
+    for (const key of allowed) {
+      if (key in row) picked[key] = row[key]!;
+    }
+    return picked;
+  });
+}
+
+// restrictRosterToScope: 강사는 이름+보호자 연락처로 매칭된 기존 학생이 지금
+// 담당 반에 없으면 그 행을 볼 수 없다(미리보기 단계부터). 그대로 두면 교사가
+// 자기 파일에 다른 반 학생 행을 끼워 넣어 "변경/그대로"로 뜨는지만 보고도
+// 그 학생이 다른 반에 있다는 사실과 현재 상태를 알아낼 수 있다(apply.ts의
+// 반영 단계 검사와 짝을 이룸)
+function restrictRosterToScope(
+  scope: Scope,
+  classification: RosterClassification[],
+): RosterClassification[] {
+  if (scope.kind !== "teacher") return classification;
+  return classification.map((entry) => {
+    if (entry.kind !== "update" && entry.kind !== "same") return entry;
+    if (!entry.existing.classId) return entry;
+    if (scope.classIds.includes(entry.existing.classId)) return entry;
+    return { kind: "error", row: entry.row, reason: "다른 반 소속 학생" };
+  });
+}
+
 function rosterClassesByLabel(
   base: Record<string, string>,
   slot: RosterSlot,
@@ -297,7 +335,10 @@ export async function previewImport(
       createdBy: scope.staffId,
       fileName: input.fileName,
       courseSlot: null,
-      mapping: { parsedRows: parsed.rows, hasBaseClassColumn },
+      mapping: {
+        parsedRows: pickRosterColumns(parsed.rows),
+        hasBaseClassColumn,
+      },
       rows: null,
       status: "preview",
     })
@@ -322,6 +363,11 @@ async function loadPreviewImport(scope: Scope, importId: string, db: Db) {
     notFound();
   }
   if (scope.kind !== "all" && row!.branchId !== scope.branchId) {
+    notFound();
+  }
+  // 강사는 자신이 올린 가져오기만 이어서 볼 수 있다. 같은 지점 다른 강사의
+  // importId를 알아도 그걸로 진행/취소/반영할 수 없다
+  if (scope.kind === "teacher" && row!.createdBy !== scope.staffId) {
     notFound();
   }
   if (row!.status !== "preview") {
@@ -383,7 +429,10 @@ export async function confirmRosterSlot(
     importRow.branchId,
     db,
   );
-  const classification = classifyRoster(existing, rosterRows, classesByLabel);
+  const classification = restrictRosterToScope(
+    scope,
+    classifyRoster(existing, rosterRows, classesByLabel),
+  );
 
   await db
     .update(rosterImports)
@@ -443,10 +492,13 @@ export async function confirmRosterClassChoice(
     importRow.branchId,
     db,
   );
-  const classification = classifyRoster(
-    existing,
-    rosterRows,
-    rosterClassesByLabel(classesByLabel, rosterSlot),
+  const classification = restrictRosterToScope(
+    scope,
+    classifyRoster(
+      existing,
+      rosterRows,
+      rosterClassesByLabel(classesByLabel, rosterSlot),
+    ),
   );
 
   await db
@@ -532,10 +584,13 @@ export async function getImportPreview(
     importId,
     fileName: importRow.fileName,
     stage: "ready",
-    classification: classifyRoster(
-      existing,
-      rows,
-      rosterClassesByLabel(classesByLabel, storedSlot),
+    classification: restrictRosterToScope(
+      scope,
+      classifyRoster(
+        existing,
+        rows,
+        rosterClassesByLabel(classesByLabel, storedSlot),
+      ),
     ),
   };
 }

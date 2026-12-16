@@ -62,6 +62,10 @@ async function loadImport(
   if (scope.kind !== "all" && importRow!.branchId !== scope.branchId) {
     notFound();
   }
+  // 강사는 자신이 올린 가져오기만 반영할 수 있다
+  if (scope.kind === "teacher" && importRow!.createdBy !== scope.staffId) {
+    notFound();
+  }
   if (importRow!.kind !== kind) {
     throw new Error(`${kind} 가져오기가 아닙니다.`);
   }
@@ -298,11 +302,20 @@ export async function applyRoster(
     const classification = classifyRoster(existing, rows, classesByLabel);
 
     if (scope.kind === "teacher") {
-      const classIds = new Set(
-        classification
-          .filter((entry) => entry.kind !== "error")
-          .map((entry) => entry.classId),
-      );
+      // 목적지 반뿐 아니라, 이름+보호자 연락처로 매칭된 기존 학생이 지금
+      // 있는 반도 담당이어야 한다. 아니면 강사가 다른 강사 반 학생을
+      // 자기 파일에 끼워 넣어 반을 옮기거나 상태를 바꿀 수 있다
+      const classIds = new Set<string>();
+      for (const entry of classification) {
+        if (entry.kind === "error") continue;
+        classIds.add(entry.classId);
+        if (
+          (entry.kind === "update" || entry.kind === "same") &&
+          entry.existing.classId
+        ) {
+          classIds.add(entry.existing.classId);
+        }
+      }
       for (const classId of classIds) {
         await assertCanWriteClass(scope, classId, tx);
       }
