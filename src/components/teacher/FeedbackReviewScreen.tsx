@@ -8,6 +8,7 @@ import {
   approveAllAction,
   copyFromLastWeekAction,
   saveFeedbackAction,
+  setReportMediaAction,
   unapproveAction,
 } from "@/app/(teacher)/t/review/actions";
 import type {
@@ -61,18 +62,29 @@ type PhraseBank = {
   improve: Record<string, string[]>;
 };
 
+export type ReportMediaItem = {
+  assetId: string;
+  kind: "correction" | "worksheet" | "board" | "other";
+  stage: "draft" | "marked" | "final" | null;
+  thumbUrl: string | null;
+  included: boolean;
+  source: "default" | "override";
+};
+
 export function FeedbackReviewScreen({
   weekId,
   students,
   selected,
   selectedStudentId,
   phraseBank,
+  reportMedia,
 }: {
   weekId: string;
   students: FeedbackStudentSummary[];
   selected: SelectedFeedback | null;
   selectedStudentId: string | null;
   phraseBank: PhraseBank;
+  reportMedia: ReportMediaItem[];
 }) {
   const router = useRouter();
 
@@ -148,6 +160,7 @@ export function FeedbackReviewScreen({
               phraseBank={phraseBank}
               prevStudentId={prevStudent?.id}
               nextStudentId={nextStudent?.id}
+              reportMedia={reportMedia}
             />
           )}
         </div>
@@ -188,12 +201,14 @@ function FeedbackEditor({
   phraseBank,
   prevStudentId,
   nextStudentId,
+  reportMedia,
 }: {
   weekId: string;
   selected: SelectedFeedback;
   phraseBank: PhraseBank;
   prevStudentId: string | undefined;
   nextStudentId: string | undefined;
+  reportMedia: ReportMediaItem[];
 }) {
   const router = useRouter();
   const { run } = useSaveStatus();
@@ -380,7 +395,16 @@ function FeedbackEditor({
             ))}
           </ul>
         )}
+      </div>
 
+      {reportMedia.length > 0 ? (
+        <ReportMediaCard
+          draftId={selected.draft.id}
+          reportMedia={reportMedia}
+        />
+      ) : null}
+
+      <div className={styles.card}>
         <div className={styles.actionsRow}>
           {approved ? (
             <button
@@ -403,6 +427,85 @@ function FeedbackEditor({
         </div>
       </div>
     </>
+  );
+}
+
+const MEDIA_LABEL: Record<string, string> = {
+  draft: "초고",
+  marked: "첨삭",
+  final: "고쳐 쓴 글",
+  worksheet: "활동지",
+  board: "판서 (반 전체)",
+  other: "기타",
+};
+
+function ReportMediaCard({
+  draftId,
+  reportMedia,
+}: {
+  draftId: string | null;
+  reportMedia: ReportMediaItem[];
+}) {
+  const router = useRouter();
+  const { run } = useSaveStatus();
+  const [included, setIncluded] = useState<Record<string, boolean>>(
+    Object.fromEntries(reportMedia.map((m) => [m.assetId, m.included])),
+  );
+
+  function toggle(assetId: string, next: boolean) {
+    if (!draftId) {
+      return;
+    }
+    setIncluded((prev) => ({ ...prev, [assetId]: next }));
+    run(() =>
+      setReportMediaAction(draftId, assetId, next).then(() => {
+        router.refresh();
+      }),
+    );
+  }
+
+  const hasFinal = reportMedia.some(
+    (m) => m.kind === "correction" && m.stage === "final",
+  );
+
+  return (
+    <div className={styles.card}>
+      <h2 className={styles.h2}>
+        리포트에 넣을 사진{" "}
+        <span className={styles.muted}>체크를 끄면 리포트에서 빠집니다</span>
+      </h2>
+      <div className={styles.mediaGrid}>
+        {reportMedia.map((m) => {
+          const on = included[m.assetId] ?? m.included;
+          return (
+            <label
+              key={m.assetId}
+              className={on ? styles.mediaItem : styles.mediaItemOff}
+            >
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={(e) => toggle(m.assetId, e.target.checked)}
+              />
+              {m.thumbUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={m.thumbUrl} alt="" />
+              ) : null}
+              <div className={styles.mediaCap}>
+                {MEDIA_LABEL[m.stage ?? m.kind] ?? m.kind}
+              </div>
+            </label>
+          );
+        })}
+      </div>
+      <p className={styles.muted} style={{ marginTop: 8 }}>
+        첨삭본은 &apos;이번 주 글쓰기&apos;, 판서와 활동지는 &apos;수업
+        자료&apos; 구역에 들어갑니다.{" "}
+        {hasFinal ? null : (
+          <b className={styles.mediaWarn}>고쳐 쓴 글 사진이 아직 없습니다.</b>
+        )}
+      </p>
+    </div>
   );
 }
 

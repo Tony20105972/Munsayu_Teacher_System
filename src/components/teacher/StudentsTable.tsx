@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { VocabSpark } from "./VocabSpark";
 import styles from "./students-table.module.css";
@@ -35,17 +36,35 @@ type GuardianRow = {
 
 type VocabPoint = { date: string; percent: number | null };
 
+type PortfolioItem = {
+  assetId: string;
+  weekLabel: string;
+  thumbUrl: string | null;
+};
+
+type SentReport = {
+  shareLinkId: string;
+  weekId: string;
+  label: string;
+  draftId: string;
+  viewed: boolean;
+};
+
 export function StudentsTable({
   students,
   guardiansByStudent,
   vocabByStudent,
   homeworkRateByStudent,
+  portfolioByStudent,
+  sentReportsByStudent,
   classLabel,
 }: {
   students: StudentRow[];
   guardiansByStudent: Record<string, GuardianRow[]>;
   vocabByStudent: Record<string, VocabPoint[]>;
   homeworkRateByStudent: Record<string, number | null>;
+  portfolioByStudent: Record<string, PortfolioItem[]>;
+  sentReportsByStudent: Record<string, SentReport[]>;
   classLabel: string;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -192,6 +211,53 @@ export function StudentsTable({
                 <p className={styles.muted}>기록이 없습니다.</p>
               )}
             </div>
+
+            <h3 className={styles.sectionTitle}>글 모음</h3>
+            {(portfolioByStudent[selected.id] ?? []).length === 0 ? (
+              <p className={styles.muted}>고쳐 쓴 글 사진이 없습니다.</p>
+            ) : (
+              <div className={styles.portfolioGrid}>
+                {(portfolioByStudent[selected.id] ?? []).map((p) =>
+                  p.thumbUrl ? (
+                    <a
+                      key={p.assetId}
+                      href={p.thumbUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={styles.portfolioItem}
+                    >
+                      <img src={p.thumbUrl} alt="" />
+                      <span>{p.weekLabel}</span>
+                    </a>
+                  ) : (
+                    <div key={p.assetId} className={styles.portfolioItem}>
+                      <span>{p.weekLabel}</span>
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
+
+            <h3 className={styles.sectionTitle}>보낸 리포트</h3>
+            {(sentReportsByStudent[selected.id] ?? []).length === 0 ? (
+              <p className={styles.muted}>아직 보낸 리포트가 없습니다.</p>
+            ) : (
+              <ul className={styles.sentReportList}>
+                {(sentReportsByStudent[selected.id] ?? []).map((r) => (
+                  <li key={r.shareLinkId}>
+                    <span>{r.label}</span>
+                    <span
+                      className={r.viewed ? styles.viewedOk : styles.viewedWait}
+                    >
+                      {r.viewed ? "열람함" : "미열람"}
+                    </span>
+                    <Link href={`/t/preview/weekly/${r.draftId}`}>
+                      미리보기
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </aside>
         </>
       )}

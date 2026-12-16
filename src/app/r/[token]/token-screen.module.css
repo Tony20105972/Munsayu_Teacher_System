@@ -1,0 +1,11 @@
+.notice {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--navy-900);
+  background: #e9ecf3;
+}

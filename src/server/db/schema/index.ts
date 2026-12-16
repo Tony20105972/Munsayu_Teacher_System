@@ -4,3 +4,6 @@ export * from "./audit";
 export * from "./roster";
 export * from "./lessons";
 export * from "./feedback";
+export * from "./media";
+export * from "./report";
+export * from "./export";

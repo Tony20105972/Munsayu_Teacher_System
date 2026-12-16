@@ -62,8 +62,8 @@ async function getAttendance(
   return record?.attendance ?? "present";
 }
 
-// draftId로부터 scope, 쓰기 권한, branchId를 함께 구한다
-async function loadDraftContext(scope: Scope, draftId: string, db: Db) {
+// draftId로부터 scope, 쓰기 권한, branchId, studentId를 함께 구한다
+export async function loadDraftContext(scope: Scope, draftId: string, db: Db) {
   const [draft] = await db
     .select()
     .from(feedbackDrafts)
@@ -73,7 +73,10 @@ async function loadDraftContext(scope: Scope, draftId: string, db: Db) {
     notFound();
   }
   const [record] = await db
-    .select({ classWeekId: lessonRecords.classWeekId })
+    .select({
+      classWeekId: lessonRecords.classWeekId,
+      studentId: lessonRecords.studentId,
+    })
     .from(lessonRecords)
     .where(eq(lessonRecords.id, draft.lessonRecordId))
     .limit(1);
@@ -83,7 +86,7 @@ async function loadDraftContext(scope: Scope, draftId: string, db: Db) {
   const week = await getWeek(scope, record.classWeekId, db);
   await assertCanWriteClass(scope, week.classId, db);
   const branchId = await classBranchId(week.classId, db);
-  return { draft, week, branchId };
+  return { draft, week, studentId: record.studentId, branchId };
 }
 
 export async function saveFeedback(

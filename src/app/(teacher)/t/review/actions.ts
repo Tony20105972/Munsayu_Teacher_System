@@ -10,6 +10,7 @@ import {
   unapprove,
 } from "@/server/feedback/actions";
 import type { FeedbackInput } from "@/server/feedback/validate";
+import { setReportMedia } from "@/server/report/media-selection";
 
 export async function saveFeedbackAction(
   weekId: string,
@@ -46,4 +47,14 @@ export async function copyFromLastWeekAction(
   const staff = await requireStaff();
   const scope = await scopeFor(staff);
   return copyFromLastWeek(scope, weekId, studentId);
+}
+
+export async function setReportMediaAction(
+  draftId: string,
+  assetId: string,
+  included: boolean,
+): Promise<void> {
+  const staff = await requireStaff();
+  const scope = await scopeFor(staff);
+  await setReportMedia(scope, draftId, assetId, included);
 }

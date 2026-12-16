@@ -17,4 +17,11 @@ export type AuditAction =
   | "feedback.create"
   | "feedback.approve"
   | "feedback.unapprove"
-  | "feedback.edit";
+  | "feedback.edit"
+  | "media.upload"
+  | "media.archive"
+  | "media.notes_edit"
+  | "report_media.toggle"
+  | "share.revoke"
+  | "export.weekly"
+  | "export.mark_sent";
