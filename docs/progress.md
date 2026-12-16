@@ -1,9 +1,9 @@
 # 진행표
 
-## 현재 Phase: 4
+## 현재 Phase: 5
 
-- 다음 할 일: Phase 4 설계 문서(`docs/plan/phases/phase-4-*.md`)의 멈춤 항목 확인부터
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010)
+- 다음 할 일: Phase 5 설계 문서(`docs/plan/phases/phase-5-report-export.md`)의 멈춤 항목 확인부터 — 엑셀 A열 수신자 이름 형식, 리포트 도메인(162~167행)
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010)
 
 ## 임시 결정
 
@@ -14,6 +14,21 @@
 | 2026-12-16 | 주간 문자 미리보기의 `{링크}`/`{기한}`은 공유 링크(Phase 5)가 없어 `config/cosmo/share.json`의 `reportBaseUrl` + 자리수만 맞춘 더미 토큰, 만료일은 주차 날짜 + `expiresInDays`로 계산한 값을 쓴다. 과제 부분 완료 문구(`n/총n개 완료`)는 `message-format.json`에 템플릿이 없어 직접 정함 | Phase 5에서 실제 토큰 생성 시 `src/server/feedback/board.ts`의 `previewLink`만 교체 |
 
 ## 기록
+
+### 2026-12-16 Phase 4 닫기 점검
+
+- `pnpm verify` 통과(typecheck, lint, test 209, guards 13+2 skip, check:copy, build, e2e 12)
+- 점검 에이전트 4개(scope, pii, copy, spec) 완료. **고쳐서 커밋한 것 4건**:
+  1. (copy-reviewer) 어휘 점수가 지난주보다 내려갔을 때 문자 미리보기 문구가 `"지난주 {n}%"`였는데, 실제로 채워 넣는 값은 이번 주(하락한) 점수라 학부모가 지난주 점수로 오인할 수 있었음 → `config/cosmo/message-format.json`의 `compare.down`을 `"이번 주 {n}%"`로 수정, `board.test.ts`에 하락 케이스 테스트 추가
+  2. (spec-checker) 결석한 학생도 `saveFeedback`이 그대로 저장을 받아줘 `feedback_drafts` 행이 생기던 것 → 서버에서 결석이면 거부하도록 수정, 화면도 결석 학생을 고르면 작성 칸 대신 "결석한 주입니다. 이번 주 리포트를 보내지 않습니다." 안내 카드로 바꿈(시안 `drawReview`의 결석 분기와 일치)
+  3. (spec-checker) "승인하면 다음 작성 전 학생으로 이동"(사양 62행)이 구현에 없어 승인 후 같은 화면에 머물렀음 → 승인 시 `?student=` 쿼리를 지우고 이동해 서버의 기본 선택 로직을 타게 함. 이 기본 선택 로직도 결석 학생을 다음 대상으로 잘못 고르던 것을 함께 고침(`[weekId]/page.tsx`)
+  4. (scope-auditor) `unapprove`가 이미 draft/needs_fix인 초안에도 동작해 실제로는 아무것도 안 바뀌었는데 `feedback.unapprove` 감사 로그가 쌓이던 것 → `status !== 'approved'`면 no-op하도록 수정
+  - 덤으로 (spec-checker) "학부모에게 보이는 문장" 미리보기에 강점·보완점만 있고 코멘트가 빠진 것을 발견해 한 줄 추가(`board.ts`가 이미 계산해 두고 화면에서만 안 쓰던 값)
+- **낮은 심각도라 고치지 않고 `docs/plan/backlog.md`에 적은 것 5건**: 금지 표현 빨간 글씨 미리보기 없음(정보 자체는 검사 목록에 이미 나옴, Phase 5 리포트 미리보기와 함께), `/t/review` 전용 scope 가드 테스트 부재(로직 자체는 안전함을 수동 확인), `requireRole` 문서 규칙과 `requireStaff` 사용 불일치(여러 역할이 쓰는 화면이라 의도된 것), 문장 모음 금지 표현 테스트 위치가 설계 문서와 다름(기능은 `pnpm check:copy`로 커버됨), 마이그레이션 파일명이 설계 문서의 가제(`0004_feedback`)와 다름(문서만 실제 파일명으로 고침)
+- **확인만 하고 넘어간 것**: "지난주 문장 가져오기" 버튼이 시안보다 위쪽(작성 칸 앞)에 있음 — 배치만 다르고 기능 차이 없어 그대로 둠
+- pii-auditor는 문제 없음(AI 호출 코드 없음, 로그에 PII 없음, audit_logs에 원문 텍스트 없음, URL에 이름·전화번호 없음)
+- 완료 기준 4개 모두 확인: 반 학생 피드백 작성·승인(검사 경고 시 승인 버튼 꺼짐) `actions.test.ts`, 문장 모음 호칭 치환 `honorific.test.ts`+`board.test.ts`, 문자 미리보기 2000바이트 초과 경고 `board.test.ts`(이번에 통과/초과 두 케이스 모두 추가), AI API 호출 코드 없음(`@anthropic-ai/sdk` 의존성 없음, `src/server/llm/` 없음)
+- 다음은 보고서 작성, PR, 병합 확인
 
 ### 2026-12-16 Phase 4 작업 5 `/ui-check` — `/t/review/[weekId]`
 
