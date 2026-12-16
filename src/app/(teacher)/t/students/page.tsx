@@ -10,6 +10,8 @@ import {
 import { vocabHistory } from "@/server/assessments/queries";
 import { completionRate } from "@/server/assignments/queries";
 import { maskPhone } from "@/lib/phone";
+import { listStudentPortfolio } from "@/server/media/queries";
+import { listSentWeeklyReports } from "@/server/report/weekly";
 import { StudentsTable } from "@/components/teacher/StudentsTable";
 import styles from "@/components/teacher/students-table.module.css";
 
@@ -95,6 +97,23 @@ export default async function TeacherStudentsPage({
     ),
   );
 
+  const portfolioByStudent = Object.fromEntries(
+    await Promise.all(
+      studentRows.map(async (s) => [
+        s.id,
+        await listStudentPortfolio(scope, s.id),
+      ]),
+    ),
+  );
+  const sentReportsByStudent = Object.fromEntries(
+    await Promise.all(
+      studentRows.map(async (s) => [
+        s.id,
+        await listSentWeeklyReports(scope, s.id),
+      ]),
+    ),
+  );
+
   return (
     <section>
       <h1 className={styles.title}>반과 학생</h1>
@@ -118,6 +137,8 @@ export default async function TeacherStudentsPage({
         guardiansByStudent={guardiansByStudent}
         vocabByStudent={vocabByStudent}
         homeworkRateByStudent={homeworkRateByStudent}
+        portfolioByStudent={portfolioByStudent}
+        sentReportsByStudent={sentReportsByStudent}
         classLabel={formatClassLabel(selected)}
       />
     </section>

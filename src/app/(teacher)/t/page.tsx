@@ -1,11 +1,27 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { classDatesAround, toDateOnly, todayInSeoul } from "@/lib/date";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
-import { ensureWeek, getWeekBoard } from "@/server/lessons/queries";
+import { ensureWeek } from "@/server/lessons/queries";
+import { getHomeBoard } from "@/server/report/home";
 import { listClasses } from "@/server/roster/queries";
+import { HomeBoard } from "@/components/teacher/HomeBoard";
 import styles from "@/components/teacher/home-screen.module.css";
+
+const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
+
+function formatClassLabel(c: {
+  name: string;
+  weekday: number;
+  startTime: string | null;
+  endTime: string | null;
+}): string {
+  const time =
+    c.startTime && c.endTime
+      ? `${c.startTime.slice(0, 5)}~${c.endTime.slice(0, 5)}`
+      : "";
+  return `${c.name} (${WEEKDAY_LABELS[c.weekday]}${time ? ` ${time}` : ""})`;
+}
 
 export default async function TeacherHomePage() {
   const staff = await requireStaff();
@@ -30,26 +46,13 @@ export default async function TeacherHomePage() {
     classDatesAround(currentClass.weekday, todayInSeoul(), 0, 0)[0]!,
   );
   const weekId = await ensureWeek(scope, currentClass.id, todayDate);
-  const board = await getWeekBoard(scope, weekId);
-  const total = board.students.length;
-  const done = board.students.filter((s) => s.attendance !== null).length;
+  const board = await getHomeBoard(scope, weekId);
 
   return (
-    <section>
-      <h1 className={styles.title}>홈</h1>
-      <div className={styles.card}>
-        <div className={styles.cardHead}>이번 주 수업 기록</div>
-        <p className={styles.progress}>
-          이번 주 수업 기록{" "}
-          <span className={styles.progressCount}>
-            {done}/{total}명
-          </span>{" "}
-          입력
-        </p>
-        <Link href={`/t/record/${weekId}`} className={styles.linkButton}>
-          수업 기록 바로 가기
-        </Link>
-      </div>
-    </section>
+    <HomeBoard
+      staffName={staff.name}
+      classLabel={formatClassLabel(currentClass)}
+      board={board}
+    />
   );
 }

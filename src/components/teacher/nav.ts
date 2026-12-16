@@ -17,4 +17,5 @@ export const teacherNav: TeacherNavItem[] = [
     group: "리포트",
     badgeKey: "review",
   },
+  { href: "/t/send", label: "내보내기와 발송", group: "리포트" },
 ];

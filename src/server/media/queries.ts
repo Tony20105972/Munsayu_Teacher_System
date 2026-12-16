@@ -1,12 +1,19 @@
 import "server-only";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { weekLabel } from "@/lib/date";
 import type { Scope } from "@/server/auth/types";
+import { assertStudent } from "@/server/auth/scope";
 import { db as defaultDb } from "@/server/db/client";
-import { assignments, mediaAssets } from "@/server/db/schema";
+import { assignments, classWeeks, mediaAssets } from "@/server/db/schema";
 import { getWeekBoard } from "@/server/lessons/queries";
 import { createSignedUrls } from "./storage";
 import { correctionStagesByStudent, type CorrectionStage } from "./matrix";
+
+function parseDateOnly(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year!, month! - 1, day!);
+}
 
 type Db = PgDatabase<PgQueryResultHKT>;
 
@@ -91,4 +98,52 @@ export async function getPhotosBoard(
     recent,
     matrix,
   };
+}
+
+export type PortfolioItem = {
+  assetId: string;
+  weekLabel: string;
+  thumbUrl: string | null;
+};
+
+// 학생 서랍 '글 모음': 그 학생의 첨삭본 '고쳐 쓴 글' 사진만, 최근 것부터
+export async function listStudentPortfolio(
+  scope: Scope,
+  studentId: string,
+  db: Db = defaultDb,
+): Promise<PortfolioItem[]> {
+  await assertStudent(scope, studentId, db);
+
+  const assets = await db
+    .select()
+    .from(mediaAssets)
+    .where(
+      and(
+        eq(mediaAssets.studentId, studentId),
+        eq(mediaAssets.kind, "correction"),
+        eq(mediaAssets.stage, "final"),
+        isNull(mediaAssets.archivedAt),
+      ),
+    )
+    .orderBy(desc(mediaAssets.createdAt))
+    .limit(12);
+  if (assets.length === 0) return [];
+
+  const weekIds = [...new Set(assets.map((a) => a.classWeekId))];
+  const weeks = await db
+    .select()
+    .from(classWeeks)
+    .where(inArray(classWeeks.id, weekIds));
+  const weekById = new Map(weeks.map((w) => [w.id, w]));
+
+  const signed = await createSignedUrls(assets.map((a) => a.keyThumb));
+
+  return assets.map((a) => {
+    const week = weekById.get(a.classWeekId);
+    return {
+      assetId: a.id,
+      weekLabel: week ? weekLabel(parseDateOnly(week.date)) : "",
+      thumbUrl: signed[a.keyThumb] ?? null,
+    };
+  });
 }

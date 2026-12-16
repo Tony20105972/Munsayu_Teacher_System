@@ -70,6 +70,15 @@ export type SendBoardHistoryWeek = {
   label: string;
   rowCount: number | null;
   viewRate: number | null;
+  exportedAt: string | null;
+  sent: boolean;
+};
+
+export type SendBoardBatch = {
+  id: string;
+  rowCount: number;
+  exportedAt: string;
+  sentMarkedAt: string | null;
 };
 
 export type SendBoard = {
@@ -77,6 +86,8 @@ export type SendBoard = {
   eligible: SendBoardStudent[];
   excluded: ExcludedStudent[];
   duplicateWarning: boolean;
+  batch: SendBoardBatch | null;
+  linkExpiry: { days: number; dateLabel: string };
   history: SendBoardHistoryWeek[];
 };
 
@@ -435,8 +446,8 @@ export async function getSendBoard(
     });
   }
 
-  const [existingBatch] = await db
-    .select({ id: exportBatches.id })
+  const [currentBatch] = await db
+    .select()
     .from(exportBatches)
     .where(
       and(
@@ -472,6 +483,8 @@ export async function getSendBoard(
         label: weekLabel(parseDateOnly(w.date)),
         rowCount: null,
         viewRate: null,
+        exportedAt: null,
+        sent: false,
       });
       continue;
     }
@@ -497,6 +510,8 @@ export async function getSendBoard(
       label: weekLabel(parseDateOnly(w.date)),
       rowCount: batch.rowCount,
       viewRate: batch.rowCount > 0 ? viewedLinkIds.size / batch.rowCount : 0,
+      exportedAt: batch.exportedAt.toISOString(),
+      sent: batch.sentMarkedAt !== null,
     });
   }
 
@@ -504,7 +519,19 @@ export async function getSendBoard(
     week: { id: week.id, classId: week.classId, date: week.date },
     eligible,
     excluded,
-    duplicateWarning: !!existingBatch,
+    duplicateWarning: !!currentBatch,
+    batch: currentBatch
+      ? {
+          id: currentBatch.id,
+          rowCount: currentBatch.rowCount,
+          exportedAt: currentBatch.exportedAt.toISOString(),
+          sentMarkedAt: currentBatch.sentMarkedAt?.toISOString() ?? null,
+        }
+      : null,
+    linkExpiry: {
+      days: config.share.expiresInDays,
+      dateLabel: formatKoreanDate(expiresAtPreview),
+    },
     history,
   };
 }

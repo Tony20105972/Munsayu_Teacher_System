@@ -236,3 +236,68 @@
   color: var(--slate-600);
   margin-top: 4px;
 }
+
+.portfolioGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.portfolioItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-badge);
+  overflow: hidden;
+  background: var(--gray-50);
+  font-size: 11px;
+  color: var(--slate-600);
+  text-align: center;
+  text-decoration: none;
+}
+
+.portfolioItem img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.portfolioItem span {
+  padding: 2px 4px 4px;
+}
+
+.sentReportList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.sentReportList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-badge);
+}
+
+.sentReportList li span:first-child {
+  flex: 1;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.viewedOk {
+  color: #226e5c;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.viewedWait {
+  color: var(--slate-600);
+  font-size: 12px;
+}

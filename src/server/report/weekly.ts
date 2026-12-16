@@ -1,10 +1,11 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { formatKoreanDate } from "@/lib/date";
+import { formatKoreanDate, weekLabel } from "@/lib/date";
 import type { WeeklyReportView, WritingStage } from "@/lib/report-types";
 import type { Scope } from "@/server/auth/types";
+import { assertStudent } from "@/server/auth/scope";
 import { config } from "@/server/config";
 import { db as defaultDb } from "@/server/db/client";
 import {
@@ -442,4 +443,80 @@ export async function getWeeklyPreview(
   const { draft } = await loadDraftContext(scope, draftId, db);
   const view = await buildWeeklyView(db, draftId, { mode: "preview" });
   return { view, approved: draft.status === "approved" };
+}
+
+export type SentWeeklyReport = {
+  shareLinkId: string;
+  weekId: string;
+  label: string;
+  draftId: string;
+  viewed: boolean;
+};
+
+// 학생 서랍 '보낸 리포트': 그 학생에게 발급된 주간 공유 링크 중 최근 것부터
+export async function listSentWeeklyReports(
+  scope: Scope,
+  studentId: string,
+  db: Db = defaultDb,
+): Promise<SentWeeklyReport[]> {
+  await assertStudent(scope, studentId, db);
+
+  const links = await db
+    .select()
+    .from(shareLinks)
+    .where(
+      and(
+        eq(shareLinks.studentId, studentId),
+        eq(shareLinks.targetType, "weekly"),
+      ),
+    )
+    .orderBy(desc(shareLinks.createdAt))
+    .limit(8);
+  if (links.length === 0) return [];
+
+  const draftIds = links.map((l) => l.targetId);
+  const drafts = await db
+    .select()
+    .from(feedbackDrafts)
+    .where(inArray(feedbackDrafts.id, draftIds));
+  const recordIdByDraftId = new Map(
+    drafts.map((d) => [d.id, d.lessonRecordId]),
+  );
+
+  const recordIds = drafts.map((d) => d.lessonRecordId);
+  const records = recordIds.length
+    ? await db
+        .select()
+        .from(lessonRecords)
+        .where(inArray(lessonRecords.id, recordIds))
+    : [];
+  const weekIdByRecordId = new Map(records.map((r) => [r.id, r.classWeekId]));
+
+  const weekIds = records.map((r) => r.classWeekId);
+  const weeks = weekIds.length
+    ? await db.select().from(classWeeks).where(inArray(classWeeks.id, weekIds))
+    : [];
+  const weekById = new Map(weeks.map((w) => [w.id, w]));
+
+  const linkIds = links.map((l) => l.id);
+  const views = linkIds.length
+    ? await db
+        .select({ shareLinkId: shareViews.shareLinkId })
+        .from(shareViews)
+        .where(inArray(shareViews.shareLinkId, linkIds))
+    : [];
+  const viewedLinkIds = new Set(views.map((v) => v.shareLinkId));
+
+  return links.map((link) => {
+    const recordId = recordIdByDraftId.get(link.targetId);
+    const weekId = recordId ? weekIdByRecordId.get(recordId) : undefined;
+    const week = weekId ? weekById.get(weekId) : undefined;
+    return {
+      shareLinkId: link.id,
+      weekId: weekId ?? "",
+      label: week ? weekLabel(parseDateOnly(week.date)) : "",
+      draftId: link.targetId,
+      viewed: viewedLinkIds.has(link.id),
+    };
+  });
 }
