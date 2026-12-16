@@ -48,6 +48,9 @@ export default async function TeacherStudentsPage({
       <section>
         <h1 className={styles.title}>반과 학생</h1>
         <p>담당 반이 아직 없습니다</p>
+        <p>
+          <Link href="/t/students/import">엑셀로 명단 올리기</Link>
+        </p>
       </section>
     );
   }
@@ -119,6 +122,9 @@ export default async function TeacherStudentsPage({
       <h1 className={styles.title}>반과 학생</h1>
       <p className={styles.lead}>
         학생을 누르면 기본 정보와 보호자, 수강 반을 볼 수 있습니다.
+      </p>
+      <p className={styles.lead}>
+        <Link href="/t/students/import">엑셀로 명단 올리기</Link>
       </p>
       <div className={styles.seg}>
         {classRows.map((c) => (

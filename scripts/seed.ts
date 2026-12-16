@@ -519,10 +519,10 @@ async function main() {
     const coursesBuffer = await readFile(
       "fixtures/classday/classday-courses.sample.xlsx",
     );
-    const coursesParsed = await parseSheet(
-      coursesBuffer,
-      config.classdayImport.courses,
-    );
+    const coursesParsed = await parseSheet(coursesBuffer, {
+      sheet: "과정 현황",
+      headerRow: 1,
+    });
     const courseItems = readCourses(coursesParsed);
     const courseClassification = classifyCourses(existingCourses, courseItems);
 
@@ -604,10 +604,10 @@ async function main() {
     const rosterBuffer = await readFile(
       "fixtures/classday/classday-roster-sat-10_00-13_00.sample.xlsx",
     );
-    const rosterParsed = await parseSheet(
-      rosterBuffer,
-      config.classdayImport.roster,
-    );
+    const rosterParsed = await parseSheet(rosterBuffer, {
+      sheet: "학생명부",
+      headerRow: 1,
+    });
     const rosterRows = readRoster(rosterParsed, {
       day: "토",
       start: "10:00",

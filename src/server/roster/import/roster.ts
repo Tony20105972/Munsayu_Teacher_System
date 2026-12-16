@@ -13,6 +13,13 @@ export type RosterRow = {
   classKey: string;
 };
 
+// classKeyFor: 기본 출석반 이름(없으면 빈 문자열) + 시간대로 반 열쇠를 만든다.
+// 기본 출석반 열이 없는 파일은 모든 행이 같은(빈 이름) 열쇠를 갖게 되고,
+// preview/apply가 그 열쇠 하나에 사람이 고르거나 새로 만든 반을 연결한다.
+export function classKeyFor(baseClass: string, slot: Slot): string {
+  return `${baseClass} ${slot.day} ${slot.start}`;
+}
+
 export function readRoster(parsed: ParsedSheet, slot: Slot): RosterRow[] {
   const columns = config.classdayImport.roster.columns;
   const statusMap = config.classdayImport.roster.statusMap;
@@ -25,7 +32,7 @@ export function readRoster(parsed: ParsedSheet, slot: Slot): RosterRow[] {
     const guardianPhoneRaw = (row[columns.guardianPhone] ?? "").trim();
     const guardianPhone = normalizePhone(guardianPhoneRaw);
     const baseClass = (row[columns.baseClass] ?? "").trim();
-    const classKey = `${baseClass} ${slot.day} ${slot.start}`;
+    const classKey = classKeyFor(baseClass, slot);
 
     return {
       name,

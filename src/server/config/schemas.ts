@@ -53,9 +53,9 @@ export const phraseBankSchema = z.object({
 });
 
 export const classdayImportSchema = z.object({
+  headerSearchRows: z.number(),
   courses: z.object({
-    sheet: z.string(),
-    headerRow: z.number(),
+    detectColumns: z.array(z.string()),
     columns: z.object({
       courseName: z.string(),
       category: z.string(),
@@ -70,8 +70,8 @@ export const classdayImportSchema = z.object({
     skipWhenEmpty: z.string(),
   }),
   roster: z.object({
-    sheet: z.string(),
-    headerRow: z.number(),
+    detectColumns: z.array(z.string()),
+    optionalColumns: z.array(z.string()),
     columns: z.object({
       status: z.string(),
       name: z.string(),

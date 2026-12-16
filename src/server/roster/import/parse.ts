@@ -5,26 +5,39 @@ export type ParsedSheet = {
   rows: Record<string, string>[];
 };
 
-export async function parseSheet(
-  buffer: Buffer,
-  opts: { sheet: string; headerRow: number; requiredColumns?: string[] },
-): Promise<ParsedSheet> {
+export async function loadWorkbook(buffer: Buffer): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();
   // exceljs의 Buffer 타입 선언(ArrayBuffer 확장)이 @types/node의 Buffer와 어긋나 생기는 캐스트
   await workbook.xlsx.load(
     buffer as unknown as Parameters<typeof workbook.xlsx.load>[0],
   );
+  return workbook;
+}
+
+export function headerRowTexts(
+  worksheet: ExcelJS.Worksheet,
+  headerRow: number,
+): string[] {
+  const headerRowValues = worksheet.getRow(headerRow).values as unknown[];
+  const headers: string[] = [];
+  for (const value of headerRowValues) {
+    const text = cellToString(value);
+    if (text) headers.push(text);
+  }
+  return headers;
+}
+
+export function rowsFromSheet(
+  workbook: ExcelJS.Workbook,
+  opts: { sheet: string; headerRow: number; requiredColumns?: string[] },
+): ParsedSheet {
   const worksheet = workbook.getWorksheet(opts.sheet);
   if (!worksheet) {
     throw new Error(`시트 '${opts.sheet}'를 찾을 수 없습니다.`);
   }
 
   const headerRowValues = worksheet.getRow(opts.headerRow).values as unknown[];
-  const headers: string[] = [];
-  for (const value of headerRowValues) {
-    const text = cellToString(value);
-    if (text) headers.push(text);
-  }
+  const headers = headerRowTexts(worksheet, opts.headerRow);
 
   if (opts.requiredColumns) {
     const missing = opts.requiredColumns.filter(
@@ -54,7 +67,15 @@ export async function parseSheet(
   return { headers, rows };
 }
 
-function cellToString(value: unknown): string {
+export async function parseSheet(
+  buffer: Buffer,
+  opts: { sheet: string; headerRow: number; requiredColumns?: string[] },
+): Promise<ParsedSheet> {
+  const workbook = await loadWorkbook(buffer);
+  return rowsFromSheet(workbook, opts);
+}
+
+export function cellToString(value: unknown): string {
   if (value === null || value === undefined) return "";
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "object") {

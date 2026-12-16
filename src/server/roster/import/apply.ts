@@ -4,6 +4,7 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { todayInSeoul } from "@/lib/date";
 import { splitGivenName } from "@/lib/korean-name";
 import { audit } from "@/server/audit";
+import { assertCanWriteClass } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
 import {
@@ -11,6 +12,7 @@ import {
   enrollments,
   guardians,
   rosterImports,
+  staffClassAssignments,
   students,
 } from "@/server/db/schema";
 import {
@@ -18,7 +20,14 @@ import {
   type CourseExisting,
   type CourseItem,
 } from "./courses";
-import { classifyRoster, type RosterRow, type StudentExisting } from "./roster";
+import {
+  classKeyFor,
+  classifyRoster,
+  type RosterRow,
+  type StudentExisting,
+} from "./roster";
+import type { RosterSlot } from "./preview";
+import { WEEKDAY_MAP } from "./weekday";
 
 type Db = PgDatabase<PgQueryResultHKT>;
 
@@ -50,7 +59,11 @@ async function loadImport(
   if (!importRow) {
     notFound();
   }
-  if (scope.kind === "branch" && importRow!.branchId !== scope.branchId) {
+  if (scope.kind !== "all" && importRow!.branchId !== scope.branchId) {
+    notFound();
+  }
+  // 강사는 자신이 올린 가져오기만 반영할 수 있다
+  if (scope.kind === "teacher" && importRow!.createdBy !== scope.staffId) {
     notFound();
   }
   if (importRow!.kind !== kind) {
@@ -62,7 +75,8 @@ async function loadImport(
   return importRow!;
 }
 
-// applyCourses: classdayLabel로 기존 반과 맞춰 추가, 변경한다. 같은 내용은 건드리지 않는다
+// applyCourses: classdayLabel로 기존 반과 맞춰 추가, 변경한다. 같은 내용은 건드리지 않는다.
+// 강사는 과정 현황을 올릴 수 없으므로(previewImport에서 이미 막음) 여기서도 관리자만 반영한다
 export async function applyCourses(
   scope: Scope,
   importId: string,
@@ -156,17 +170,75 @@ export async function applyCourses(
   });
 }
 
+// resolveRosterClassChoice: '기본 출석반' 열이 없던 파일에서 고른(또는 새로 입력한) 반을
+// classesByLabel에 끼워 넣는다. 새 반이면 지금 만들고, 올린 사람을 담당으로 지정한다.
+// 같은 이름+시간대 반이 먼저 생겨 있으면(같은 파일을 다시 올린 경우 등) 그걸 그대로 쓴다.
+async function resolveRosterClassChoice(
+  scope: Scope,
+  branchId: string,
+  slot: RosterSlot,
+  classesByLabel: Record<string, string>,
+  tx: Db,
+): Promise<void> {
+  if (slot.hasBaseClassColumn || !slot.classChoice) return;
+  const choice = slot.classChoice;
+  const sentinelKey = classKeyFor("", slot);
+
+  if (choice.kind === "existing") {
+    classesByLabel[sentinelKey] = choice.classId;
+    return;
+  }
+
+  const label = `${choice.name} ${slot.day} ${slot.start}`;
+  const existingId = classesByLabel[label];
+  if (existingId) {
+    classesByLabel[sentinelKey] = existingId;
+    return;
+  }
+
+  const weekday = WEEKDAY_MAP[slot.day];
+  if (weekday === undefined) {
+    throw new Error(`알 수 없는 요일: ${slot.day}`);
+  }
+  const [created] = await tx
+    .insert(classes)
+    .values({
+      branchId,
+      name: choice.name,
+      grade: "",
+      weekday,
+      startTime: slot.start,
+      endTime: slot.end,
+      track: choice.track,
+      classdayLabel: label,
+    })
+    .returning({ id: classes.id });
+  const createdId = created!.id;
+  await tx
+    .insert(staffClassAssignments)
+    .values({ staffId: scope.staffId, classId: createdId })
+    .onConflictDoNothing();
+  classesByLabel[sentinelKey] = createdId;
+  classesByLabel[label] = createdId;
+}
+
 // applyRoster: 같은 학생(지점+이름+보호자 HP)을 찾아 추가, 변경한다. 퇴반은 end_date+status left.
-// 파일에 없는 학생은 건드리지 않는다. 끝나면 rows를 null로 지운다
+// 파일에 없는 학생은 건드리지 않는다. 끝나면 rows를 null로 지운다.
+// 강사는 자기 지점에서, 기존 반이면 담당 반일 때만 쓸 수 있다. 새로 만든 반은 올린 사람을 담당으로 지정한다
 export async function applyRoster(
   scope: Scope,
   importId: string,
   db: Db = defaultDb,
 ) {
-  requireManager(scope);
-
   return db.transaction(async (tx) => {
     const importRow = await loadImport(scope, importId, "roster", tx);
+    const storedSlot = importRow.courseSlot as RosterSlot | null;
+    if (
+      !storedSlot ||
+      (!storedSlot.hasBaseClassColumn && !storedSlot.classChoice)
+    ) {
+      throw new Error("시간대와 반을 먼저 확인하세요.");
+    }
     const rows = (importRow.rows ?? []) as RosterRow[];
     const today = todayString();
 
@@ -184,6 +256,14 @@ export async function applyRoster(
       if (row.classdayLabel) classesByLabel[row.classdayLabel] = row.id;
       gradeByClassId.set(row.id, row.grade);
     }
+
+    await resolveRosterClassChoice(
+      scope,
+      importRow.branchId,
+      storedSlot,
+      classesByLabel,
+      tx,
+    );
 
     const studentRows = await tx
       .select({
@@ -220,6 +300,26 @@ export async function applyRoster(
     }));
 
     const classification = classifyRoster(existing, rows, classesByLabel);
+
+    if (scope.kind === "teacher") {
+      // 목적지 반뿐 아니라, 이름+보호자 연락처로 매칭된 기존 학생이 지금
+      // 있는 반도 담당이어야 한다. 아니면 강사가 다른 강사 반 학생을
+      // 자기 파일에 끼워 넣어 반을 옮기거나 상태를 바꿀 수 있다
+      const classIds = new Set<string>();
+      for (const entry of classification) {
+        if (entry.kind === "error") continue;
+        classIds.add(entry.classId);
+        if (
+          (entry.kind === "update" || entry.kind === "same") &&
+          entry.existing.classId
+        ) {
+          classIds.add(entry.existing.classId);
+        }
+      }
+      for (const classId of classIds) {
+        await assertCanWriteClass(scope, classId, tx);
+      }
+    }
 
     let added = 0;
     let updated = 0;
