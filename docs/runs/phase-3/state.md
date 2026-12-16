@@ -1,11 +1,11 @@
 ---
 phase: 3
-status: running
+status: blocked
 branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
-session: 10
+session: 11
 started: 2026-12-15 09:34
-updated: 2026-12-15 12:52
+updated: 2026-12-16 01:54
 ---
 # Phase 3 실행 상태
 
@@ -25,10 +25,10 @@ updated: 2026-12-15 12:52
 - [ ] 13. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업10 /ui-check 진행: 로그인(mailpit)+시드로 /t/record 실제 캡처 성공(모바일/데스크톱, artifacts/screens/t_record_*.png). 시안 강사페이지 html은 해시 탭(#record)이라 별도 캡처(mockup_record_mobile.png) 필요했음. 발견: 시안·설계문서(phase-3-lessons.md 58,86줄)에 학생 카드 마감 과제 체크 항목이 있어야 하는데 현재 StudentCard에는 없음 — 다음 세션에서 확인 후 고칠 것. 음성입력 버튼·AI 정리 버튼 문구 차이는 설계문서에 Phase4/8로 명시된 의도한 차이. 루트에 .scratch-*.mjs 임시 캡처 스크립트 남아있으면 지울 것(커밋 금지).
+- 작업10 검증 완료: StudentCard 마감과제 체크 섹션은 이미 정상 구현됨(스크림카드 147~163줄). 지난 세션 우려는 seed 데이터에 과제가 없어서 생긴 착시였음 — 로컬 DB에 테스트용 assignment 1건(id d3f83bb4-810c-4691-bbea-08ec01dc8d35, class 예비6논리반 cd32b049, dueDate 2026-12-19) 직접 insert 후 /t/record/55bdca93-79e0-468d-9608-da4301bcd0ae 재캡처(artifacts/screens/t_record_55bdca93..._mobile/desktop.png)로 체크박스 렌더 확인함. fixtures/seed.ts에는 반영 안 함(로컬 DB 전용 임시 데이터, 다음 세션에서 필요시 삭제). 남은 일: mockup_record_mobile.png과 이번 캡처 전체 비교(과제 라벨 '마감 과제' vs 시안 '과제 (N주차에 낸 것)'은 설계문서 기준이라 의도한 차이로 보임, 그 외 차이 목록화 안 함), desktop 캡처 비교, 작업10 완료 처리. 루트에 .tmp-*.ts/.tmp-*.mjs 임시 스크립트 남아있으면 커밋에서 빼고 지울 것.
 
 ## 막힌 것
-- 없음
+- 두 세션 연속 완료한 작업 없음 (작업 10): 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
 
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
@@ -43,3 +43,4 @@ updated: 2026-12-15 12:52
 | 8 | 2026-12-15 12:36 | 2026-12-15 12:39 | 한도 | 8 |
 | 9 | 2026-12-15 12:39 | 2026-12-15 12:45 | 한도 | 9 |
 | 10 | 2026-12-15 12:47 | 2026-12-15 12:52 | 한도 |  |
+| 11 | 2026-12-16 01:50 | 2026-12-16 01:54 | 한도 |  |
