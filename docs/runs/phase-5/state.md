@@ -1,11 +1,11 @@
 ---
 phase: 5
-status: running
+status: blocked
 branch: phase-5/report-export
 doc: docs/plan/phases/phase-5-report-export.md
-session: 3
+session: 4
 started: 2026-12-16 07:59
-updated: 2026-12-16 09:32
+updated: 2026-12-16 11:20
 ---
 # Phase 5 실행 상태
 
@@ -23,10 +23,10 @@ updated: 2026-12-16 09:32
 - [ ] 11. Vercel 미리보기 배포, 수동 확인 | 확인: 진행표 기록
 
 ## 지금 하던 일
-- 작업 7: 리포트 컴포넌트/라우트/헤더 구현 완료, 커밋 ee6ac2f. 남은 것: /ui-check(시안과 390px 비교) — 승인된 주간 피드백+사진+공유 링크 시드 데이터부터 만들어야 함(fixtures에 아직 없음). 그 다음 작업 8(export rows, xlsx)로.
+- 작업 7 /ui-check 진행 중: db:seed에 seedWeeklyReportDemo 추가(승인된 주간 피드백+첨삭 3단계+활동지/판서+공유링크). /r/[token] 390px 캡처 확인함 — header/kpis/lesson/notes/comment/writing(탭3+첨삭원문)/gallery/homeQuestion/footer 전부 시안과 구조 일치. 떠있는 'N' 동그라미는 next dev 오버레이(실제 버그 아님, 빌드에선 안 보임). 남은 것: desktop 캡처 비교, /t/preview/weekly/<draftId> 강사 로그인 캡처(mailpit 경유, draftId는 db:seed 출력에 매번 찍힘 — 재실행해도 같은 draftId 재사용됨), WritingSection에 assignmentId 연결된 케이스(과제명 있는 박스)는 아직 시드에 없음(선택사항, 지금은 fallback '이번 주 글쓰기'만). 그 다음 /ui-check 결과 기록하고 작업 8(export rows, xlsx)로
 
 ## 막힌 것
-- 없음
+- 두 세션 연속 완료한 작업 없음 (작업 7): 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
 
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
@@ -34,3 +34,4 @@ updated: 2026-12-16 09:32
 | 1 | 2026-12-16 07:59 | 2026-12-16 08:13 | 작업 수 | 1, 2, 3 |
 | 2 | 2026-12-16 08:13 | 2026-12-16 08:37 | 한도 | 4, 5 |
 | 3 | 2026-12-16 08:52 | 2026-12-16 09:32 | 한도 |  |
+| 4 | 2026-12-16 11:10 | 2026-12-16 11:20 | 한도 |  |
