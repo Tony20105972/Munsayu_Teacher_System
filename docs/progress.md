@@ -15,6 +15,15 @@
 
 ## 기록
 
+### 2026-12-16 Phase 4 작업 5 `/ui-check` — `/t/review/[weekId]`
+
+- 로그인 캡처(mailpit 경유)로 구현과 시안 `#review`를 비교. 구조는 대체로 일치. 차이 3건을 모두 '의도한 차이'로 확정, 코드 수정 없음
+  1. "자동 검사"(구현) vs "자동 검증"(시안 h3 한 곳): `docs/spec/teacher-screens.md`는 상태명·버튼·요약 문구 모두 "검사"로 통일(검사 경고, 검사 목록, 검사 통과 모두 승인), 구현도 내부적으로 일관되게 "검사"만 씀. 시안 쪽의 그 한 곳이 자기 문서 안에서도 어긋나는 것 → 구현 유지, 시안은 고치지 않는 파일(AGENTS.md 규칙 9)이라 그대로 둠
+  2. 통과 시 한 줄 요약(구현) vs 4개 항목 체크리스트 항상 표시(시안): 시안의 해당 화면은 'AI 피드백 검토'(AI 초안 수정, '다시 만들기' 버튼 포함) — Phase 9 전용 기능이고 Phase 4 설계 문서(`phase-4-feedback.md` 64행)에 "AI 문구 없음은 의도한 차이"로 이미 명시됨. 한 줄 요약은 AGENTS.md의 단순함 원칙과도 맞음 → 구현 유지
+  3. SMS 미리보기 문구 차이: 구현은 `config/cosmo/message-format.json`의 `weeklyLms`를 그대로 씀(`board.ts`의 `buildWeeklyMessage`, AGENTS.md 규칙 6과 일치). 시안의 `smsText()`는 데모용으로 하드코딩한 별개 문자열이라 애초에 같을 이유가 없음 → 구현이 맞음
+- (참고, 버그 아님) 메뉴 배지 숫자가 0으로 보이는 것은 오늘 날짜가 seed 주차와 안 맞는 픽스처 날짜 차이 — Phase 3 노트(작업 13·15)와 같은 종류
+- 작업 5 완료 처리. 다음은 작업 6 e2e
+
 ### 2026-12-16 Phase 3 PR에 권한 모델 결정 반영
 
 - 사용자 결정(ADR 0010): 쓰기는 역할과 상관없이 `staff_class_assignments`에 그 반 담당으로 있어야 통과. `src/server/auth/scope.ts`에 `assertCanWriteClass(scope, classId, db)` 추가 — hq_admin도 예외 없음
