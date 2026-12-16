@@ -1,11 +1,11 @@
 ---
 phase: 3
-status: blocked
+status: running
 branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
 session: 14
 started: 2026-12-15 09:34
-updated: 2026-12-16 05:16
+updated: 2026-12-16 05:21
 ---
 # Phase 3 실행 상태
 
@@ -28,10 +28,10 @@ updated: 2026-12-16 05:16
 - [ ] 16. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업11 데스크톱(1366px) ui-check: 가로 스크롤 없음, 카드 폭/정렬 시안과 일치 확인 완료 — 추가 차이 없음. 다음 세션: .tmp-mockup-record-desktop.mjs 삭제(task10 방식대로), docs/progress.md에 작업11 기록 추가 후 state.mjs로 작업12로 이동.
+- 작업11 /ui-check PC(1366px) 완료: 가로 스크롤 없음, 카드 폭/정렬 시안 일치, 추가 차이 없음. 임시 파일 정리, progress.md 기록
 
 ## 막힌 것
-- 두 세션 연속 완료한 작업 없음 (작업 11): 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
+- 없음
 
 ## 세션 기록
 | 세션 | 시작 | 끝 | 끝난 이유 | 완료한 작업 |
