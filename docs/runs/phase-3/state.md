@@ -5,7 +5,7 @@ branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
 session: 11
 started: 2026-12-15 09:34
-updated: 2026-12-16 03:20
+updated: 2026-12-16 03:31
 ---
 # Phase 3 실행 상태
 
@@ -28,7 +28,7 @@ updated: 2026-12-16 03:20
 - [ ] 16. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업10 재개: 모바일 캡처(t_record_55bdca93..._mobile.png, 743c4d3 수정 후)를 시안(mockup_record_mobile.png)과 비교함. 수업정보 카드는 일치(빈 데이터라 입력칸 비어있는 차이뿐, 정상). 학생 카드는 마감과제 체크 있음(이전 우려 해소). 그러나 시안에는 학생별 '어휘 시험 ��/20' 입력칸이 있는데 재캡처 화면에는 그게 전혀 안 보임 — 버그 수정(743c4d3, getWeekBoard에서 vocab assessment 자동생성)이 DB 쪽만 고친 거라 StudentCard.tsx(src/components/teacher/StudentCard.tsx)에 어휘 점수 input 자체가 없을 가능성. 다음: StudentCard.tsx 읽어서 vocab score input 렌더 여부 확인, 없으면 추가(studentId별 assessment_results 연결), 브라우저로 재확인 후 작업10 완료 처리.
+- 작업10: 743c4d3로 어휘점수 버그 수정됨, 재캡처(인증 로그인 거쳐)로 확인 완료. mockup과 비교해 차이 5개 발견(출결버튼배치/과제체크복수여부/결석안내문구/임시저장버튼유무/반이름표기) - 다음 세션에서 고칠것 vs 의도한차이 확정 후 작업10 완료처리. 인증캡처 필요시 /login+mailpit(127.0.0.1:54324)+seed-teacher@cosmo.test 로그인 패턴 재사용. 루트에 .tmp-* 파일 남아있으면 삭제 필요.
 
 ## 막힌 것
 - 두 세션 연속 완료한 작업 없음 (작업 10): 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
