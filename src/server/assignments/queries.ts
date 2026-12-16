@@ -139,6 +139,23 @@ export async function listDue(
     );
 }
 
+export async function listDueWithStatus(
+  scope: Scope,
+  classId: string,
+  dueDate: string,
+  db: Db = defaultDb,
+) {
+  const due = await listDue(scope, classId, dueDate, db);
+  const assignmentIds = due.map((a) => a.id);
+  const statuses = assignmentIds.length
+    ? await db
+        .select()
+        .from(assignmentStatus)
+        .where(inArray(assignmentStatus.assignmentId, assignmentIds))
+    : [];
+  return { due, statuses };
+}
+
 export async function toggleStatus(
   scope: Scope,
   assignmentId: string,

@@ -17,6 +17,7 @@ import {
   createAssignment,
   listAssigned,
   listDue,
+  listDueWithStatus,
   toggleStatus,
   updateAssignment,
 } from "./queries";
@@ -245,5 +246,37 @@ describe("assignments: createAssignment, updateAssignment, archiveAssignment, li
       db,
     );
     expect(rateAfter).toEqual({ done: 2, total: 2 });
+  });
+
+  it("listDueWithStatus: 마감 과제와 완료 상태를 함께 돌려준다", async () => {
+    const id = await createAssignment(
+      teacherAScope,
+      {
+        classId: classA,
+        assignedWeekId: weekId,
+        dueDate: "2027-02-03",
+        kind: "reading",
+        title: "완료 상태 확인용 과제",
+      },
+      db,
+    );
+    await toggleStatus(teacherAScope, id, student, true, db);
+
+    const { due, statuses } = await listDueWithStatus(
+      teacherAScope,
+      classA,
+      "2027-02-03",
+      db,
+    );
+    expect(due.map((a) => a.id)).toContain(id);
+    expect(
+      statuses.some(
+        (s) => s.assignmentId === id && s.studentId === student && s.done,
+      ),
+    ).toBe(true);
+
+    await expect(
+      listDueWithStatus(teacherBScope, classA, "2027-02-03", db),
+    ).rejects.toThrow();
   });
 });
