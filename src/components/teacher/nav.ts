@@ -10,6 +10,7 @@ export const teacherNav: TeacherNavItem[] = [
   { href: "/t/students", label: "반과 학생", group: "수업" },
   { href: "/t/record", label: "수업 기록", group: "수업" },
   { href: "/t/homework", label: "과제 관리", group: "수업" },
+  { href: "/t/photos", label: "원고와 사진", group: "수업" },
   {
     href: "/t/review",
     label: "주간 피드백",
