@@ -1,0 +1,43 @@
+.title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--navy-900);
+  margin-bottom: 16px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-card);
+  padding: 16px;
+}
+
+.cardHead {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy-900);
+  margin-bottom: 10px;
+}
+
+.progress {
+  font-size: 14px;
+  color: var(--slate-600);
+  margin-bottom: 12px;
+}
+
+.progressCount {
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.linkButton {
+  display: inline-block;
+  border: 1px solid var(--line-200);
+  background: var(--navy-900);
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
