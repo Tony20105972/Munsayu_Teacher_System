@@ -7,6 +7,7 @@ import {
   classes,
   enrollments,
   staff,
+  staffClassAssignments,
   students,
 } from "@/server/db/schema";
 import type { Scope } from "@/server/auth/types";
@@ -114,6 +115,11 @@ describe("assessments: ensureAssessment, setScore, vocabHistory", () => {
       branchId: branch!.id,
       classIds: [classB],
     };
+
+    await db.insert(staffClassAssignments).values([
+      { staffId: teacherAScope.staffId, classId: classA },
+      { staffId: teacherBScope.staffId, classId: classB },
+    ]);
 
     weekId = await ensureWeek(teacherAScope, classA, "2026-12-16", db);
     await saveRecord(teacherAScope, weekId, student, {}, db);

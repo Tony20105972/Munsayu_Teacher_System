@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { homeworkSummary } from "@/server/analytics/weekly";
 import {
+  assertCanWriteClass,
   assertClass,
   assertEnrolledInClass,
   assertStudent,
@@ -21,6 +22,7 @@ import { getWeek } from "@/server/lessons/queries";
 type Db = PgDatabase<PgQueryResultHKT>;
 type AssignmentKind = "reading" | "exercise" | "rewrite" | "other";
 
+// getAssignment는 updateAssignment, archiveAssignment, toggleStatus(쓰기)에서만 쓴다.
 async function getAssignment(scope: Scope, assignmentId: string, db: Db) {
   const [assignment] = await db
     .select()
@@ -31,6 +33,7 @@ async function getAssignment(scope: Scope, assignmentId: string, db: Db) {
     notFound();
   }
   await assertClass(scope, assignment.classId, db);
+  await assertCanWriteClass(scope, assignment.classId, db);
   return assignment;
 }
 
@@ -47,6 +50,7 @@ export async function createAssignment(
   db: Db = defaultDb,
 ): Promise<string> {
   await assertClass(scope, input.classId, db);
+  await assertCanWriteClass(scope, input.classId, db);
   if (input.studentId) {
     await assertEnrolledInClass(input.studentId, input.classId, db);
   }

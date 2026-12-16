@@ -57,11 +57,11 @@
 
 - **닫기 점검에서 고친 것**: scope-auditor가 지적한 IDOR 3건(`saveRecord`, `setScore`, `createAssignment`/`updateAssignment`/`toggleStatus`가 반/주차/과제의 scope는 검사하면서 같이 받는 `studentId`가 그 반에 등록됐는지는 검사하지 않던 것) — `assertEnrolledInClass` 추가로 닫기 전에 고침, 회귀 테스트 4개 포함
 - **닫기 점검에서 고친 것**: `t/record/[weekId]`의 "AI가 문장으로 정리합니다" 안내문이 Phase 1~8 AI 기능 금지를 어겨 문구 수정
-- [결정 필요 — 권한 모델] `/t/*`의 쓰기 액션이 `requireRole`이 아니라 `requireStaff`만 써서 지점장·본사도 강사 쓰기 액션을 호출할 수 있음. Phase 1부터 있던 패턴이라 이번에 고치지 않고 `docs/plan/backlog.md`에 기록 — 다음 세션 시작 전에 사용자 확인 필요
+- **PR 올라간 뒤 고침**: 권한 모델 결정(사용자, 2026-12-16) — 쓰기는 역할과 상관없이 `staff_class_assignments`에 그 반 담당으로 있어야 통과(`assertCanWriteClass`, ADR 0010). `saveRecord`/`setScore`/`createAssignment`/`updateAssignment`/`archiveAssignment`/`toggleStatus`/`ensureWeek`/`updateWeekInfo`/`ensureAssessment`에 적용, 회귀 테스트 추가(`scope.test.ts` 4개). `docs/plan/backlog.md`의 결정 필요 항목은 지움
 - [이후] 상단 `ClassWeekBar`(쿠키)와 `/t/students`의 자체 반 탭(쿼리)이 따로 노는 것 — Phase 3가 상단 바를 추가하며 드러난 불일치(`docs/plan/backlog.md`)
 - [이후] `StudentsTable`의 "상태" 열이 사양/시안에 없음(Phase 2부터, `docs/plan/backlog.md`)
 
 ## 8. 다음 Phase 준비물
 
 - Phase 4(주간 피드백 작성과 검토) 설계 문서의 멈춤 항목은 아직 미확인 — 시작 전에 `docs/plan/phases/phase-4-*.md`를 읽고 확인 필요
-- 위 "권한 모델" 결정이 Phase 4의 피드백 작성/승인 액션에도 같은 패턴으로 번질 수 있어, Phase 4 시작 전에 먼저 정리하는 편이 나음
+- ADR 0010에 따라 Phase 4의 피드백 승인 액션도 같은 기준(`assertCanWriteClass`)을 적용해야 함

@@ -3,7 +3,7 @@
 ## 현재 Phase: 4
 
 - 다음 할 일: Phase 4 설계 문서(`docs/plan/phases/phase-4-*.md`)의 멈춤 항목 확인부터
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 권한 모델 결정 필요 1건, 백로그 3건 — `docs/reports/phase-3.md` 7절)
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010)
 
 ## 임시 결정
 
@@ -12,6 +12,14 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-16 Phase 3 PR에 권한 모델 결정 반영
+
+- 사용자 결정(ADR 0010): 쓰기는 역할과 상관없이 `staff_class_assignments`에 그 반 담당으로 있어야 통과. `src/server/auth/scope.ts`에 `assertCanWriteClass(scope, classId, db)` 추가 — hq_admin도 예외 없음
+- 수업 기록·점수·과제 쓰기 함수 9개(`saveRecord`, `setScore`, `createAssignment`, `updateAssignment`, `archiveAssignment`, `toggleStatus`, `ensureWeek`, `updateWeekInfo`, `ensureAssessment`)에 기존 `assertClass`와 함께(또는 대신) 적용
+- 테스트: `scope.test.ts`에 담당 지점장 통과/비담당 지점장 404/본사 비담당 404/담당 강사 통과 4개 추가. 기존 `board.test.ts`/`score.test.ts`/`assignments/queries.test.ts`의 teacher scope fixture는 `scope.classIds`만 있고 `staff_class_assignments` 행이 없어 깨졌던 것을 fixture에 행을 추가해 고침
+- `docs/spec/teacher-screens.md` 권한 절, `docs/plan/backlog.md`(결정 필요 항목 삭제), `docs/reports/phase-3.md` 7·8절 갱신
+- `pnpm verify:fast` 통과. Phase 3 PR(#17)에 커밋해 CI 통과 후 병합 예정
 
 ### 2026-12-16 Phase 3 닫기
 

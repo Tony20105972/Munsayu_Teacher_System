@@ -2,7 +2,11 @@ import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { classDatesAround, toDateOnly, weekLabel } from "@/lib/date";
-import { assertClass, assertEnrolledInClass } from "@/server/auth/scope";
+import {
+  assertCanWriteClass,
+  assertClass,
+  assertEnrolledInClass,
+} from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
 import {
@@ -81,6 +85,7 @@ export async function ensureWeek(
   db: Db = defaultDb,
 ): Promise<string> {
   await assertClass(scope, classId, db);
+  await assertCanWriteClass(scope, classId, db);
   const [cls] = await db
     .select({ weekday: classes.weekday })
     .from(classes)
@@ -115,7 +120,8 @@ export async function updateWeekInfo(
   input: { topic?: string; topicNote?: string; homeQuestion?: string },
   db: Db = defaultDb,
 ): Promise<void> {
-  await getWeek(scope, weekId, db);
+  const week = await getWeek(scope, weekId, db);
+  await assertCanWriteClass(scope, week.classId, db);
   await db
     .update(classWeeks)
     .set({ ...input, updatedAt: new Date() })
@@ -259,6 +265,7 @@ export async function saveRecord(
   db: Db = defaultDb,
 ): Promise<string> {
   const week = await getWeek(scope, weekId, db);
+  await assertCanWriteClass(scope, week.classId, db);
   await assertEnrolledInClass(studentId, week.classId, db);
 
   const [existing] = await db

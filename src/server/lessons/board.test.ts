@@ -7,6 +7,7 @@ import {
   classes,
   enrollments,
   staff,
+  staffClassAssignments,
   students,
 } from "@/server/db/schema";
 import type { Scope } from "@/server/auth/types";
@@ -117,6 +118,11 @@ describe("lessons: listWeeks, ensureWeek, getWeekBoard, saveRecord", () => {
       .returning({ id: staff.id });
     const teacherAId = insertedStaff[0]!.id;
     const teacherBId = insertedStaff[1]!.id;
+
+    await db.insert(staffClassAssignments).values([
+      { staffId: teacherAId, classId: classA },
+      { staffId: teacherBId, classId: classB },
+    ]);
 
     teacherAScope = {
       kind: "teacher",

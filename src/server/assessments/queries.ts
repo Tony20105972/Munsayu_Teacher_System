@@ -2,7 +2,11 @@ import { and, desc, eq, inArray, lte } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { vocabPercent } from "@/server/analytics/weekly";
-import { assertEnrolledInClass, assertStudent } from "@/server/auth/scope";
+import {
+  assertCanWriteClass,
+  assertEnrolledInClass,
+  assertStudent,
+} from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
 import {
@@ -24,7 +28,8 @@ export async function ensureAssessment(
   title?: string,
   db: Db = defaultDb,
 ): Promise<string> {
-  await getWeek(scope, weekId, db);
+  const week = await getWeek(scope, weekId, db);
+  await assertCanWriteClass(scope, week.classId, db);
 
   if (kind === "vocab") {
     const [existing] = await db
@@ -67,6 +72,7 @@ export async function setScore(
     notFound();
   }
   const week = await getWeek(scope, assessment.classWeekId, db);
+  await assertCanWriteClass(scope, week.classId, db);
   await assertEnrolledInClass(studentId, week.classId, db);
 
   if (score === null) {
