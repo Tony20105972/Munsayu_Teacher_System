@@ -129,7 +129,7 @@ test("과정 현황을 올리면 반이 추가되고, 같은 파일을 다시 �
     "fixtures/classday/classday-courses.sample.xlsx",
   );
 
-  await page.goto("/admin/roster-import?tab=courses");
+  await page.goto("/admin/roster-import");
   await page.setInputFiles('input[name="file"]', {
     name: "과정현황.xlsx",
     mimeType: EXCEL_MIME,
@@ -140,7 +140,7 @@ test("과정 현황을 올리면 반이 추가되고, 같은 파일을 다시 �
   await page.getByRole("button", { name: "반영" }).click();
   await expect(page.getByText("반영했습니다.")).toBeVisible();
 
-  await page.goto("/admin/roster-import?tab=courses");
+  await page.goto("/admin/roster-import");
   await page.setInputFiles('input[name="file"]', {
     name: "과정현황.xlsx",
     mimeType: EXCEL_MIME,
@@ -160,24 +160,26 @@ test("학생명부를 올리면 학생이 추가되고, 같은 파일을 다시 
     "fixtures/classday/classday-roster-sat-10_00-13_00.sample.xlsx",
   );
 
-  await page.goto("/admin/roster-import?tab=roster");
+  await page.goto("/admin/roster-import");
   await page.setInputFiles('input[name="file"]', {
     name: "토요일10_0013_00_학생명부.xlsx",
     mimeType: EXCEL_MIME,
     buffer,
   });
   await page.getByRole("button", { name: "올리기" }).click();
+  await page.getByRole("button", { name: "확인" }).click();
   await expect(page.getByRole("link", { name: "추가 8" })).toBeVisible();
   await page.getByRole("button", { name: "반영" }).click();
   await expect(page.getByText("반영했습니다.")).toBeVisible();
 
-  await page.goto("/admin/roster-import?tab=roster");
+  await page.goto("/admin/roster-import");
   await page.setInputFiles('input[name="file"]', {
     name: "토요일10_0013_00_학생명부.xlsx",
     mimeType: EXCEL_MIME,
     buffer,
   });
   await page.getByRole("button", { name: "올리기" }).click();
+  await page.getByRole("button", { name: "확인" }).click();
   await expect(page.getByRole("link", { name: "추가 0" })).toBeVisible();
   await page.getByRole("button", { name: "취소" }).click();
 });
