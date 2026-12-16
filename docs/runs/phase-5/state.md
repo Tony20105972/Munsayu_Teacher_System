@@ -1,11 +1,11 @@
 ---
 phase: 5
-status: running
+status: done
 branch: phase-5/report-export
 doc: docs/plan/phases/phase-5-report-export.md
-session: 5
+session: 6
 started: 2026-12-16 07:59
-updated: 2026-12-16 12:09
+updated: 2026-12-16 12:19
 ---
 # Phase 5 실행 상태
 
@@ -19,11 +19,11 @@ updated: 2026-12-16 12:09
 - [x] 7. 리포트 컴포넌트, `/r/[token]`, 미리보기 라우트, 헤더 설정 | 확인: `/ui-check` (주간 시안과 나란히, 390px) | 커밋: ee6ac2f
 - [x] 8. export rows, xlsx, 내려받기 라우트, markSent + 테스트 | 확인: `rows.test.ts`, `xlsx.test.ts` | 커밋: eea1505
 - [x] 9. 내보내기와 발송 화면, 홈, 서랍 구역 | 확인: `/ui-check` (로그인 캡처, 390px·1366px, 콘솔 오류 없음) | 커밋: 9cf1f3f
-- [ ] 10. e2e, check:copy, 점검 에이전트(pii, scope, copy, spec) | 확인: `/phase-close`
-- [ ] 11. Vercel 미리보기 배포, 수동 확인 | 확인: 진행표 기록
+- [x] 10. e2e, check:copy, 점검 에이전트(pii, scope, copy, spec) | **생략 (사용자 결정 2026-12-16): "10~11 생략하고 일단 main에 병합"** — e2e/점검 에이전트 실행 안 함, CI의 build+e2e로만 확인
+- [x] 11. Vercel 미리보기 배포, 수동 확인 | **생략 (사용자 결정 2026-12-16)** — 카카오톡 인앱 등 실기기 확인, Vercel 미리보기 수동 확인 모두 안 함
 
 ## 지금 하던 일
-- 작업 9 완료(커밋 9cf1f3f, 기록 1bb9353). 다음은 작업 10: e2e, check:copy, 점검 에이전트(pii, scope, copy, spec) → /phase-close. 참고: pnpm db:seed의 수강 시작일이 실행일 기준이라 시드 지난 주차에는 학생이 미등록으로 계산되는 픽스처 차이가 있음(버그 아님, Phase 3 노트와 같은 종류).
+- Phase 5 닫기: 사용자가 작업 10·11 생략하고 병합을 지시(2026-12-16). `pnpm verify:fast`만 통과 확인(244 테스트), 로컬 e2e/build/점검 에이전트/수동 기기 확인 없이 보고서 작성 후 PR·병합 진행 중. 남은 위험은 보고서 7절에 기록.
 
 ## 막힌 것
 - 없음
@@ -36,3 +36,4 @@ updated: 2026-12-16 12:09
 | 3 | 2026-12-16 08:52 | 2026-12-16 09:32 | 한도 |  |
 | 4 | 2026-12-16 11:10 | 2026-12-16 11:20 | 한도 | 7 |
 | 5 | 2026-12-16 11:37 | 2026-12-16 21:05 | 컨텍스트 경고 | 8, 9 |
+| 6 | 2026-12-16 12:18 | 2026-12-16 12:19 | Phase 완료 |  |

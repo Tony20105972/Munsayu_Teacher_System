@@ -1,9 +1,9 @@
 # 진행표
 
-## 현재 Phase: 5
+## 현재 Phase: 6
 
-- 다음 할 일: Phase 5 작업 10 — e2e, check:copy, 점검 에이전트(pii, scope, copy, spec) → `/phase-close`
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010)
+- 다음 할 일: Phase 6 설계 문서(`docs/plan/phases/phase-6-admin.md`) 확인부터
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010; **Phase 5는 사용자 결정(2026-12-16)으로 작업 10·11(e2e, 점검 에이전트, 수동 확인) 생략하고 병합 — e2e·pii/scope/copy/spec 점검·실기기/카카오톡 인앱 확인이 모두 안 된 채로 main에 들어감, `docs/reports/phase-5.md` 7절**)
 
 ## 임시 결정
 
@@ -14,6 +14,14 @@
 | 2026-12-16 | 주간 문자 미리보기의 `{링크}`/`{기한}`은 공유 링크(Phase 5)가 없어 `config/cosmo/share.json`의 `reportBaseUrl` + 자리수만 맞춘 더미 토큰, 만료일은 주차 날짜 + `expiresInDays`로 계산한 값을 쓴다. 과제 부분 완료 문구(`n/총n개 완료`)는 `message-format.json`에 템플릿이 없어 직접 정함 | Phase 5에서 실제 토큰 생성 시 `src/server/feedback/board.ts`의 `previewLink`만 교체 |
 
 ## 기록
+
+### 2026-12-16 Phase 5 닫기 (작업 10·11 생략)
+
+- 사용자 결정: "10~11 생략하고 일단 main에 병합해줘." → e2e, 점검 에이전트(scope/pii/copy/spec), Vercel 미리보기 수동 확인을 모두 건너뛰고 보고서 작성 후 병합 진행
+- `pnpm verify:fast`만 재확인(typecheck/lint/test 244/guards 13+2 skip/check:copy 모두 통과), 전체 `pnpm verify`(build+e2e)는 로컬에서 돌리지 않음 — PR을 올리면 CI가 자동으로 돌리고, 실패하면 병합하지 않는 원칙은 유지
+- `docs/reports/phase-5.md` 작성: 완료 기준 3개 중 수동 확인이 필요한 부분은 '미확인'으로 정직하게 표시, 7절에 생략한 점검 목록과 남은 위험을 정리
+- `docs/runs/phase-5/state.md`의 작업 10·11을 "생략(사용자 결정)"으로 표시해 완료로 기록하지 않고 왜 끝났는지 남김
+- 다음은 PR 생성 → CI 확인 → 병합
 
 ### 2026-12-16 Phase 5 작업 9 — 내보내기와 발송 화면, 홈, 서랍 구역
 
