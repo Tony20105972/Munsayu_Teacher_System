@@ -27,10 +27,10 @@ export async function scopeFor(
   if (staff.role === "hq_admin") {
     return { kind: "all", staffId: staff.id };
   }
+  if (staff.branchId === null) {
+    throw new Error("branch_manager, teacher는 branchId가 있어야 한다");
+  }
   if (staff.role === "branch_manager") {
-    if (staff.branchId === null) {
-      throw new Error("branch_manager는 branchId가 있어야 한다");
-    }
     return { kind: "branch", staffId: staff.id, branchId: staff.branchId };
   }
   const assigned = await db
@@ -51,13 +51,9 @@ export async function scopeFor(
   };
 }
 
-// 지점 미배정 teacher(branchId null)는 어떤 branch_id와도 일치하지 않는다.
 export function branchCondition(scope: Scope, column: Column): SQL {
   if (scope.kind === "all") {
     return sql`true`;
-  }
-  if (scope.branchId === null) {
-    return sql`false`;
   }
   return eq(column, scope.branchId);
 }

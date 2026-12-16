@@ -116,6 +116,21 @@ describe("org actions", () => {
     expect(logs[0]!.action).toBe("staff.invite");
   });
 
+  it("본사도 지점 없이 강사를 초대하지 못한다", async () => {
+    await expect(
+      inviteStaff(
+        { ...hqScope, staffId: hqId },
+        {
+          name: "지점 없는 강사",
+          email: "no-branch-teacher@test.com",
+          role: "teacher",
+          branchId: null,
+        },
+        db,
+      ),
+    ).rejects.toThrow("지점을 선택하세요.");
+  });
+
   it("지점장은 자기 자신을 비활성화하지 못한다", async () => {
     await expect(
       setActive(managerAScope(), managerAId, false, db),

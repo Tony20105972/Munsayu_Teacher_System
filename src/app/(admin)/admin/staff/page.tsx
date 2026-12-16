@@ -103,14 +103,18 @@ export default async function StaffPage({
               <option value="branch_manager">지점장</option>
               <option value="hq_admin">본사</option>
             </select>
-            <select name="branchId" className={styles.input}>
-              <option value="">지점 선택 (강사는 나중에 배정 가능)</option>
-              {branchRows.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+            {branchRows.length === 0 ? (
+              <p className={styles.hint}>먼저 지점을 만들어 주세요.</p>
+            ) : (
+              <select name="branchId" className={styles.input} required>
+                <option value="">지점 선택</option>
+                {branchRows.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </>
         ) : (
           <p className={styles.hint}>

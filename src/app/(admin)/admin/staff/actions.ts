@@ -2,12 +2,25 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { PostgresError } from "postgres";
 import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { changeRole, inviteStaff, setActive } from "@/server/org/actions";
 import type { Role } from "@/server/auth/types";
 
+// DB 제약 위반은 SQL 원문이 아니라 사람이 읽을 문장으로 보여 준다.
+const DB_CONSTRAINT_MESSAGES: Record<string, string> = {
+  staff_branch_required: "지점을 선택하세요.",
+};
+
 function errorMessage(error: unknown): string {
+  if (error instanceof PostgresError) {
+    return (
+      (error.constraint_name &&
+        DB_CONSTRAINT_MESSAGES[error.constraint_name]) ||
+      "오류가 발생했습니다."
+    );
+  }
   return error instanceof Error ? error.message : "오류가 발생했습니다.";
 }
 

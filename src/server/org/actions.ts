@@ -71,8 +71,7 @@ export async function updateBranch(
   });
 }
 
-// inviteStaff: hq_admin은 모든 역할과 지점에 초대, teacher는 지점 미배정으로도 초대 가능.
-// branch_manager는 자기 지점 teacher만.
+// inviteStaff: hq_admin은 모든 역할과 지점에 초대. branch_manager는 자기 지점 teacher만.
 export async function inviteStaff(
   scope: Scope,
   input: InviteStaffInput,
@@ -89,7 +88,7 @@ export async function inviteStaff(
       notFound();
     }
   }
-  if (data.role === "branch_manager" && !data.branchId) {
+  if (data.role !== "hq_admin" && !data.branchId) {
     throw new Error("지점을 선택하세요.");
   }
 
