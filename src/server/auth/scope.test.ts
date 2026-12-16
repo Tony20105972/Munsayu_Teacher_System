@@ -57,6 +57,12 @@ describe("scope", () => {
         role: "teacher",
         branchId: branchB,
       },
+      {
+        email: "teacher-c@test.com",
+        name: "지점 미배정 강사",
+        role: "teacher",
+        branchId: null,
+      },
     ]);
   });
 
@@ -108,13 +114,40 @@ describe("scope", () => {
     });
   });
 
+  it("teacher는 지점 미배정이면 branchId null인 teacher scope를 받는다", async () => {
+    const teacher = (await db.select().from(staff)).find(
+      (r) => r.role === "teacher" && r.branchId === null,
+    )!;
+    const scope = await scopeFor(toStaff(teacher), db);
+    expect(scope).toEqual({
+      kind: "teacher",
+      staffId: teacher.id,
+      branchId: null,
+      classIds: [],
+    });
+  });
+
   it("branchCondition: all scope는 모든 지점 행을 돌려준다", async () => {
     const scope = { kind: "all" as const, staffId: "x" };
     const rows = await db
       .select()
       .from(staff)
       .where(branchCondition(scope, staff.branchId));
-    expect(rows.length).toBe(4);
+    expect(rows.length).toBe(5);
+  });
+
+  it("branchCondition: 지점 미배정 teacher scope는 아무 행도 안 돌려준다", async () => {
+    const scope = {
+      kind: "teacher" as const,
+      staffId: "x",
+      branchId: null,
+      classIds: [],
+    };
+    const rows = await db
+      .select()
+      .from(staff)
+      .where(branchCondition(scope, staff.branchId));
+    expect(rows.length).toBe(0);
   });
 
   it("branchCondition: branch scope는 자기 지점 행만 돌려준다", async () => {

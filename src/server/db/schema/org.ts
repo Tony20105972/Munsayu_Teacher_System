@@ -43,7 +43,7 @@ export const staff = app.table(
   (t) => [
     check(
       "staff_branch_required",
-      sql`${t.role} = 'hq_admin' or ${t.branchId} is not null`,
+      sql`${t.role} != 'branch_manager' or ${t.branchId} is not null`,
     ),
   ],
 );

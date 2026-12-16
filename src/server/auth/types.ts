@@ -12,4 +12,9 @@ export type Staff = {
 export type Scope =
   | { kind: "all"; staffId: string }
   | { kind: "branch"; staffId: string; branchId: string }
-  | { kind: "teacher"; staffId: string; branchId: string; classIds: string[] };
+  | {
+      kind: "teacher";
+      staffId: string;
+      branchId: string | null;
+      classIds: string[];
+    };
