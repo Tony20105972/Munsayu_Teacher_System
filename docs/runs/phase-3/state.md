@@ -5,7 +5,7 @@ branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
 session: 11
 started: 2026-12-15 09:34
-updated: 2026-12-16 02:00
+updated: 2026-12-16 02:06
 ---
 # Phase 3 실행 상태
 
@@ -25,7 +25,7 @@ updated: 2026-12-16 02:00
 - [ ] 13. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 사용자가 작업분할 지시함(아직 state.md 작업목록 미반영): 10→10(모바일 캡처·시안 비교)+11(PC 캡처·시안 비교)로 쪼개고 뒤 번호 밀기, 12(반과 학생 열/서랍 그래프/홈 카드)는 셋으로 쪼개기, 기존 artifacts/screens 캡처만 쓰고 재캡처·시안HTML 읽기 금지, 차이는 고칠것/의도한차이로만 기록 후 완료처리, 루트 .tmp-* 삭제. 지금까지 한 일: t_record_55bdca93..._mobile.png vs mockup_record_mobile.png 비교 시작함(최종 결론 아직 안 냄). 눈에 띈 차이 후보 - (A)상단 탭 홈/반과학생만 있고 수업기록·과제관리·원고사진 탭 없음(Phase3 범위라 의도한 차이로 보임), (B)개발용 '가짜 강사 로그아웃' 바(의도한 차이, dev전용), (C)반 이름 '예비6'(구현) vs '예비초6'(시안) 표기 차이 확인 필요, (D)출결 버튼 배치: 시안은 출석 단독 위/지각·결석 아래 2단, 구현은 출석·지각·결석 한 줄 — 고칠 것인지 확인 필요, (E)과제 체크: 구현은 '마감 과제'+체크박스 1개(독서록 1장), 시안은 '과제 (N주차에 낸 것)'+체크박스 여러개(책읽기/독해문제/고쳐쓰기) — phase-3-lessons.md 86줄 사양은 '마감 과제 체크'(단수)라 구현이 맞을 수 있음, 시안은 과제관리 화면과 연동된 복수 과제 예시일 수 있어 재확인 필요, (F)중요: 구현 캡처에 학생카드별 '어휘 시험 OO/20' 점수 입력칸이 전혀 안 보임(김민준 카드 등) — 사양 86줄은 '어휘 점수'가 학생카드에 있어야 한다고 명시, Next.js 개발자 도구 동그라미(N 아이콘)가 일부 가려서 안 보이는 것일 수도 있음 — StudentCard 컴포넌트 코드를 직접 봐서 확인 필요(이게 진짜 버그면 작업10을 막는 큰 발견). 다음 세션: (1)StudentCard.tsx 읽어서 어휘 점수 필드 실제 렌더 여부 확인, (2)위 차이들 고칠것/의도한차이 확정, (3)state.md 작업목록 분할 반영(10/11/12~14 재번호, e2e는 16), (4)desktop 캡처 vs mockup_COSMO_강사페이지_시안_desktop.png 비교(단, 이 시안은 해시탭이라 record 탭 desktop 시안이 없을 수 있음 — 없으면 그 사실만 적고 비교 생략), (5)작업10·11 완료처리, (6)루트 .tmp-capture.mjs/.tmp-inspect.ts/.tmp-seed-assignment.ts 삭제(커밋에 포함 금지 확인), (7)unblock.
+- 작업10(ui-check) 조사 완료, 코드 수정은 아직 안 함. 확정: (C)반이름 '예비6'이 맞음(roster import 테스트들이 '예비6 논리반' 씀, 시안 '예비초6'은 시안 자체 샘플 텍스트일 뿐) → 의도한 차이. (D)출결 버튼 가로 1줄 배치 유지 결정(임시 결정: 되돌리기 쉬움, 390px 스크롤 없음, 기능 동일) → docs/progress.md에 임시 결정으로 적을 것. (E)마감 과제 체크 1개만 보임은 버그 아님: StudentCard가 student.dueAssignments 배열을 그대로 map 하므로 여러 개면 여러 체크박스 나옴. 시드 데이터에 이 주차 과제가 1개뿐이라 그런 것(의도한 차이, 테스트 데이터 차이일 뿐). (F)★진짜 버그 확정★: 학생 카드에 어휘 점수 입력칸이 전부 안 보임. 원인: StudentCard는 board.assessments(실제 DB assessments 행)만 렌더하는데, vocab assessment는 LessonInfoCard의 '어휘 시험 만점' 입력을 강사가 한 번 고쳐야 setVocabMaxScoreAction→ensureAssessment로 비로소 생성됨(src/app/(teacher)/t/record/actions.ts:18-25). 새로 만들어진 주차는 이 입력을 건드리기 전까지 assessments가 비어 있어 점수 칸 자체가 전부 안 뜸. 사양(phase-3-lessons.md 64,86줄)은 '어휘는 주차당 1개, 기본 만점 20'이라 주차 생성 시 자동 존재해야 함(독해/논술과 달리 '평가 추가' 버튼 없이). 다음 세션: 1)src/server/lessons/queries.ts의 ensureWeek(또는 getWeekBoard)에서 vocab assessment를 기본값 20으로 자동 생성하도록 고치기(ensureAssessment 재사용), board.test.ts에 케이스 추가, pnpm test. 2)고친 뒤 StudentCard에 어휘 점수 칸 뜨는지 재확인(이번엔 재캡처 필요, 수정 검증이라 예외). 3)docs/runs/phase-3/answers.md에 이번 작업분할 지시 내용 기록(아직 안 적음, state.md '지금 하던 일' 참고). 4)state.md 작업목록: 10→10(모바일)+11(PC), 12(반과학생/서랍그래프/홈카드)를 셋으로, e2e 번호 밀기. 5)task11: artifacts/screens/mockup_COSMO_강사페이지_시안_desktop.png이 record 탭인지 확인(해시탭 시안이라 아닐 수 있음, 아니면 '비교 생략'만 적고 끝). 6)위 다 끝나면 작업10·11 완료처리, unblock. 루트 .tmp-* 파일은 이번 확인 시점에 이미 없음(깨끗함).
 
 ## 막힌 것
 - 두 세션 연속 완료한 작업 없음 (작업 10): 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
