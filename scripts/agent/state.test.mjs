@@ -73,6 +73,26 @@ test('state: 두 세션 연속 진척 없으면 막힘', () => {
   assert.match(show, /blocked/); assert.match(show, /두 세션 연속 완료한 작업 없음 \(작업 2\)/);
 });
 
+test('state: 세션당 작업 수 한도에 닿으면 체크포인트 안내', () => {
+  const d = repo();
+  run(d, 'state.mjs', 'init', '0');
+  // budget.json이 없으면 기본 3개: 1개 끝나도 안내 없음
+  assert.doesNotMatch(run(d, 'state.mjs', 'done', '1', 'abcdef1234'), /세션 작업 한도/);
+  run(d, 'state.mjs', 'session-end', '작업 수'); run(d, 'state.mjs', 'show');
+  mkdirSync(path.join(d, '.claude'), { recursive: true });
+  writeFileSync(path.join(d, '.claude/budget.json'), '{"tasksPerSession": 1}');
+  // 남은 작업이 없으면 안내 대신 닫기로 간다
+  assert.doesNotMatch(run(d, 'state.mjs', 'done', '2', 'bcdef12345'), /세션 작업 한도/);
+});
+
+test('state: 한도 도달 시 남은 작업이 있으면 /checkpoint 안내', () => {
+  const d = repo();
+  mkdirSync(path.join(d, '.claude'), { recursive: true });
+  writeFileSync(path.join(d, '.claude/budget.json'), '{"tasksPerSession": 1}');
+  run(d, 'state.mjs', 'init', '0');
+  assert.match(run(d, 'state.mjs', 'done', '1', 'abcdef1234'), /세션 작업 한도\(1개\) 도달.*\/checkpoint/);
+});
+
 test('phase-report: 사실 파일 생성', () => {
   const d = repo();
   run(d, 'state.mjs', 'init', '0');
