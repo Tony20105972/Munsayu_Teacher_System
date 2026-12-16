@@ -17,11 +17,11 @@ updated: 2026-12-16 07:17
 - [x] 3. honorific, validate, effective + 테스트 | 확인: 단위 테스트
 - [x] 4. board, actions + 테스트 | 확인: `actions.test.ts`
 - [x] 5. 수업 기록 버튼, 주간 피드백 화면, 메뉴 배지 | 확인: `/ui-check` (시안 비교, 차이는 기록)
-- [ ] 6. e2e | 확인: `pnpm test:e2e`
+- [x] 6. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
 
-- 작업 5 완료(`docs/progress.md` 2026-12-16 "Phase 4 작업 5" 기록 참고). 차이 3건 모두 의도한 차이로 확정, 코드 수정 없음. 다음: 작업 6 e2e — `tests/e2e/feedback.spec.ts`: 수업 기록 → 피드백 쓰기 → 문장 모음으로 채우기 → 고치기 → 승인 → 상태 '승인됨', 390px에서 가로 스크롤 없음 (phase-4-feedback.md 73행).
+- 설계된 작업 6/6 모두 완료. `tests/e2e/feedback.spec.ts` 추가(mobile 390px, 결석 제외/문장 모음 채우기/코멘트 고치기/승인/승인 취소 버튼 전환/가로 스크롤 없음 확인), `pnpm verify:fast` 통과(typecheck, lint, test 205, guards 13+2 skip, check:copy). 다음 세션: `/phase-close`로 완료 기준 확인(85행), 점검 에이전트(scope/pii/copy/spec) 실행, `pnpm verify`(빌드+전체 e2e), 보고서 `docs/reports/phase-4.md` 작성, PR 생성·CI 확인 후 병합.
 
 ## 막힌 것
 
