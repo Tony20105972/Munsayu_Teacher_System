@@ -2,7 +2,8 @@ import "server-only";
 import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { formatKoreanDate, weekLabel } from "@/lib/date";
+import { formatKoreanDate } from "@/lib/date";
+import type { WeeklyReportView, WritingStage } from "@/lib/report-types";
 import type { Scope } from "@/server/auth/types";
 import { config } from "@/server/config";
 import { db as defaultDb } from "@/server/db/client";
@@ -37,39 +38,9 @@ import { defaultIncluded } from "./media-selection";
 import { hashToken } from "./tokens";
 
 type Db = PgDatabase<PgQueryResultHKT>;
-type Stage = "draft" | "marked" | "final";
+type Stage = WritingStage;
 
-export type WeeklyReportView = {
-  header: {
-    studentName: string;
-    branchName: string;
-    className: string;
-    dateLabel: string;
-  };
-  kpis: {
-    vocab: { value: string; note: string | null };
-    homework: { value: string; note: string | null };
-  };
-  lesson: { topic: string; note: string } | null;
-  notes: { strength: string; improve: string };
-  comment: { teacherName: string; paragraphs: string[] };
-  writing: {
-    title: string;
-    defaultTab: Stage;
-    stages: Partial<
-      Record<Stage, { url: string; width: number; height: number }>
-    >;
-    correctionNotes: string[];
-  }[];
-  gallery: {
-    kind: "worksheet" | "board" | "other";
-    url: string;
-    thumbUrl: string;
-    caption: string | null;
-  }[];
-  homeQuestion: { text: string; guide: string } | null;
-  footer: { phone: string | null; expiryText: string };
-};
+export type { WeeklyReportView } from "@/lib/report-types";
 
 function parseDateOnly(value: string): Date {
   const [year, month, day] = value.split("-").map(Number);
@@ -396,7 +367,7 @@ export async function buildWeeklyView(
       studentName: student.name,
       branchName: branch.name,
       className: cls.name,
-      dateLabel: weekLabel(parseDateOnly(week.date)),
+      dateLabel: formatKoreanDate(parseDateOnly(week.date)),
     },
     kpis: {
       vocab: vocabKpi(vocab, vocabCompare),
@@ -467,7 +438,8 @@ export async function getWeeklyPreview(
   scope: Scope,
   draftId: string,
   db: Db = defaultDb,
-): Promise<WeeklyReportView> {
-  await loadDraftContext(scope, draftId, db);
-  return buildWeeklyView(db, draftId, { mode: "preview" });
+): Promise<{ view: WeeklyReportView; approved: boolean }> {
+  const { draft } = await loadDraftContext(scope, draftId, db);
+  const view = await buildWeeklyView(db, draftId, { mode: "preview" });
+  return { view, approved: draft.status === "approved" };
 }

@@ -34,6 +34,7 @@ export const messageFormatSchema = z.object({
     printFooter: z.string(),
     expiry: z.string(),
     expired: z.string(),
+    unavailable: z.string(),
   }),
 });
 
