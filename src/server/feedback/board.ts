@@ -69,7 +69,7 @@ export async function getPreviousWeek(
   return row ?? null;
 }
 
-async function getPreviousVocabPercent(
+export async function getPreviousVocabPercent(
   classId: string,
   beforeDate: string,
   studentId: string,

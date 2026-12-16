@@ -21,4 +21,5 @@ export type AuditAction =
   | "media.upload"
   | "media.archive"
   | "media.notes_edit"
-  | "report_media.toggle";
+  | "report_media.toggle"
+  | "share.revoke";
