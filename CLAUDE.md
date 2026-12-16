@@ -18,8 +18,8 @@
 
 ## 컨텍스트와 실행 시간
 - 세션을 시작하면 훅이 진행 중인 Phase 상태 몇 줄을 넣어 준다. 문서를 처음부터 읽지 않는다
-- 컨텍스트가 `.claude/budget.json`의 `warnTokens`(110k)를 넘으면 경고: 지금 작업만 끝내고 `/checkpoint`
-- `stopTokens`(140k)를 넘으면 체크포인트에 필요한 도구(상태 파일, 커밋, 푸시) 말고는 훅이 막는다. 새 세션에서 `/resume`
+- 컨텍스트가 `.claude/budget.json`의 비율(warnRatio × contextWindow)을 넘으면 경고: 지금 작업만 끝내고 `/checkpoint`
+- 비율(stopRatio × contextWindow)을 넘으면 체크포인트에 필요한 도구(상태 파일, 커밋, 푸시) 말고는 훅이 막는다. 새 세션에서 `/resume`
 - 작업이 바뀌면 `/clear`. 넓은 검색은 탐색 하위 에이전트에게 맡기고 결론만 받는다
 - 사람 없이 끝까지: `scripts/agent/loop.sh N` (세션마다 새 컨텍스트)
 
