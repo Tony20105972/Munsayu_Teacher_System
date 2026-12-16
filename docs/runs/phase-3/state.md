@@ -3,9 +3,9 @@ phase: 3
 status: running
 branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
-session: 11
+session: 12
 started: 2026-12-15 09:34
-updated: 2026-12-16 04:31
+updated: 2026-12-16 04:37
 ---
 # Phase 3 실행 상태
 
@@ -28,7 +28,7 @@ updated: 2026-12-16 04:31
 - [ ] 16. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 작업10 완료(출결 버튼/과제 체크/결석 문구는 버그 아님 확정, 임시저장 버튼과 반 이름 표기는 사용자 확인 결과 현재 상태 유지). 다음 세션: 작업11 `/ui-check` PC(1366px) — 같은 화면(/t/record/[weekId])을 1366px로 비교.
+- 작업11 /ui-check PC(1366px) 진행 중: 실제 캡처(t_record_..._desktop.png, 12-16 12:30 생성, 코드 변경 없어 유효)와 시안 데스크톱 캡처(.tmp-mockup-record-desktop.mjs로 새로 생성, docs/design/mockups HTML을 #record 탭으로 열어 1366x900 캡처 → artifacts/screens/mockup_record_desktop.png)를 확보하고 1차 비교함. 출결버튼 세로배치/과제체크 개수/결석문구/임시저장버튼/반이름표기 5개는 작업10과 동일 원인(시안 자체 CSS 충돌, 픽스처 데이터 차이, 사용자 확인됨)이라 데스크톱에서도 재론 불필요. 새로 눈에 띈 것(미확정, 다음 세션에서 코드 확인 필요): 시안에는 각 학생 '관찰 메모' 칸 옆에 '음성 입력' 버튼이 있는데(모바일 시안에도 동일하게 있음, 작업10 때는 5개 목록에 없었음) 구현 캡처에는 보이지 않음 — 이게 Phase 9(AI) 범위라 Phase 3에는 없는 게 맞는지, 아니면 음성 입력 자체는 AI가 아니라 Phase 3에 있어야 하는 기능인지 docs/plan/phases/phase-3-lessons.md와 teacher-screens.md 확인 필요. 그 외 데스크톱 전용 레이아웃(가로 스크롤, 카드 폭, 정렬) 비교는 아직 못 함. .tmp-mockup-record-desktop.mjs는 지우지 않음(다음 세션에 재사용 가능, 작업 확정되면 task10처럼 정리).
 
 ## 막힌 것
 - 없음
@@ -47,3 +47,4 @@ updated: 2026-12-16 04:31
 | 9 | 2026-12-15 12:39 | 2026-12-15 12:45 | 한도 | 9 |
 | 10 | 2026-12-15 12:47 | 2026-12-15 12:52 | 한도 |  |
 | 11 | 2026-12-16 01:50 | 2026-12-16 01:54 | 한도 | 10 |
+| 12 | 2026-12-16 04:34 | 2026-12-16 04:37 | 한도 |  |
