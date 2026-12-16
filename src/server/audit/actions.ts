@@ -12,4 +12,5 @@ export type AuditAction =
   | "guardian.upsert"
   | "enrollment.move"
   | "roster.import_apply"
-  | "roster.export";
+  | "roster.export"
+  | "assignment.archive";

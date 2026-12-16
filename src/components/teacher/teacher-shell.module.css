@@ -107,6 +107,42 @@
   color: var(--navy-900);
 }
 
+.ctx {
+  font-weight: 900;
+  font-size: 16px;
+  color: var(--navy-900);
+}
+
+.select {
+  border: 1px solid var(--line-200);
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: #fff;
+}
+
+.save {
+  font-size: 12px;
+  color: var(--slate-600);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.retryButton {
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-badge);
+  background: #fff;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--slate-600);
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  background: var(--gray-50);
+}
+
 .sp {
   flex: 1;
 }

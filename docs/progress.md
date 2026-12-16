@@ -1,9 +1,9 @@
 # 진행표
 
-## 현재 Phase: 3
+## 현재 Phase: 4
 
-- 다음 할 일: Phase 3 설계 문서(`docs/plan/phases/phase-3-*.md`)의 멈춤 항목 확인부터
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절)
+- 다음 할 일: Phase 4 설계 문서(`docs/plan/phases/phase-4-*.md`)의 멈춤 항목 확인부터
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010)
 
 ## 임시 결정
 
@@ -12,6 +12,79 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-16 Phase 3 PR에 권한 모델 결정 반영
+
+- 사용자 결정(ADR 0010): 쓰기는 역할과 상관없이 `staff_class_assignments`에 그 반 담당으로 있어야 통과. `src/server/auth/scope.ts`에 `assertCanWriteClass(scope, classId, db)` 추가 — hq_admin도 예외 없음
+- 수업 기록·점수·과제 쓰기 함수 9개(`saveRecord`, `setScore`, `createAssignment`, `updateAssignment`, `archiveAssignment`, `toggleStatus`, `ensureWeek`, `updateWeekInfo`, `ensureAssessment`)에 기존 `assertClass`와 함께(또는 대신) 적용
+- 테스트: `scope.test.ts`에 담당 지점장 통과/비담당 지점장 404/본사 비담당 404/담당 강사 통과 4개 추가. 기존 `board.test.ts`/`score.test.ts`/`assignments/queries.test.ts`의 teacher scope fixture는 `scope.classIds`만 있고 `staff_class_assignments` 행이 없어 깨졌던 것을 fixture에 행을 추가해 고침
+- `docs/spec/teacher-screens.md` 권한 절, `docs/plan/backlog.md`(결정 필요 항목 삭제), `docs/reports/phase-3.md` 7·8절 갱신
+- `pnpm verify:fast` 통과. Phase 3 PR(#17)에 커밋해 CI 통과 후 병합 예정
+
+### 2026-12-16 Phase 3 닫기
+
+- `pnpm verify` 통과(typecheck, lint, test 171, guards 13+2 skip, check:copy, build, e2e 11). e2e `roster.spec.ts`에서 두 가지 버그를 고쳐 통과시킴: (1) `beforeAll` 정리가 classes를 지울 때 Phase 3가 추가한 `class_weeks`/`lesson_records`/`assessments`/`assessment_results`/`assignments`/`assignment_status`를 먼저 지우지 않아 FK 위반 — 정리 순서에 추가. (2) "담당 강사 저장"이 서버 액션(fetch 기반)이라 클릭이 완료를 기다리지 않아, 동시에 다른 e2e 파일이 돌 때 배정이 끝나기 전에 강사로 로그인해 "담당 반 없음"으로 보이는 경합 — 클릭을 POST 응답과 함께 기다리도록 수정
+- 점검 에이전트 4개(scope, pii, copy, spec) 완료. **scope-auditor가 높음 등급 IDOR 3건 발견해 바로 고침**: `saveRecord`(lessons), `setScore`(assessments), `createAssignment`/`updateAssignment`/`toggleStatus`(assignments)가 반(classId)·주차(weekId)·과제(assignmentId)의 scope는 검사하면서 같이 받는 `studentId`가 그 반에 실제 등록된 학생인지는 검사하지 않아, 강사가 자기 반/주차에 임의의 studentId로 출결·메모·점수·과제 완료 기록을 써넣으면 그 학생의 실제 담당 강사가 보는 집계(`completionRate`, `vocabHistory`)에 섞여 들어갈 수 있었음. `src/server/auth/scope.ts`에 `assertEnrolledInClass(studentId, classId, db)`를 추가해 네 함수 모두에 적용하고 회귀 테스트 4개 추가(`board.test.ts`, `score.test.ts`, `assignments/queries.test.ts`)
+- pii-auditor는 문제 없음(메모 원문·이름·전화번호가 로그/URL/AI 요청으로 새는 곳 없음), 다만 copy-reviewer·spec-checker와 공통으로 `t/record/[weekId]/page.tsx`의 안내문 "관찰 메모는 짧게 써도 AI가 문장으로 정리합니다"가 Phase 1~8 AI 기능 금지(AGENTS.md 규칙 3, ADR 0009)를 어기는 것으로 지적 → AI 언급을 빼고 "관찰 메모는 짧게 써도 됩니다."로 고침
+- spec-checker가 "학생별 과제" 카드에 시안의 종류 표시(`기타` pill)가 빠진 것을 지적 → "반 공통 과제"와 같은 `기타` pill을 추가해 통일(작업 12의 임시 결정 — 빠른 추가에 종류 선택이 없어 항상 기타로 저장 — 과 일관되게)
+- 나머지 지적은 고치지 않고 이유와 함께 `docs/plan/backlog.md`에 적음: (1) 지점장/본사가 `requireRole` 없이 강사 쓰기 액션을 그대로 호출할 수 있는 것 — Phase 1부터 있던 패턴이고 권한 모델 변경은 사용자 결정 필요. (2) 상단 `ClassWeekBar`(쿠키)와 `/t/students`의 자체 반 탭(쿼리)이 따로 노는 것 — Phase 3가 상단 바를 추가하며 드러난 불일치. (3) `StudentsTable`의 "상태" 열이 사양/시안에 없는 것 — Phase 2부터 있던 것
+- `docs/reports/phase-3.md` 작성. 다음은 Phase 4
+
+### 2026-12-16 Phase 3 작업 10 `/ui-check` 모바일(390px) — `/t/record/[weekId]`
+
+- 재캡처본(`t_record_..._mobile.png`)과 시안(`mockup_record_mobile.png`)을 비교해 지난 세션이 남긴 5개 차이를 모두 확정. 코드 수정 없음
+  1. 출결 버튼 배치(시안은 세로 2단, 구현은 가로 한 줄): 시안 HTML에서 출결 버튼 div에 `class="seg att"`가 붙어있는데, 같은 CSS 파일에 전혀 다른 용도(사진 선택 위젯)로 쓰는 `.att{display:grid;...}` 규칙이 `.seg`보다 뒤에 있어 의도치 않게 그리드로 겹쳐 적용된 것 — **시안 자체의 CSS 클래스 충돌 버그**. 시안의 다른 모든 `.seg`(상단 탭, "2026년 12월" 토글 등)는 가로 한 줄 pill로 렌더링되고, 구현(가로 한 줄)이 의도된 디자인과 일치 → 수정 안 함
+  2. 과제 체크 개수(시안 3개, 구현 1개): `StudentCard.tsx`는 이미 `dueAssignments` 배열 전체를 체크박스로 렌더링해 여러 개를 지원함. 이번 캡처 픽스처 데이터에 그 주 마감 과제가 1개뿐이라 1개만 보인 것 — 구현 정상, 픽스처 데이터 차이 → 수정 안 함
+  3. 결석 학생 안내 문구: `StudentCard.tsx:125-128`에 시안과 동일한 문구가 이미 있음 — 확인 완료, 문제 없음
+  4. 임시저장/AI 정리 버튼: 사용자 확인 결과 자동저장으로 대체, 버튼 없음이 맞음(현재 상태 유지) — Phase 3는 AI 없음(AGENTS.md 규칙 3)과 일치
+  5. 반 이름/주차 표기 차이(시안 '예비초6 논리반'/'3주 12월 19일(토)', 구현 '예비6 논리반'/'12월 3주차'): 사용자 확인 결과 픽스처 데이터 차이, 코드는 정상
+- 작업 10 완료 처리. 다음은 작업 11 `/ui-check` PC(1366px)
+
+### 2026-12-16 Phase 3 작업 11 `/ui-check` PC(1366px) — `/t/record/[weekId]`
+
+- 데스크톱(1366px) 캡처와 시안(`mockup_record_desktop.png`)을 비교. 작업 10의 5개 항목(출결 버튼 배치, 과제 체크 개수, 결석 문구, 임시저장 버튼, 반 이름 표기)은 같은 원인으로 데스크톱에서도 재확인, 재론 불필요
+- 음성 입력 버튼 차이는 버그 아님으로 확정 — `docs/spec/teacher-screens.md`(31행), `phase-3-lessons.md`(7행)에 Phase 8 전 숨김이 명시된 사양, 구현이 맞음
+- 사이드바 비교: 구현은 홈/수업/반과 학생만, 시안은 수업 기록/과제 관리/리포트/AI 피드백 검토/내보내기와 발송/월간 리포트까지 포함 — 버그 아니고 아직 안 만든 후속 Phase 기능이라 예상된 차이 (모바일 때와 같은 논리)
+- 데스크톱 전용 레이아웃(가로 스크롤, 카드 폭, 정렬) 확인: 가로 스크롤 없음, 카드 폭/정렬 시안과 일치. 추가 차이 없음
+- 작업 11 완료 처리. 다음은 작업 12 과제 관리 화면
+
+### 2026-12-16 Phase 3 작업 12 과제 관리 화면 `/t/homework`
+
+- `src/server/assignments/queries.ts`에 `listDueWithStatus` 추가(스코프 검사 포함, 테스트 추가). 그 위에 반 공통 과제(추가/수정), 학생별 과제(추가/수정), 이번 주 마감 과제 완료 체크표(학생 × 과제, 칸 클릭 토글, n/총 요약) 화면 구성
+- 빠른 추가 입력창에는 종류(kind) 선택이 없어 종류는 항상 `other`("기타" 표시)로 저장 — 임시 결정. 되돌리는 법: 추가 행에 종류 select를 붙이면 됨
+- 사이드바에 "수업 기록", "과제 관리" 링크를 추가(`nav.ts`) — 이전 작업(6~10)에서 `/t/record`가 구현됐는데도 사이드바 링크가 빠져 있던 것을 함께 바로잡음
+- `/ui-check` 모바일(390px), PC(1366px): 로그인 캡처로 시안과 비교. 2단 카드 배치, 완료 체크표 열 구성, 문구 모두 일치. 모바일은 구현이 1단으로 접히는데 시안은 2단 그리드가 390px에서 접히지 않아 가로 스크롤이 생김(시안 자체의 반응형 누락) — 구현(1단)이 맞음, 수정 안 함(작업 10/11과 같은 유형의 시안 쪽 문제)
+- 학생별 과제/완료 체크표가 빈 화면으로 보인 것은 개발 DB에 이번 주 개인 과제·이번 주 마감 과제가 아직 없어서(픽스처 데이터 차이) — 로그인 스모크 테스트로 추가·수정이 실제로 반영되는 것은 확인함
+- 작업 12 완료 처리. 다음은 작업 13 반과 학생 열
+
+### 2026-12-16 Phase 3 작업 13 반과 학생 열 — 최근 어휘, 과제 완료율
+
+- `/t/students` 표에 '최근 어휘'(작은 선 그래프 + 최근 % , `src/components/teacher/VocabSpark.tsx`)와 '과제 완료율'(막대 + %) 열 추가. 서랍에 '어휘 성취도 (최근 4주)' 큰 그래프 + 주차 날짜 추가
+- 기존 `vocabHistory`(어휘), `completionRate`(과제, 최근 28일 창) 서버 함수를 그대로 재사용 — 새 서버 로직 없음. 과제 완료율 창은 어휘 4주 창과 맞춰 28일로 임시 결정(되돌리는 법: `RECENT_WINDOW_DAYS` 상수만 바꾸면 됨)
+- `/ui-check` 모바일/PC: 표 자체는 기존 Phase 2 레이아웃 그대로라 가로 스크롤은 표 안쪽 스크롤(기존 동작, 새로 생긴 문제 아님)만 있고 페이지 전체 스크롤은 없음
+- 개발 DB에는 이번 주 어휘 점수·마감 과제 기록이 있는 학생이 없어 두 열 모두 "기록 없음"/"과제 없음" 빈 상태로 보임(표시 자체는 정상 동작) — 코드 리뷰로 최근 % 계산(배열에서 뒤에서부터 null 아닌 값 찾기)과 막대 폭 계산을 확인함
+- 작업 13 완료 처리. 다음은 작업 14 서랍 그래프
+
+### 2026-12-16 Phase 3 작업 14 서랍 그래프 확인
+
+- 서랍 그래프(어휘 성취도 최근 4주)는 작업 13에서 이미 구현됨 — 이번 작업은 `/ui-check`로 서랍을 열어 확인만 함
+- 모바일(390px), PC(1366px) 모두 행을 눌러 서랍이 열리고 "어휘 성취도 (최근 4주)" 카드가 시안과 같은 제목, 위치로 보임. 가로 스크롤 없음
+- 개발 DB에 해당 학생의 이번 주 기록이 없어 "기록이 없습니다." 빈 상태로 보임 — 빈 값 처리 정상 동작 확인, 코드 수정 없음
+- 작업 14 완료 처리. 다음은 작업 15 홈 카드
+
+### 2026-12-16 Phase 3 작업 15 홈 카드 `/t`
+
+- Phase 1 때 빈 자리였던 `/t` 홈을 "이번 주 수업 기록 n/m명 입력" 카드 + "수업 기록 바로 가기" 링크 하나로 채움. 전체 홈(진행 단계, 숫자 카드, 지금 할 일)은 사양대로 Phase 5에서 만듦 — 지금은 이 카드만
+- n/m은 `getWeekBoard`의 학생 목록에서 출결 기록이 있는 인원/전체 인원으로 계산(새 서버 로직 없음, 기존 함수 재사용)
+- `/ui-check` 모바일/PC: 가로 스크롤 없음, 카드 모양이 다른 화면의 카드와 일치. 담당 반 데이터가 이번 주 등록 학생과 안 맞아 0/0명으로 보이는 것은 기존에 알려진 픽스처 날짜 차이(작업 13 노트와 같은 원인), 코드는 정상
+- 작업 15 완료 처리. 다음은 작업 16 e2e
+
+### 2026-12-16 Phase 3 작업 16 e2e `tests/e2e/record.spec.ts`
+
+- 설계 문서 5절 그대로: 전용 지점·반·학생 6명을 DB에 직접 심고 강사 로그인 → `/t/record`에서 6명 결석 처리 → 저장 확인 → 새로고침 → 그대로 남는지, 가로 스크롤 없는지 확인. mobile 프로젝트에서만 실행(OTP 메일함 경합 방지, 390px 요구사항과도 맞음)
+- `pnpm test:e2e` 전체 20개 중 11개 통과, 9개는 프로젝트 제한으로 정상 skip, 실패 없음
+- `pnpm verify` 실행(빌드, e2e 포함) 예정 — Phase 닫기 전 확인
+- 작업 16 완료 처리로 Phase 3 설계된 작업 모두 끝. 다음은 `/phase-close`
 
 ### 2026-12-15 Phase 2 닫기
 

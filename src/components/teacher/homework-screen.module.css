@@ -1,0 +1,163 @@
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.cardWide {
+  margin-top: 14px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy-900);
+  margin-bottom: 12px;
+}
+
+.muted {
+  color: var(--slate-600);
+  font-size: 13px;
+}
+
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-200);
+  font-size: 13.5px;
+}
+
+.todo:last-child {
+  border-bottom: 0;
+}
+
+.pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-badge);
+  background: var(--blue-50, #eef2ff);
+  color: var(--navy-900);
+  flex-shrink: 0;
+}
+
+.name {
+  font-weight: 700;
+  color: var(--navy-900);
+  width: 56px;
+  flex-shrink: 0;
+}
+
+.title {
+  flex: 1;
+}
+
+.input {
+  border: 1px solid var(--line-200);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 13.5px;
+}
+
+.select {
+  border: 1px solid var(--line-200);
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 13px;
+  width: 110px;
+  flex-shrink: 0;
+}
+
+.addRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.addBtn {
+  border: 1px solid var(--line-200);
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy-900);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.matrixWrap {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.matrix th,
+.matrix td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-200);
+  white-space: nowrap;
+}
+
+.matrix th {
+  text-align: left;
+  color: var(--slate-600);
+  font-size: 12.5px;
+}
+
+.center {
+  text-align: center;
+}
+
+.toggleBtn {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.okDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tint-green);
+  color: #226e5c;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.noDot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--line-200);
+}

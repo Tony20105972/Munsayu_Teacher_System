@@ -1,0 +1,50 @@
+import { requireStaff } from "@/server/auth/session";
+import { scopeFor } from "@/server/auth/scope";
+import { getWeekBoard } from "@/server/lessons/queries";
+import { LessonInfoCard } from "@/components/teacher/LessonInfoCard";
+import { StudentCard } from "@/components/teacher/StudentCard";
+import styles from "@/components/teacher/record-screen.module.css";
+
+export default async function TeacherRecordWeekPage({
+  params,
+}: {
+  params: Promise<{ weekId: string }>;
+}) {
+  const staff = await requireStaff();
+  const scope = await scopeFor(staff);
+  const { weekId } = await params;
+
+  const board = await getWeekBoard(scope, weekId);
+  const vocab = board.assessments.find((a) => a.kind === "vocab");
+  const extraAssessments = board.assessments.filter(
+    (a): a is typeof a & { kind: "reading" | "writing" } =>
+      a.kind === "reading" || a.kind === "writing",
+  );
+
+  return (
+    <section>
+      <h1 className={styles.title}>수업 기록</h1>
+      <p className={styles.lead}>
+        수업이 끝나면 여기에 적습니다. 관찰 메모는 짧게 써도 됩니다.
+      </p>
+      <LessonInfoCard
+        weekId={board.week.id}
+        topic={board.week.topic}
+        topicNote={board.week.topicNote}
+        homeQuestion={board.week.homeQuestion}
+        vocabMaxScore={vocab?.maxScore ?? null}
+        extraAssessments={extraAssessments}
+      />
+      <div>
+        {board.students.map((student) => (
+          <StudentCard
+            key={student.id}
+            weekId={board.week.id}
+            student={student}
+            assessments={board.assessments}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}

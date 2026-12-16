@@ -9,6 +9,7 @@ import {
   students,
 } from "@/server/db/schema";
 import {
+  assertCanWriteClass,
   assertClass,
   assertStudent,
   branchCondition,
@@ -246,9 +247,10 @@ describe("scope (반, 학생)", () => {
     classA2 = insertedClasses[1]!.id;
     classB1 = insertedClasses[2]!.id;
 
-    await db
-      .insert(staffClassAssignments)
-      .values([{ staffId: teacherA.id, classId: classA1 }]);
+    await db.insert(staffClassAssignments).values([
+      { staffId: teacherA.id, classId: classA1 },
+      { staffId: managerA.id, classId: classA2 },
+    ]);
 
     const insertedStudents = await db
       .insert(students)
@@ -408,5 +410,38 @@ describe("scope (반, 학생)", () => {
       branchId: branchA,
     };
     await expect(assertStudent(scope, studentBranchB, db)).rejects.toThrow();
+  });
+
+  it("assertCanWriteClass: 담당으로 지정된 지점장은 통과한다", async () => {
+    const scope = {
+      kind: "branch" as const,
+      staffId: managerA.id,
+      branchId: branchA,
+    };
+    await expect(
+      assertCanWriteClass(scope, classA2, db),
+    ).resolves.toBeUndefined();
+  });
+
+  it("assertCanWriteClass: 지점장이 담당 아닌 자기 지점 반에 쓰면 notFound", async () => {
+    const scope = {
+      kind: "branch" as const,
+      staffId: managerA.id,
+      branchId: branchA,
+    };
+    await expect(assertCanWriteClass(scope, classA1, db)).rejects.toThrow();
+  });
+
+  it("assertCanWriteClass: 본사도 담당 아니면 notFound", async () => {
+    const scope = await scopeFor(hq, db);
+    await expect(assertCanWriteClass(scope, classA1, db)).rejects.toThrow();
+  });
+
+  it("assertCanWriteClass: 담당 강사는 통과한다", async () => {
+    const scope = await scopeFor(teacherA, db);
+    await expect(
+      assertCanWriteClass(scope, classA1, db),
+    ).resolves.toBeUndefined();
+    await expect(assertCanWriteClass(scope, classA2, db)).rejects.toThrow();
   });
 });

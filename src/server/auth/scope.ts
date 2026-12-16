@@ -187,3 +187,49 @@ export async function assertStudent(
     notFound();
   }
 }
+
+// assertCanWriteClass: 쓰기는 역할과 무관하게 staff_class_assignments에 그 반
+// 담당으로 있어야 통과한다. branch_manager, hq_admin도 예외 없음 (ADR 0010).
+export async function assertCanWriteClass(
+  scope: Scope,
+  classId: string,
+  db: Db = defaultDb,
+): Promise<void> {
+  const [row] = await db
+    .select({ classId: staffClassAssignments.classId })
+    .from(staffClassAssignments)
+    .where(
+      and(
+        eq(staffClassAssignments.staffId, scope.staffId),
+        eq(staffClassAssignments.classId, classId),
+      ),
+    )
+    .limit(1);
+  if (!row) {
+    notFound();
+  }
+}
+
+// assertEnrolledInClass: studentId가 이 특정 classId에 현재 수강 중인지.
+// assertClass(classId)만으로는 studentId가 그 반이 아니어도 통과하므로,
+// 수업 기록/점수/과제처럼 두 id를 함께 받는 쓰기 함수는 이것도 같이 불러야 한다.
+export async function assertEnrolledInClass(
+  studentId: string,
+  classId: string,
+  db: Db = defaultDb,
+): Promise<void> {
+  const [row] = await db
+    .select({ id: enrollments.id })
+    .from(enrollments)
+    .where(
+      and(
+        eq(enrollments.studentId, studentId),
+        eq(enrollments.classId, classId),
+        isNull(enrollments.endDate),
+      ),
+    )
+    .limit(1);
+  if (!row) {
+    notFound();
+  }
+}

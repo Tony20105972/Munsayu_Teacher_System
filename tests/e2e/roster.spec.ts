@@ -33,6 +33,63 @@ test.beforeAll(async ({}, testInfo) => {
     where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
   `;
   await sql`
+    delete from app.assignment_status
+    where assignment_id in (
+      select id from app.assignments
+      where class_id in (
+        select id from app.classes
+        where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+      )
+    )
+  `;
+  await sql`
+    delete from app.assignments
+    where class_id in (
+      select id from app.classes
+      where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+    )
+  `;
+  await sql`
+    delete from app.assessment_results
+    where assessment_id in (
+      select id from app.assessments
+      where class_week_id in (
+        select id from app.class_weeks
+        where class_id in (
+          select id from app.classes
+          where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+        )
+      )
+    )
+  `;
+  await sql`
+    delete from app.assessments
+    where class_week_id in (
+      select id from app.class_weeks
+      where class_id in (
+        select id from app.classes
+        where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+      )
+    )
+  `;
+  await sql`
+    delete from app.lesson_records
+    where class_week_id in (
+      select id from app.class_weeks
+      where class_id in (
+        select id from app.classes
+        where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+      )
+    )
+  `;
+  await sql`
+    delete from app.class_weeks
+    where class_id in (
+      select id from app.classes
+      where branch_id = (select id from app.branches where name = ${BRANCH_NAME})
+    )
+  `;
+  await sql`
     delete from app.enrollments
     where class_id in (
       select id from app.classes
@@ -149,7 +206,12 @@ test("강사를 반에 배정하면 담당 반 학생만 보이고, 다른 반 �
   await loginAs(page, E2E_EMAILS.branchManager);
   await page.goto(`/admin/classes/${teacherClass!.id}`);
   await page.getByRole("checkbox", { name: "e2e 강사" }).check();
-  await page.getByRole("button", { name: "담당 강사 저장" }).click();
+  await Promise.all([
+    page.waitForResponse(
+      (res) => res.request().method() === "POST" && res.status() < 400,
+    ),
+    page.getByRole("button", { name: "담당 강사 저장" }).click(),
+  ]);
 
   await loginAs(page, E2E_EMAILS.teacher);
   await page.goto("/t/students");

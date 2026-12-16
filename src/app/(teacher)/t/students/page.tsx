@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { toDateOnly, todayInSeoul } from "@/lib/date";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import {
@@ -6,9 +7,13 @@ import {
   listClasses,
   listStudents,
 } from "@/server/roster/queries";
+import { vocabHistory } from "@/server/assessments/queries";
+import { completionRate } from "@/server/assignments/queries";
 import { maskPhone } from "@/lib/phone";
 import { StudentsTable } from "@/components/teacher/StudentsTable";
 import styles from "@/components/teacher/students-table.module.css";
+
+const RECENT_WINDOW_DAYS = 28;
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -62,6 +67,34 @@ export default async function TeacherStudentsPage({
     ),
   );
 
+  const today = todayInSeoul();
+  const todayDate = toDateOnly(today);
+  const fromDate = new Date(today);
+  fromDate.setDate(fromDate.getDate() - RECENT_WINDOW_DAYS);
+  const fromDateStr = toDateOnly(fromDate);
+
+  const vocabByStudent = Object.fromEntries(
+    await Promise.all(
+      studentRows.map(async (s) => [
+        s.id,
+        await vocabHistory(scope, s.id, todayDate),
+      ]),
+    ),
+  );
+  const homeworkRateByStudent = Object.fromEntries(
+    await Promise.all(
+      studentRows.map(async (s) => {
+        const { done, total } = await completionRate(
+          scope,
+          s.id,
+          fromDateStr,
+          todayDate,
+        );
+        return [s.id, total > 0 ? Math.round((done / total) * 100) : null];
+      }),
+    ),
+  );
+
   return (
     <section>
       <h1 className={styles.title}>반과 학생</h1>
@@ -83,6 +116,8 @@ export default async function TeacherStudentsPage({
       <StudentsTable
         students={studentRows}
         guardiansByStudent={guardiansByStudent}
+        vocabByStudent={vocabByStudent}
+        homeworkRateByStudent={homeworkRateByStudent}
         classLabel={formatClassLabel(selected)}
       />
     </section>
