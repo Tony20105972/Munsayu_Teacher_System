@@ -1,14 +1,55 @@
 name: deploy-db
-# main에 마이그레이션이 들어오면 운영 DB에 적용. 'production' 환경의 승인자가 승인해야 실행된다.
-# 준비: 저장소 Settings > Environments > production 만들기, Required reviewers 지정, 비밀값 PROD_DATABASE_URL
+# main에 마이그레이션이 들어오면 staging DB에 먼저 적용하고, 'production' 환경의 승인자가 승인하면 운영 DB에 적용한다.
+# 준비: 저장소 Settings > Environments > staging(비밀값 STAGING_DATABASE_URL), production(Required reviewers 지정, 비밀값 PROD_DATABASE_URL)
 on:
   push:
     branches: [main]
     paths: ['drizzle/**']
   workflow_dispatch:
+    inputs:
+      target:
+        description: '수동으로 적용할 대상'
+        type: choice
+        options: [staging, production]
+        default: staging
 
 jobs:
-  migrate:
+  migrate-staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    if: github.event_name == 'push' || inputs.target == 'staging'
+    steps:
+      - name: staging DB 주소가 있나
+        id: c
+        run: echo "ready=$([ -n "$DATABASE_URL" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      - if: steps.c.outputs.ready != 'true'
+        run: echo "⏭️ staging DB 주소(STAGING_DATABASE_URL)가 아직 없어 건너뜀. staging Supabase(Session pooler, IPv4)를 만든 뒤 staging 환경에 비밀값을 넣는다" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.c.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.c.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.c.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.c.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.c.outputs.ready == 'true'
+        name: 적용할 마이그레이션
+        run: ls drizzle/*.sql | tail -n 10 | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: steps.c.outputs.ready == 'true'
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      - if: steps.c.outputs.ready == 'true'
+        run: echo "✅ staging DB 마이그레이션 완료" >> "$GITHUB_STEP_SUMMARY"
+
+  migrate-production:
+    needs: migrate-staging
+    if: always() && needs.migrate-staging.result != 'failure' && (github.event_name == 'push' || inputs.target == 'production')
     runs-on: ubuntu-latest
     environment: production
     steps:
