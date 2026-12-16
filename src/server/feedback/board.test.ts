@@ -179,6 +179,26 @@ describe("feedback: getFeedbackBoard", () => {
     );
   });
 
+  it("수업 주제가 매우 길면 문자 미리보기 바이트 수가 2000을 넘어 경고 표시된다", async () => {
+    const [longTopicWeek] = await db
+      .insert(classWeeks)
+      .values({ classId: classA, date: "2026-12-23", topic: "가".repeat(900) })
+      .returning({ id: classWeeks.id });
+
+    const board = await getFeedbackBoard(
+      teacherScope,
+      longTopicWeek!.id,
+      studentPresent,
+      db,
+    );
+    const selected = board.selected!;
+
+    expect(selected.message.bytes).toBeGreaterThan(
+      config.messageFormat.limits.lmsBytes,
+    );
+    expect(selected.message.overLimit).toBe(true);
+  });
+
   it("어휘 시험이 없는 학생은 문자 미리보기에 '어휘 시험이 없었습니다'를 쓴다", async () => {
     const board = await getFeedbackBoard(
       teacherScope,
