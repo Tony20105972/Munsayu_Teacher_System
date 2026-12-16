@@ -5,7 +5,7 @@ branch: phase-5/report-export
 doc: docs/plan/phases/phase-5-report-export.md
 session: 6
 started: 2026-12-16 07:59
-updated: 2026-12-16 12:19
+updated: 2026-12-16 15:42
 ---
 # Phase 5 실행 상태
 
@@ -23,7 +23,7 @@ updated: 2026-12-16 12:19
 - [x] 11. Vercel 미리보기 배포, 수동 확인 | **생략 (사용자 결정 2026-12-16)** — 카카오톡 인앱 등 실기기 확인, Vercel 미리보기 수동 확인 모두 안 함
 
 ## 지금 하던 일
-- Phase 5 닫기: 사용자가 작업 10·11 생략하고 병합을 지시(2026-12-16). `pnpm verify:fast`만 통과 확인(244 테스트), 로컬 e2e/build/점검 에이전트/수동 기기 확인 없이 보고서 작성 후 PR·병합 진행 중. 남은 위험은 보고서 7절에 기록.
+- roster-import 개편(feat/roster-import-v2 브랜치, origin에 push됨, 커밋 6fb7bc7+6639eb2): 핵심 로직(detect.ts 머리글 기반 판별, preview.ts/apply.ts 강사 허용+권한, 기본 출석반 없는 학생명부 반 선택/생성), admin+teacher(/t/students/import) UI, fixtures 4종, 테스트(detect/roster/preview/apply/slot), ADR 0013, docs/spec/classday-formats.md, backlog.md 갱신 — 모두 완료, pnpm verify:fast 통과. 남은 일: (1) scope-auditor·pii-auditor 에이전트 실행하고 지적 반영/PR 본문에 기록 (2) pnpm verify 전체(build+e2e) (3) gh pr create (4) CI 통과 확인 후 사용자에게 병합 여부 한 번 묻기 (5) 병합 후 Vercel 운영 배포 READY 확인. 주의: e2e(tests/e2e/roster.spec.ts)는 기존 tab= 쿼리 파라미터와 admin 2-tab UI를 전제로 하므로 새 단일 업로드 UI에 맞춰 손봐야 할 수 있음 — 아직 확인 안 함.
 
 ## 막힌 것
 - 없음
