@@ -215,6 +215,16 @@ describe("lessons: listWeeks, ensureWeek, getWeekBoard, saveRecord", () => {
     await expect(getWeekBoard(teacherBScope, weekId, db)).rejects.toThrow();
   });
 
+  it("getWeekBoard: 어휘 평가가 없는 주차면 기본 만점 20으로 자동 생성한다", async () => {
+    const board = await getWeekBoard(teacherAScope, weekId, db);
+    const vocab = board.assessments.filter((a) => a.kind === "vocab");
+    expect(vocab).toHaveLength(1);
+    expect(vocab[0]!.maxScore).toBe(20);
+
+    const again = await getWeekBoard(teacherAScope, weekId, db);
+    expect(again.assessments.filter((a) => a.kind === "vocab")).toHaveLength(1);
+  });
+
   it("saveRecord: 기록을 upsert하고 memo가 바뀌면 memo_updated_at을 갱신한다", async () => {
     await saveRecord(
       teacherAScope,

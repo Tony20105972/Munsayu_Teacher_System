@@ -19,6 +19,8 @@ import {
 
 type Db = PgDatabase<PgQueryResultHKT>;
 
+const DEFAULT_VOCAB_MAX_SCORE = 20;
+
 function parseDateOnly(value: string): Date {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year!, month! - 1, day!);
@@ -156,10 +158,24 @@ export async function getWeekBoard(
         )
     : [];
 
-  const assessmentRows = await db
+  let assessmentRows = await db
     .select()
     .from(assessments)
     .where(eq(assessments.classWeekId, weekId));
+  if (!assessmentRows.some((a) => a.kind === "vocab")) {
+    await db
+      .insert(assessments)
+      .values({
+        classWeekId: weekId,
+        kind: "vocab",
+        maxScore: String(DEFAULT_VOCAB_MAX_SCORE),
+      })
+      .onConflictDoNothing();
+    assessmentRows = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.classWeekId, weekId));
+  }
   const assessmentIds = assessmentRows.map((a) => a.id);
   const results = assessmentIds.length
     ? await db
