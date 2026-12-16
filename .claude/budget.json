@@ -1,8 +1,9 @@
 {
-  "$comment": "컨텍스트 한도를 절대 토큰 수가 아니라 창 크기 비율로 정한다. warn/stop = warnRatio/stopRatio × contextWindow. 2026-12-16: 절대값(120k/155k)이 200k 창을 가정해 정해졌는데 모델이 claude-sonnet-5(창 967k)로 바뀌면서 세션이 4~6분 만에 끝나는 문제가 반복됨(Phase 2, 3에서 두 세션 연속 미완료 막힘 세 번). calibratedModel과 다른 모델이 감지되면 budget.mjs가 세션당 한 번 알린다",
+  "$comment": "컨텍스트 한도를 절대 토큰 수가 아니라 창 크기 비율로 정한다. warn/stop = warnRatio/stopRatio × contextWindow. 2026-12-16: 절대값(120k/155k)이 200k 창을 가정해 정해졌는데 모델이 claude-sonnet-5(창 967k)로 바뀌면서 세션이 4~6분 만에 끝나는 문제가 반복됨(Phase 2, 3에서 두 세션 연속 미완료 막힘 세 번). calibratedModel과 다른 모델이 감지되면 budget.mjs가 세션당 한 번 알린다. tasksPerSession: 토큰 한도와 별개로 한 세션에서 완료할 작업 수 상한(2026-12-16, 한 세션에 작업이 몰려 토큰이 커지는 문제로 추가). state.mjs done이 한도에 닿으면 /checkpoint를 안내한다",
   "contextWindow": 967000,
   "calibratedModel": "claude-sonnet-5",
   "warnRatio": 0.3,
   "stopRatio": 0.4,
-  "warnEvery": 25000
+  "warnEvery": 25000,
+  "tasksPerSession": 3
 }

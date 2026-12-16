@@ -96,3 +96,11 @@ switch (cmd) {
   default: console.log('사용: init N | show | start I | done I HASH | note "글" | block "이유" | unblock | session-end "이유" | finish'); process.exit(1);
 }
 if (cmd !== 'show') { s.fm.updated = now(); save(s); console.log(`ok: ${cmd} (완료 ${doneCount()}/${s.tasks.length}, 상태 ${s.fm.status})`); }
+
+// 세션당 작업 수 한도: 토큰 한도와 별개로 몇 작업마다 세션을 끊어 한 세션이 너무 커지지 않게 한다
+if (cmd === 'done' && doneCount() < s.tasks.length) {
+  const budget = rel('.claude/budget.json');
+  const limit = (existsSync(budget) && JSON.parse(readFileSync(budget, 'utf8')).tasksPerSession) || 3;
+  const inSession = String(s.sessions.at(-1)?.[4] || '').split(',').filter((x) => x.trim()).length;
+  if (inSession >= limit) console.log(`세션 작업 한도(${limit}개) 도달: 다음 작업을 시작하지 말고 /checkpoint (끝난 이유 "작업 수") 후 세션을 끝내세요. 새 세션에서 "이어서".`);
+}
