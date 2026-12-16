@@ -187,3 +187,27 @@ export async function assertStudent(
     notFound();
   }
 }
+
+// assertEnrolledInClass: studentId가 이 특정 classId에 현재 수강 중인지.
+// assertClass(classId)만으로는 studentId가 그 반이 아니어도 통과하므로,
+// 수업 기록/점수/과제처럼 두 id를 함께 받는 쓰기 함수는 이것도 같이 불러야 한다.
+export async function assertEnrolledInClass(
+  studentId: string,
+  classId: string,
+  db: Db = defaultDb,
+): Promise<void> {
+  const [row] = await db
+    .select({ id: enrollments.id })
+    .from(enrollments)
+    .where(
+      and(
+        eq(enrollments.studentId, studentId),
+        eq(enrollments.classId, classId),
+        isNull(enrollments.endDate),
+      ),
+    )
+    .limit(1);
+  if (!row) {
+    notFound();
+  }
+}

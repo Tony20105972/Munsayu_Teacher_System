@@ -19,6 +19,7 @@ describe("assessments: ensureAssessment, setScore, vocabHistory", () => {
   let classA: string;
   let classB: string;
   let student: string;
+  let otherClassStudent: string;
   let weekId: string;
   let teacherAScope: Scope;
   let teacherBScope: Scope;
@@ -55,20 +56,34 @@ describe("assessments: ensureAssessment, setScore, vocabHistory", () => {
     classA = insertedClasses[0]!.id;
     classB = insertedClasses[1]!.id;
 
-    const [insertedStudent] = await db
+    const insertedStudents = await db
       .insert(students)
-      .values({
-        branchId: branch!.id,
-        name: "김학생",
-        givenName: "학생",
-        grade: "중1",
-      })
+      .values([
+        {
+          branchId: branch!.id,
+          name: "김학생",
+          givenName: "학생",
+          grade: "중1",
+        },
+        {
+          branchId: branch!.id,
+          name: "최학생",
+          givenName: "학생",
+          grade: "중2",
+        },
+      ])
       .returning({ id: students.id });
-    student = insertedStudent!.id;
+    student = insertedStudents[0]!.id;
+    otherClassStudent = insertedStudents[1]!.id;
 
-    await db
-      .insert(enrollments)
-      .values({ studentId: student, classId: classA, startDate: "2026-01-01" });
+    await db.insert(enrollments).values([
+      { studentId: student, classId: classA, startDate: "2026-01-01" },
+      {
+        studentId: otherClassStudent,
+        classId: classB,
+        startDate: "2026-01-01",
+      },
+    ]);
 
     const insertedStaff = await db
       .insert(staff)
@@ -157,6 +172,20 @@ describe("assessments: ensureAssessment, setScore, vocabHistory", () => {
     );
     await expect(
       setScore(teacherAScope, assessmentId, student, 21, db),
+    ).rejects.toThrow();
+  });
+
+  it("setScore: 이 반에 등록되지 않은 학생이면 거부한다", async () => {
+    const assessmentId = await ensureAssessment(
+      teacherAScope,
+      weekId,
+      "vocab",
+      20,
+      undefined,
+      db,
+    );
+    await expect(
+      setScore(teacherAScope, assessmentId, otherClassStudent, 10, db),
     ).rejects.toThrow();
   });
 

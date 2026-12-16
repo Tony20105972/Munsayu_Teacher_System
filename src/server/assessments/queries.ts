@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, lte } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { vocabPercent } from "@/server/analytics/weekly";
-import { assertStudent } from "@/server/auth/scope";
+import { assertEnrolledInClass, assertStudent } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
 import {
@@ -66,7 +66,8 @@ export async function setScore(
   if (!assessment) {
     notFound();
   }
-  await getWeek(scope, assessment.classWeekId, db);
+  const week = await getWeek(scope, assessment.classWeekId, db);
+  await assertEnrolledInClass(studentId, week.classId, db);
 
   if (score === null) {
     await db

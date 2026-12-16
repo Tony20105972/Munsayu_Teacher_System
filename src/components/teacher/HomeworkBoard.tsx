@@ -179,6 +179,7 @@ export function HomeworkBoard({
           ) : (
             personalAssigned.map((a) => (
               <div key={a.id} className={styles.todo}>
+                <span className={styles.pill}>기타</span>
                 <span className={styles.name}>{a.studentName}</span>
                 {editingId === a.id ? (
                   <input

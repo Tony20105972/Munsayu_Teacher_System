@@ -250,4 +250,17 @@ describe("lessons: listWeeks, ensureWeek, getWeekBoard, saveRecord", () => {
     expect(early.attendance).toBe("present");
     expect(early.memo).toBe("집중 잘함");
   });
+
+  it("saveRecord: 이 반에 등록되지 않은 학생이면 거부한다", async () => {
+    // studentMoved는 classB로 옮겨 classA(weekId) 수강은 끝난 상태
+    await expect(
+      saveRecord(
+        teacherAScope,
+        weekId,
+        studentMoved,
+        { attendance: "late" },
+        db,
+      ),
+    ).rejects.toThrow();
+  });
 });

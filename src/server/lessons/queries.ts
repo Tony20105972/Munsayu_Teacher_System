@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { classDatesAround, toDateOnly, weekLabel } from "@/lib/date";
-import { assertClass } from "@/server/auth/scope";
+import { assertClass, assertEnrolledInClass } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
 import {
@@ -258,7 +258,8 @@ export async function saveRecord(
   input: { attendance?: "present" | "late" | "absent"; memo?: string },
   db: Db = defaultDb,
 ): Promise<string> {
-  await getWeek(scope, weekId, db);
+  const week = await getWeek(scope, weekId, db);
+  await assertEnrolledInClass(studentId, week.classId, db);
 
   const [existing] = await db
     .select()

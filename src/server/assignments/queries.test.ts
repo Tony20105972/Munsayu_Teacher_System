@@ -28,6 +28,7 @@ describe("assignments: createAssignment, updateAssignment, archiveAssignment, li
   let classA: string;
   let classB: string;
   let student: string;
+  let otherClassStudent: string;
   let weekId: string;
   let teacherAScope: Scope;
   let teacherBScope: Scope;
@@ -64,20 +65,34 @@ describe("assignments: createAssignment, updateAssignment, archiveAssignment, li
     classA = insertedClasses[0]!.id;
     classB = insertedClasses[1]!.id;
 
-    const [insertedStudent] = await db
+    const insertedStudents = await db
       .insert(students)
-      .values({
-        branchId: branch!.id,
-        name: "김학생",
-        givenName: "학생",
-        grade: "중1",
-      })
+      .values([
+        {
+          branchId: branch!.id,
+          name: "김학생",
+          givenName: "학생",
+          grade: "중1",
+        },
+        {
+          branchId: branch!.id,
+          name: "최학생",
+          givenName: "학생",
+          grade: "중2",
+        },
+      ])
       .returning({ id: students.id });
-    student = insertedStudent!.id;
+    student = insertedStudents[0]!.id;
+    otherClassStudent = insertedStudents[1]!.id;
 
-    await db
-      .insert(enrollments)
-      .values({ studentId: student, classId: classA, startDate: "2026-01-01" });
+    await db.insert(enrollments).values([
+      { studentId: student, classId: classA, startDate: "2026-01-01" },
+      {
+        studentId: otherClassStudent,
+        classId: classB,
+        startDate: "2026-01-01",
+      },
+    ]);
 
     const insertedStaff = await db
       .insert(staff)
@@ -126,6 +141,23 @@ describe("assignments: createAssignment, updateAssignment, archiveAssignment, li
           dueDate: "2026-12-23",
           kind: "reading",
           title: "독해 문제집 10쪽",
+        },
+        db,
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("createAssignment: studentId가 이 반에 등록되지 않았으면 거부한다", async () => {
+    await expect(
+      createAssignment(
+        teacherAScope,
+        {
+          classId: classA,
+          assignedWeekId: weekId,
+          dueDate: "2026-12-23",
+          kind: "exercise",
+          title: "개별 과제",
+          studentId: otherClassStudent,
         },
         db,
       ),
@@ -246,6 +278,23 @@ describe("assignments: createAssignment, updateAssignment, archiveAssignment, li
       db,
     );
     expect(rateAfter).toEqual({ done: 2, total: 2 });
+  });
+
+  it("toggleStatus: studentId가 이 반에 등록되지 않았으면 거부한다", async () => {
+    const common = await createAssignment(
+      teacherAScope,
+      {
+        classId: classA,
+        assignedWeekId: weekId,
+        dueDate: "2027-01-06",
+        kind: "reading",
+        title: "공통 과제",
+      },
+      db,
+    );
+    await expect(
+      toggleStatus(teacherAScope, common, otherClassStudent, true, db),
+    ).rejects.toThrow();
   });
 
   it("listDueWithStatus: 마감 과제와 완료 상태를 함께 돌려준다", async () => {

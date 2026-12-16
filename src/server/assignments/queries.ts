@@ -2,7 +2,11 @@ import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { homeworkSummary } from "@/server/analytics/weekly";
-import { assertClass, assertStudent } from "@/server/auth/scope";
+import {
+  assertClass,
+  assertEnrolledInClass,
+  assertStudent,
+} from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { audit } from "@/server/audit";
 import { db as defaultDb } from "@/server/db/client";
@@ -43,6 +47,9 @@ export async function createAssignment(
   db: Db = defaultDb,
 ): Promise<string> {
   await assertClass(scope, input.classId, db);
+  if (input.studentId) {
+    await assertEnrolledInClass(input.studentId, input.classId, db);
+  }
 
   const [created] = await db
     .insert(assignments)
@@ -70,7 +77,10 @@ export async function updateAssignment(
   },
   db: Db = defaultDb,
 ): Promise<void> {
-  await getAssignment(scope, assignmentId, db);
+  const assignment = await getAssignment(scope, assignmentId, db);
+  if (input.studentId) {
+    await assertEnrolledInClass(input.studentId, assignment.classId, db);
+  }
   await db
     .update(assignments)
     .set({ ...input, updatedAt: new Date() })
@@ -163,7 +173,8 @@ export async function toggleStatus(
   done: boolean,
   db: Db = defaultDb,
 ): Promise<void> {
-  await getAssignment(scope, assignmentId, db);
+  const assignment = await getAssignment(scope, assignmentId, db);
+  await assertEnrolledInClass(studentId, assignment.classId, db);
 
   const [existing] = await db
     .select()

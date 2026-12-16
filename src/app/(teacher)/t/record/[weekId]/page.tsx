@@ -25,8 +25,7 @@ export default async function TeacherRecordWeekPage({
     <section>
       <h1 className={styles.title}>수업 기록</h1>
       <p className={styles.lead}>
-        수업이 끝나면 여기에 적습니다. 관찰 메모는 짧게 써도 AI가 문장으로
-        정리합니다. 학생 이름은 AI로 보내지 않습니다.
+        수업이 끝나면 여기에 적습니다. 관찰 메모는 짧게 써도 됩니다.
       </p>
       <LessonInfoCard
         weekId={board.week.id}
