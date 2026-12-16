@@ -128,6 +128,18 @@ export function FeedbackReviewScreen({
             <div className={styles.card}>
               <p className={styles.muted}>학생을 골라 주세요.</p>
             </div>
+          ) : selected.source.attendance === "absent" ? (
+            <div className={styles.card}>
+              <div className={styles.cardHead}>
+                <span className={styles.nm}>{selected.student.name}</span>
+                <span className={STATUS_CLASS[selected.draft.status]}>
+                  {STATUS_LABEL[selected.draft.status]}
+                </span>
+              </div>
+              <p className={styles.muted}>
+                결석한 주입니다. 이번 주 리포트를 보내지 않습니다.
+              </p>
+            </div>
           ) : (
             <FeedbackEditor
               key={selected.student.id}
@@ -231,7 +243,8 @@ function FeedbackEditor({
   async function handleApprove() {
     if (!selected.draft.id) return;
     await approveAction(selected.draft.id);
-    router.refresh();
+    // 다음 작성 전 학생으로 이동 (student 쿼리를 지워 서버의 기본 선택을 따른다)
+    router.push(`/t/review/${weekId}`);
   }
 
   async function handleUnapprove() {
@@ -352,6 +365,7 @@ function FeedbackEditor({
           <div className={styles.renderedLabel}>학부모에게 보이는 문장</div>
           <div>{selected.honorificPreview.strength || "(작성 전)"}</div>
           <div>{selected.honorificPreview.improve || "(작성 전)"}</div>
+          <div>{selected.honorificPreview.comment || "(작성 전)"}</div>
         </div>
 
         <h3 className={styles.h3}>자동 검사</h3>

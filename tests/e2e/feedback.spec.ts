@@ -151,6 +151,15 @@ test("주간 피드백: 문장 모음으로 채우고 고쳐서 승인하면 상
   await expect(page.getByRole("button", { name: "승인 취소" })).toBeVisible();
   await expect(page.getByText("승인됨").first()).toBeVisible();
 
+  // 결석 학생을 고르면 작성 화면 대신 안내 카드가 보이고, 승인 버튼은 없다
+  await page.getByText("e2e피드백결석학생").click();
+  await expect(
+    page.getByText("결석한 주입니다. 이번 주 리포트를 보내지 않습니다."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "승인", exact: true }),
+  ).toHaveCount(0);
+
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
   );

@@ -44,6 +44,24 @@ async function getRecordId(
   return saveRecord(scope, weekId, studentId, {}, db);
 }
 
+async function getAttendance(
+  weekId: string,
+  studentId: string,
+  db: Db,
+): Promise<string> {
+  const [record] = await db
+    .select({ attendance: lessonRecords.attendance })
+    .from(lessonRecords)
+    .where(
+      and(
+        eq(lessonRecords.classWeekId, weekId),
+        eq(lessonRecords.studentId, studentId),
+      ),
+    )
+    .limit(1);
+  return record?.attendance ?? "present";
+}
+
 // draftId로부터 scope, 쓰기 권한, branchId를 함께 구한다
 async function loadDraftContext(scope: Scope, draftId: string, db: Db) {
   const [draft] = await db
@@ -77,6 +95,9 @@ export async function saveFeedback(
 ): Promise<void> {
   const week = await getWeek(scope, weekId, db);
   await assertCanWriteClass(scope, week.classId, db);
+  if ((await getAttendance(weekId, studentId, db)) === "absent") {
+    throw new Error("결석한 학생은 피드백을 쓰지 않습니다");
+  }
   const recordId = await getRecordId(scope, weekId, studentId, db);
   const existing = await getFeedbackDraftByRecordId(recordId, db);
   if (existing?.status === "approved") {
@@ -219,6 +240,7 @@ export async function unapprove(
   db: Db = defaultDb,
 ): Promise<void> {
   const { draft, branchId } = await loadDraftContext(scope, draftId, db);
+  if (draft.status !== "approved") return;
   const { ok, issues } = validateFeedbackDraft({
     strength: draft.finalStrength,
     improve: draft.finalImprove,

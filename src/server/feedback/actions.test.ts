@@ -7,6 +7,7 @@ import {
   classes,
   classWeeks,
   enrollments,
+  lessonRecords,
   staff,
   staffClassAssignments,
   students,
@@ -196,6 +197,28 @@ describe("feedback: saveFeedback, approve, approveAll, unapprove, copyFromLastWe
     ).rejects.toThrow();
   });
 
+  it("saveFeedback: 결석한 학생은 저장을 거부한다", async () => {
+    const [absentWeek] = await db
+      .insert(classWeeks)
+      .values({ classId: classA, date: "2026-12-30" })
+      .returning({ id: classWeeks.id });
+    await db.insert(lessonRecords).values({
+      classWeekId: absentWeek!.id,
+      studentId: studentB,
+      attendance: "absent",
+    });
+
+    await expect(
+      saveFeedback(
+        teacherAScope,
+        absentWeek!.id,
+        studentB,
+        { strength: "a", improve: "b", comment: "c" },
+        db,
+      ),
+    ).rejects.toThrow();
+  });
+
   it("approve: needs_fix 상태는 거부한다", async () => {
     const board = await getFeedbackBoard(teacherAScope, weekId, studentB, db);
     await expect(
@@ -223,6 +246,13 @@ describe("feedback: saveFeedback, approve, approveAll, unapprove, copyFromLastWe
   });
 
   it("unapprove: 승인을 취소하면 다시 draft가 된다", async () => {
+    const board = await getFeedbackBoard(teacherAScope, weekId, studentA, db);
+    await unapprove(teacherAScope, board.selected!.draft.id!, db);
+    const after = await getFeedbackBoard(teacherAScope, weekId, studentA, db);
+    expect(after.selected!.draft.status).toBe("draft");
+  });
+
+  it("unapprove: 이미 승인 취소된(draft) 것을 다시 불러도 아무 일도 하지 않는다", async () => {
     const board = await getFeedbackBoard(teacherAScope, weekId, studentA, db);
     await unapprove(teacherAScope, board.selected!.draft.id!, db);
     const after = await getFeedbackBoard(teacherAScope, weekId, studentA, db);

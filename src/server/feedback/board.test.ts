@@ -199,6 +199,38 @@ describe("feedback: getFeedbackBoard", () => {
     expect(selected.message.overLimit).toBe(true);
   });
 
+  it("어휘 점수가 지난주보다 내려가면 문자 미리보기에 '이번 주' 점수를 쓴다 (지난주로 잘못 표시하지 않는다)", async () => {
+    const [downWeek] = await db
+      .insert(classWeeks)
+      .values({ classId: classA, date: "2026-12-18" })
+      .returning({ id: classWeeks.id });
+    const [vocab] = await db
+      .insert(assessments)
+      .values({ classWeekId: downWeek!.id, kind: "vocab", maxScore: "20" })
+      .returning({ id: assessments.id });
+    await db.insert(assessmentResults).values({
+      assessmentId: vocab!.id,
+      studentId: studentPresent,
+      score: "10",
+    });
+
+    const board = await getFeedbackBoard(
+      teacherScope,
+      downWeek!.id,
+      studentPresent,
+      db,
+    );
+    const selected = board.selected!;
+
+    expect(selected.source.vocab).toEqual({
+      score: 10,
+      maxScore: 20,
+      percent: 50,
+    });
+    expect(selected.message.text).toContain("이번 주 50%");
+    expect(selected.message.text).not.toContain("지난주 50%");
+  });
+
   it("어휘 시험이 없는 학생은 문자 미리보기에 '어휘 시험이 없었습니다'를 쓴다", async () => {
     const board = await getFeedbackBoard(
       teacherScope,

@@ -19,7 +19,9 @@ export default async function TeacherReviewWeekPage({
   const boardWithoutSelection = await getFeedbackBoard(scope, weekId);
   const selectedStudentId =
     student ??
-    boardWithoutSelection.students.find((s) => s.status !== "approved")?.id ??
+    boardWithoutSelection.students.find(
+      (s) => s.status !== "approved" && s.status !== "absent",
+    )?.id ??
     boardWithoutSelection.students[0]?.id;
 
   const board = selectedStudentId
