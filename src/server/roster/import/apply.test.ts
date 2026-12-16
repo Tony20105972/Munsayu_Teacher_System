@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { createTestDb } from "@/server/db/test-db";
 import {
@@ -8,6 +8,7 @@ import {
   guardians,
   rosterImports,
   staff,
+  staffClassAssignments,
   students,
 } from "@/server/db/schema";
 import type { Scope } from "@/server/auth/types";
@@ -62,6 +63,17 @@ describe("applyCourses, applyRoster", () => {
         createdBy: staffId,
         fileName: "test.xlsx",
         rows,
+        // 기본 출석반 열이 있던 파일처럼: classKey가 이미 실제 classdayLabel이라
+        // 반을 새로 고르거나 만들 필요가 없다
+        courseSlot:
+          kind === "roster"
+            ? {
+                day: "토",
+                start: "10:00",
+                end: "13:00",
+                hasBaseClassColumn: true,
+              }
+            : null,
         status: "preview",
       })
       .returning({ id: rosterImports.id });
@@ -264,6 +276,132 @@ describe("applyCourses, applyRoster", () => {
         .from(students)
         .where(eq(students.name, "박신규"));
       expect(rows).toHaveLength(1);
+    });
+
+    it("강사는 담당이 아닌 기존 반에 학생명부를 반영할 수 없다", async () => {
+      const [teacherStaff] = await db
+        .insert(staff)
+        .values({
+          email: "teacher-forbidden@test.com",
+          name: "강사",
+          role: "teacher",
+          branchId,
+        })
+        .returning({ id: staff.id });
+      const teacherScope: Scope = {
+        kind: "teacher",
+        staffId: teacherStaff!.id,
+        branchId,
+        classIds: [],
+      };
+
+      const row = rosterRow({
+        name: "임미배정",
+        guardianPhoneRaw: "010-0000-0030",
+        guardianPhone: "01000000030",
+      });
+      const importId = await createImport("roster", [row]);
+      await expect(applyRoster(teacherScope, importId, db)).rejects.toThrow();
+    });
+  });
+
+  describe("강사가 새 반 만들기 ('기본 출석반' 없는 학생명부)", () => {
+    async function createNoBaseClassImport(
+      teacherStaffId: string,
+      rows: RosterRow[],
+    ): Promise<string> {
+      const [row] = await db
+        .insert(rosterImports)
+        .values({
+          branchId,
+          kind: "roster",
+          createdBy: teacherStaffId,
+          fileName: "no-baseclass.xlsx",
+          rows,
+          courseSlot: {
+            day: "화",
+            start: "19:00",
+            end: "21:00",
+            hasBaseClassColumn: false,
+            classChoice: { kind: "new", name: "예비9 독해반", track: "독해반" },
+          },
+          status: "preview",
+        })
+        .returning({ id: rosterImports.id });
+      return row!.id;
+    }
+
+    it("새 반을 만들고 올린 강사를 담당으로 지정하며, 같은 파일을 다시 올려도 반이 하나로 그대로다", async () => {
+      const [teacherStaff] = await db
+        .insert(staff)
+        .values({
+          email: "teacher-newclass@test.com",
+          name: "강사",
+          role: "teacher",
+          branchId,
+        })
+        .returning({ id: staff.id });
+      const teacherScope: Scope = {
+        kind: "teacher",
+        staffId: teacherStaff!.id,
+        branchId,
+        classIds: [],
+      };
+
+      const row = (overrides: Partial<RosterRow>): RosterRow => ({
+        name: "",
+        school: "가짜초등학교",
+        statusRaw: "수강중",
+        status: "enrolled",
+        guardianPhoneRaw: "",
+        guardianPhone: null,
+        classKey: " 화 19:00",
+        ...overrides,
+      });
+
+      const importId1 = await createNoBaseClassImport(teacherStaff!.id, [
+        row({
+          name: "조새반",
+          guardianPhoneRaw: "010-0000-0040",
+          guardianPhone: "01000000040",
+        }),
+      ]);
+      const summary1 = await applyRoster(teacherScope, importId1, db);
+      expect(summary1).toEqual({ added: 1, updated: 0, same: 0, error: 0 });
+
+      const [createdClass] = await db
+        .select()
+        .from(classes)
+        .where(eq(classes.classdayLabel, "예비9 독해반 화 19:00"));
+      expect(createdClass).toBeDefined();
+      expect(createdClass!.track).toBe("독해반");
+
+      const assignment = await db
+        .select()
+        .from(staffClassAssignments)
+        .where(
+          and(
+            eq(staffClassAssignments.staffId, teacherStaff!.id),
+            eq(staffClassAssignments.classId, createdClass!.id),
+          ),
+        );
+      expect(assignment).toHaveLength(1);
+
+      const importId2 = await createNoBaseClassImport(teacherStaff!.id, [
+        row({
+          name: "조새반",
+          guardianPhoneRaw: "010-0000-0040",
+          guardianPhone: "01000000040",
+        }),
+      ]);
+      const summary2 = await applyRoster(teacherScope, importId2, db);
+      expect(summary2).toEqual({ added: 0, updated: 0, same: 1, error: 0 });
+
+      const classRows = await db
+        .select()
+        .from(classes)
+        .where(eq(classes.classdayLabel, "예비9 독해반 화 19:00"));
+      expect(classRows).toHaveLength(1);
     });
   });
 });

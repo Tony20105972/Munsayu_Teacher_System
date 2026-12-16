@@ -15,10 +15,7 @@ const SLOT: Slot = { day: "토", start: "10:00", end: "13:00" };
 
 async function loadParsed() {
   const buffer = await readFile(FIXTURE_PATH);
-  return parseSheet(buffer, {
-    sheet: config.classdayImport.roster.sheet,
-    headerRow: config.classdayImport.roster.headerRow,
-  });
+  return parseSheet(buffer, { sheet: "학생명부", headerRow: 1 });
 }
 
 describe("readRoster", () => {
@@ -52,15 +49,15 @@ describe("readRoster", () => {
 
   it("머리글이 config와 다르면 오류", async () => {
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet(config.classdayImport.roster.sheet);
+    const sheet = workbook.addWorksheet("학생명부");
     sheet.addRow(["상태", "이름", "학교"]);
     sheet.addRow(["수강중", "김가짜", "가짜초등학교"]);
     const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
 
     await expect(
       parseSheet(buffer, {
-        sheet: config.classdayImport.roster.sheet,
-        headerRow: config.classdayImport.roster.headerRow,
+        sheet: "학생명부",
+        headerRow: 1,
         requiredColumns: Object.values(config.classdayImport.roster.columns),
       }),
     ).rejects.toThrow(/기본 출석반|보호자 HP/);

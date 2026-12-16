@@ -18,6 +18,22 @@ describe("slotFromFileName", () => {
     });
   });
 
+  it("시작과 끝 시간 사이에 '-'가 있어도 읽는다", () => {
+    expect(slotFromFileName("토요일10_00-13_00_학생명부_1.xlsx")).toEqual({
+      day: "토",
+      start: "10:00",
+      end: "13:00",
+    });
+  });
+
+  it("시작과 끝 시간 사이에 '~'가 있어도 읽는다", () => {
+    expect(slotFromFileName("토요일10_00~13_00_학생명부_1.xlsx")).toEqual({
+      day: "토",
+      start: "10:00",
+      end: "13:00",
+    });
+  });
+
   it("못 읽는 이름이면 null", () => {
     expect(slotFromFileName("학생명부.xlsx")).toBeNull();
   });

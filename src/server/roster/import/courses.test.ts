@@ -14,8 +14,8 @@ describe("readCourses", () => {
   it("출석반이 빈 행은 건너뛰고 반 4개를 읽는다", async () => {
     const buffer = await readFile(FIXTURE_PATH);
     const parsed = await parseSheet(buffer, {
-      sheet: config.classdayImport.courses.sheet,
-      headerRow: config.classdayImport.courses.headerRow,
+      sheet: "과정 현황",
+      headerRow: 1,
     });
 
     const items = readCourses(parsed);
@@ -25,8 +25,8 @@ describe("readCourses", () => {
   it("이름, 요일, 시간, 끝 시간, track을 읽는다", async () => {
     const buffer = await readFile(FIXTURE_PATH);
     const parsed = await parseSheet(buffer, {
-      sheet: config.classdayImport.courses.sheet,
-      headerRow: config.classdayImport.courses.headerRow,
+      sheet: "과정 현황",
+      headerRow: 1,
     });
 
     const items = readCourses(parsed);

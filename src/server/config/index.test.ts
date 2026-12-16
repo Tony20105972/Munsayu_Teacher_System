@@ -16,7 +16,7 @@ describe("config", () => {
     expect(config.messageFormat.limits.comment).toBe(400);
     expect(config.bannedPhrases.middleDot).toContain("·");
     expect(config.phraseBank.monthlyNext.length).toBeGreaterThan(0);
-    expect(config.classdayImport.roster.sheet).toBe("학생명부");
+    expect(config.classdayImport.roster.detectColumns).toContain("name");
     expect(config.classdayExport.weekly.messageVariable).toBe("문자");
     expect(config.share.tokenBytes).toBe(32);
     expect(config.reportSections.weekly[0]).toMatchObject({ id: "header" });
