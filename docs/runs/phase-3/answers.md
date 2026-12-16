@@ -29,3 +29,9 @@
 
 - 원인: `src/server/lessons/queries.ts`의 주차 생성 로직이 강사가 "어휘 시험 만점"을 한 번 고치기 전까지 vocab assessment를 만들지 않음 (사양: phase-3-lessons.md 64,86줄 — 어휘는 주차당 1개, 기본 만점 20, 자동 존재해야 함)
 - 조치: `ensureWeek`/`getWeekBoard`에서 `ensureAssessment` 재사용해 vocab assessment 기본값 20 자동 생성, `board.test.ts`에 케이스 추가
+
+## 작업 10이 또 두 세션 연속 막힘 (세션 10, 11)
+
+- 질문: 작업 10(`/ui-check` 모바일)을 어떻게 진행할까요?
+- 답: 내가 직접, 범위 더 쪼개서 — 이 세션에서 모바일만 먼저 끝내고 바로 커밋/완료 처리. PC(작업 11)는 다음 세션
+- 날짜: 2026-12-16

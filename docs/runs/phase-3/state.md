@@ -5,7 +5,7 @@ branch: phase-3/lessons
 doc: docs/plan/phases/phase-3-lessons.md
 session: 11
 started: 2026-12-15 09:34
-updated: 2026-12-16 02:16
+updated: 2026-12-16 03:20
 ---
 # Phase 3 실행 상태
 
@@ -28,7 +28,7 @@ updated: 2026-12-16 02:16
 - [ ] 16. e2e | 확인: `pnpm test:e2e`
 
 ## 지금 하던 일
-- 어휘 평가 자동생성 버그 고침(getWeekBoard, 커밋 743c4d3, 푸시됨). 다음: 브라우저로 StudentCard 어휘 칸 재캡처 확인, task11 PC 시안이 record 탭인지 확인, task10·11 완료 처리. task12였던 '반과학생/서랍그래프/홈카드'는 13·14·15로 쪼갬(e2e는 16).
+- 작업10 재개: 모바일 캡처(t_record_55bdca93..._mobile.png, 743c4d3 수정 후)를 시안(mockup_record_mobile.png)과 비교함. 수업정보 카드는 일치(빈 데이터라 입력칸 비어있는 차이뿐, 정상). 학생 카드는 마감과제 체크 있음(이전 우려 해소). 그러나 시안에는 학생별 '어휘 시험 ��/20' 입력칸이 있는데 재캡처 화면에는 그게 전혀 안 보임 — 버그 수정(743c4d3, getWeekBoard에서 vocab assessment 자동생성)이 DB 쪽만 고친 거라 StudentCard.tsx(src/components/teacher/StudentCard.tsx)에 어휘 점수 input 자체가 없을 가능성. 다음: StudentCard.tsx 읽어서 vocab score input 렌더 여부 확인, 없으면 추가(studentId별 assessment_results 연결), 브라우저로 재확인 후 작업10 완료 처리.
 
 ## 막힌 것
 - 두 세션 연속 완료한 작업 없음 (작업 10): 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 `state.mjs unblock`
