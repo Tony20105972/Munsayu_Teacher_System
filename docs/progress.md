@@ -1,9 +1,9 @@
 # 진행표
 
-## 현재 Phase: 3
+## 현재 Phase: 4
 
-- 다음 할 일: Phase 3 설계 문서(`docs/plan/phases/phase-3-*.md`)의 멈춤 항목 확인부터
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절)
+- 다음 할 일: Phase 4 설계 문서(`docs/plan/phases/phase-4-*.md`)의 멈춤 항목 확인부터
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 권한 모델 결정 필요 1건, 백로그 3건 — `docs/reports/phase-3.md` 7절)
 
 ## 임시 결정
 
@@ -12,6 +12,15 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css | 컴포넌트 단위로 교체 가능 |
 
 ## 기록
+
+### 2026-12-16 Phase 3 닫기
+
+- `pnpm verify` 통과(typecheck, lint, test 171, guards 13+2 skip, check:copy, build, e2e 11). e2e `roster.spec.ts`에서 두 가지 버그를 고쳐 통과시킴: (1) `beforeAll` 정리가 classes를 지울 때 Phase 3가 추가한 `class_weeks`/`lesson_records`/`assessments`/`assessment_results`/`assignments`/`assignment_status`를 먼저 지우지 않아 FK 위반 — 정리 순서에 추가. (2) "담당 강사 저장"이 서버 액션(fetch 기반)이라 클릭이 완료를 기다리지 않아, 동시에 다른 e2e 파일이 돌 때 배정이 끝나기 전에 강사로 로그인해 "담당 반 없음"으로 보이는 경합 — 클릭을 POST 응답과 함께 기다리도록 수정
+- 점검 에이전트 4개(scope, pii, copy, spec) 완료. **scope-auditor가 높음 등급 IDOR 3건 발견해 바로 고침**: `saveRecord`(lessons), `setScore`(assessments), `createAssignment`/`updateAssignment`/`toggleStatus`(assignments)가 반(classId)·주차(weekId)·과제(assignmentId)의 scope는 검사하면서 같이 받는 `studentId`가 그 반에 실제 등록된 학생인지는 검사하지 않아, 강사가 자기 반/주차에 임의의 studentId로 출결·메모·점수·과제 완료 기록을 써넣으면 그 학생의 실제 담당 강사가 보는 집계(`completionRate`, `vocabHistory`)에 섞여 들어갈 수 있었음. `src/server/auth/scope.ts`에 `assertEnrolledInClass(studentId, classId, db)`를 추가해 네 함수 모두에 적용하고 회귀 테스트 4개 추가(`board.test.ts`, `score.test.ts`, `assignments/queries.test.ts`)
+- pii-auditor는 문제 없음(메모 원문·이름·전화번호가 로그/URL/AI 요청으로 새는 곳 없음), 다만 copy-reviewer·spec-checker와 공통으로 `t/record/[weekId]/page.tsx`의 안내문 "관찰 메모는 짧게 써도 AI가 문장으로 정리합니다"가 Phase 1~8 AI 기능 금지(AGENTS.md 규칙 3, ADR 0009)를 어기는 것으로 지적 → AI 언급을 빼고 "관찰 메모는 짧게 써도 됩니다."로 고침
+- spec-checker가 "학생별 과제" 카드에 시안의 종류 표시(`기타` pill)가 빠진 것을 지적 → "반 공통 과제"와 같은 `기타` pill을 추가해 통일(작업 12의 임시 결정 — 빠른 추가에 종류 선택이 없어 항상 기타로 저장 — 과 일관되게)
+- 나머지 지적은 고치지 않고 이유와 함께 `docs/plan/backlog.md`에 적음: (1) 지점장/본사가 `requireRole` 없이 강사 쓰기 액션을 그대로 호출할 수 있는 것 — Phase 1부터 있던 패턴이고 권한 모델 변경은 사용자 결정 필요. (2) 상단 `ClassWeekBar`(쿠키)와 `/t/students`의 자체 반 탭(쿼리)이 따로 노는 것 — Phase 3가 상단 바를 추가하며 드러난 불일치. (3) `StudentsTable`의 "상태" 열이 사양/시안에 없는 것 — Phase 2부터 있던 것
+- `docs/reports/phase-3.md` 작성. 다음은 Phase 4
 
 ### 2026-12-16 Phase 3 작업 10 `/ui-check` 모바일(390px) — `/t/record/[weekId]`
 
