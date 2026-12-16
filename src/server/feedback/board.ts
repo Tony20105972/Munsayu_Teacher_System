@@ -19,46 +19,27 @@ import {
   lessonRecords,
 } from "@/server/db/schema";
 import { getWeekBoard } from "@/server/lessons/queries";
+import type {
+  FeedbackStatus,
+  FeedbackStudentSummary,
+  Issue,
+  SelectedFeedback,
+} from "@/lib/feedback-types";
 import { effectiveText } from "./effective";
 import { renderHonorific } from "./honorific";
-import type { Issue } from "./validate";
+
+export type {
+  FeedbackStatus,
+  FeedbackStudentSummary,
+  SelectedFeedback,
+} from "@/lib/feedback-types";
 
 type Db = PgDatabase<PgQueryResultHKT>;
-
-export type FeedbackStatus =
-  "not_started" | "absent" | "draft" | "needs_fix" | "approved";
-
-export type FeedbackStudentSummary = {
-  id: string;
-  name: string;
-  givenName: string;
-  status: FeedbackStatus;
-};
 
 export type FeedbackBoard = {
   week: { id: string; classId: string; date: string; topic: string | null };
   students: FeedbackStudentSummary[];
   selected: SelectedFeedback | null;
-};
-
-export type SelectedFeedback = {
-  student: { id: string; name: string; givenName: string };
-  source: {
-    attendance: "present" | "late" | "absent" | null;
-    memo: string;
-    vocab: { score: number; maxScore: number; percent: number } | null;
-    homework: { done: number; total: number };
-  };
-  draft: {
-    id: string | null;
-    status: FeedbackStatus;
-    strength: string;
-    improve: string;
-    comment: string;
-  };
-  issues: Issue[];
-  honorificPreview: { strength: string; improve: string; comment: string };
-  message: { text: string; bytes: number; overLimit: boolean };
 };
 
 function parseDateOnly(value: string): Date {

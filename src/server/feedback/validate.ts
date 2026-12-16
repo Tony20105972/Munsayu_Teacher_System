@@ -1,18 +1,7 @@
 import { config } from "@/server/config";
+import type { FeedbackField, FeedbackInput, Issue } from "@/lib/feedback-types";
 
-export type FeedbackField = "strength" | "improve" | "comment";
-
-export type Issue = {
-  code: "empty" | "too_long" | "banned_phrase" | "bad_placeholder";
-  field: FeedbackField;
-  detail: string;
-};
-
-export type FeedbackInput = {
-  strength: string;
-  improve: string;
-  comment: string;
-};
+export type { FeedbackField, FeedbackInput, Issue } from "@/lib/feedback-types";
 
 const LIMIT_BY_FIELD: Record<FeedbackField, number> = {
   strength: config.messageFormat.limits.strength,

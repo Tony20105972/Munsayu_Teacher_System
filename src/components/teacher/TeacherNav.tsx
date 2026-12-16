@@ -18,14 +18,22 @@ function withGroupStarts(items: TeacherNavItem[]) {
   );
 }
 
-export function TeacherNav() {
+export function TeacherNav({
+  badges = {},
+}: {
+  badges?: Record<string, number>;
+}) {
   const pathname = usePathname();
   const items = withGroupStarts(teacherNav);
 
   return (
     <nav className={styles.nav}>
       {items.map(({ item, isNewGroup }) => {
-        const isCurrent = pathname === item.href;
+        const isCurrent =
+          item.href === "/t"
+            ? pathname === "/t"
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const badge = item.badgeKey ? badges[item.badgeKey] : undefined;
 
         return (
           <Fragment key={item.href}>
@@ -39,7 +47,8 @@ export function TeacherNav() {
                   : styles.navLink
               }
             >
-              {item.label}
+              <span style={{ flex: 1 }}>{item.label}</span>
+              {badge ? <span className={styles.navBadge}>{badge}</span> : null}
             </Link>
           </Fragment>
         );
