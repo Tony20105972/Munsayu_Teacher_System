@@ -5,6 +5,8 @@ import { eq, and } from "drizzle-orm";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import ExcelJS from "exceljs";
+import sharp from "sharp";
+import { createClient } from "@supabase/supabase-js";
 import { branches, classWeeks, classes } from "../../src/server/db/schema";
 import { qaEnv } from "../../scripts/qa/env.mjs";
 import { loginAsQa } from "./helpers/login";
@@ -148,4 +150,91 @@ test("로그인 화면에서 메일 보내기를 요청하면 오류 없이 보�
   await expect(
     page.getByText("등록된 이메일이면 로그인 링크를 보냈습니다."),
   ).toBeVisible();
+});
+
+// QA-E06 확인: 사진 올리기, 보기가 비공개 버킷과 서명 URL로 되고 서명 URL은 만료된다.
+// 1) 저장소 버킷 자체가 public이 아닌지 서비스 키로 직접 확인
+// 2) 미리보기 화면(/t/photos)에서 실제로 사진 한 장을 올려, 화면에 쓰이는 주소가
+//    공개 URL(/object/public/)이 아니라 서명 URL(/object/sign/…?token=…)인지 확인
+// 3) 그 사진 키로 아주 짧게(1초) 만료되는 서명 URL을 새로 만들어, 시간이 지나면
+//    실제로 접근이 막히는지 확인 (설정값 1시간을 그대로 기다리지 않고 메커니즘만 검증)
+test("사진을 올리면 비공개 버킷에 저장되고, 화면 주소는 서명 URL이며 시간이 지나면 막힌다", async ({
+  page,
+}) => {
+  const admin = createClient(qaEnv.supabaseUrl!, qaEnv.serviceRoleKey!, {
+    auth: { persistSession: false },
+  });
+
+  await loginAsQa(page, "qa-teacher2@cosmo.test");
+  await page.goto(new URL("/t/photos", qaEnv.baseUrl).toString());
+
+  const recentCard = page.locator(
+    'xpath=//h2[contains(text(),"방금 올린 사진")]/..',
+  );
+  const beforeCount = await recentCard.locator("img").count();
+
+  await page.getByRole("button", { name: "기타", exact: true }).click();
+
+  const testImage = await sharp({
+    create: {
+      width: 600,
+      height: 800,
+      channels: 3,
+      background: { r: 200, g: 210, b: 230 },
+    },
+  })
+    .jpeg({ quality: 90 })
+    .toBuffer();
+
+  const fileInput = page.locator('input[type="file"]:not([capture])');
+  await fileInput.setInputFiles({
+    name: "qa-e06.jpg",
+    mimeType: "image/jpeg",
+    buffer: testImage,
+  });
+
+  await expect(page.getByText(/올렸습니다/)).toBeVisible({ timeout: 20000 });
+  await expect(async () => {
+    expect(await recentCard.locator("img").count()).toBeGreaterThan(
+      beforeCount,
+    );
+  }).toPass({ timeout: 10000 });
+
+  const thumbSrc = await recentCard.locator("img").first().getAttribute("src");
+  if (!thumbSrc) throw new Error("방금 올린 사진의 주소를 못 찾았습니다");
+
+  expect(thumbSrc).not.toContain("/object/public/");
+  const signedMatch = thumbSrc.match(
+    /\/storage\/v1\/object\/sign\/([^/]+)\/(.+)\?/,
+  );
+  if (!signedMatch) {
+    throw new Error(`서명 URL 모양이 아닙니다: ${thumbSrc}`);
+  }
+  const [, bucketName, key] = signedMatch;
+  expect(thumbSrc).toMatch(/[?&]token=/);
+
+  const { data: bucket, error: bucketError } = await admin.storage.getBucket(
+    bucketName!,
+  );
+  if (bucketError || !bucket) {
+    throw new Error(
+      `버킷 정보를 못 읽었습니다: ${bucketError?.message ?? "없음"}`,
+    );
+  }
+  expect(bucket.public).toBe(false);
+
+  const { data: shortLived, error: shortLivedError } = await admin.storage
+    .from(bucketName!)
+    .createSignedUrl(decodeURIComponent(key!), 1);
+  if (shortLivedError || !shortLived) {
+    throw new Error(
+      `짧게 만료되는 서명 URL을 못 만들었습니다: ${shortLivedError?.message ?? "없음"}`,
+    );
+  }
+
+  await page.waitForTimeout(2000);
+  const expiredResponse = await page.request.get(shortLived.signedUrl, {
+    failOnStatusCode: false,
+  });
+  expect(expiredResponse.status()).not.toBe(200);
 });
