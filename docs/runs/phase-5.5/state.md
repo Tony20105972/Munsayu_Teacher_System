@@ -5,13 +5,13 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 1
 started: 2026-12-17 10:14
-updated: 2026-12-17 10:14
+updated: 2026-12-17 10:15
 sessionHead: da57497aa080f9e95a8c116287aa75d3a3ad92dd
 ---
 # Phase 5.5 실행 상태
 
 ## 작업
-- [ ] 1. 준비: 버전 라우트, 배포 대기, token_hash 콜백, 점검 데이터, Playwright qa 설정 (2절) | 확인: 미리보기에서 점검 계정 5개가 로그인되는 `tests/qa/setup.spec.ts`
+- [~] 1. 준비: 버전 라우트, 배포 대기, token_hash 콜백, 점검 데이터, Playwright qa 설정 (2절) | 확인: 미리보기에서 점검 계정 5개가 로그인되는 `tests/qa/setup.spec.ts`
 - [ ] 2. 관점 E 배포 환경 | 확인: `qa.mjs show E` 끝
 - [ ] 3. 관점 A 전체 흐름 | 확인: `qa.mjs show A` 끝
 - [ ] 4. 관점 B 권한 | 확인: `qa.mjs show B` 끝

@@ -21,7 +21,9 @@
     "db:rollback": "node scripts/db-rollback.mjs",
     "db:seed": "tsx scripts/seed.ts",
     "admin:create": "tsx scripts/create-admin.ts",
-    "eval": "tsx eval/run.ts"
+    "eval": "tsx eval/run.ts",
+    "qa:seed": "tsx scripts/qa/seed.ts",
+    "qa:e2e": "playwright test -c playwright.qa.config.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans-kr": "^5.3.2",

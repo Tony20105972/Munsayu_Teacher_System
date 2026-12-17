@@ -1,13 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveLoginCallback } from "@/server/auth/callback";
+import { pickVerification } from "@/server/auth/callback-verification";
 import { createClient } from "@/server/supabase/server";
 
 export async function GET(request: NextRequest) {
-  const code = request.nextUrl.searchParams.get("code");
+  const verification = pickVerification({
+    code: request.nextUrl.searchParams.get("code"),
+    tokenHash: request.nextUrl.searchParams.get("token_hash"),
+    type: request.nextUrl.searchParams.get("type"),
+  });
   const supabase = await createClient();
 
-  if (code) {
-    await supabase.auth.exchangeCodeForSession(code);
+  if (verification?.kind === "code") {
+    await supabase.auth.exchangeCodeForSession(verification.code);
+  } else if (verification?.kind === "otp") {
+    await supabase.auth.verifyOtp({
+      type: verification.type,
+      token_hash: verification.tokenHash,
+    });
   }
 
   const {
