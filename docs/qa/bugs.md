@@ -21,3 +21,11 @@
 - 원인: Vercel 프로젝트를 만들 때 함수 지역을 지정하지 않아 기본값(icn1)으로 배포됐고, 이를 코드(설정 파일)로 고정하는 작업이 빠져 있었다. 대시보드에서 바꿔도 코드가 없으면 다음에 설정을 지웠다가 새로 만들 때 다시 기본값으로 돌아간다
 - 수정: aef8221
 - 재발 방지 테스트: tests/qa/E.spec.ts: vercel.json이 함수 실행 지역을 hnd1(도쿄)로 고정한다
+
+## BUG-003 낮음 열림 | QA-E07
+
+- 증상: 점검 DB(`__drizzle_migrations`)에 0005_clammy_terrax, 0006_medical_lorna_dane 두 마이그레이션 기록이 없음 (적용 기록 5개뿐, drizzle/에는 7개 파일). 다만 두 마이그레이션은 같은 체크 제약을 걸었다 되돌리는 내용이라 현재 적용된 제약(0000 버전)과 끝 상태가 같아, 지금 화면 동작에는 영향이 없다
+- 재현: `tests/qa/E.spec.ts`에 추가한 검사(아래)로 drizzle/meta/_journal.json의 항목 수(7)와 점검 DB `app."__drizzle_migrations"` 행 수(5)가 다름을 확인
+- 원인: 2026-12-16 커밋 6ca4f8f(강사 초대 지점 선택 제외)와 a66eebe(되돌림)에서 마이그레이션 0005, 0006을 만들고 저장소에 커밋했지만, 점검 DB(운영과 같은 프로젝트, 아직 실제 데이터 없음)에는 `pnpm db:migrate`를 돌리지 않고 Phase 5.5 점검으로 넘어갔다
+- 수정: 884d345(검사 테스트 추가), 뒤이은 커밋(db:migrate 실행)
+- 재발 방지 테스트: tests/qa/E.spec.ts: 점검 DB에 적용된 마이그레이션 수가 drizzle/meta/_journal.json의 항목 수와 같다

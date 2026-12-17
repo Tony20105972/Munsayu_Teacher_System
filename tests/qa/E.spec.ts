@@ -238,3 +238,20 @@ test("사진을 올리면 비공개 버킷에 저장되고, 화면 주소는 서
   });
   expect(expiredResponse.status()).not.toBe(200);
 });
+
+// QA-E07 확인: 점검 DB(운영과 같은 프로젝트)에 적용된 마이그레이션 기록이
+// 저장소 drizzle/ 폴더의 파일과 맞는지 확인한다 (BUG-003).
+test("점검 DB에 적용된 마이그레이션 수가 drizzle/meta/_journal.json의 항목 수와 같다", async () => {
+  const journalPath = path.resolve(process.cwd(), "drizzle/meta/_journal.json");
+  const journal = JSON.parse(readFileSync(journalPath, "utf8")) as {
+    entries: { tag: string }[];
+  };
+
+  const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
+  try {
+    const rows = await sql`select id from drizzle.__drizzle_migrations`;
+    expect(rows.length).toBe(journal.entries.length);
+  } finally {
+    await sql.end();
+  }
+});
