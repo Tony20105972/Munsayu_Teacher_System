@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { extractMobile, formatPhone, maskPhone } from "./phone";
+import {
+  extractMobile,
+  formatPhone,
+  looksMaskedPhone,
+  maskPhone,
+} from "./phone";
 
 // 가짜 번호만 사용 (규칙 11): 010-0000-00xx 형식, 그 외 자리수 테스트는 실제 번호처럼 보이지 않게 나눠 쓴다
 const VALID_11 = "010-0000-0012";
@@ -34,15 +39,42 @@ describe("extractMobile", () => {
     expect(extractMobile("82-10-0000-0012")).toBe("01000000012");
   });
 
-  it("한 칸에 번호가 여러 개면 첫 번째 010 번호를 쓴다", () => {
+  it("한 칸에 번호가 여러 개면 첫 번째 010 번호를 쓴다(쉼표·슬래시·줄바꿈 구분)", () => {
     expect(extractMobile("010-0000-0012 / 010-0000-0099")).toBe("01000000012");
     expect(extractMobile("010-0000-0012, 010-0000-0099")).toBe("01000000012");
     expect(extractMobile("010-0000-0012\n010-0000-0099")).toBe("01000000012");
   });
 
+  it("구분자 없이 공백만으로 번호가 여럿이어도 첫 번째를 쓴다", () => {
+    expect(extractMobile("010-0000-0091 010-0000-0092")).toBe("01000000091");
+  });
+
+  it("번호 뒤에 (모)/(부) 같은 이름표가 붙어도 번호만 집어낸다", () => {
+    expect(extractMobile("010-0000-0091(모) 010-0000-0092(부)")).toBe(
+      "01000000091",
+    );
+  });
+
+  it("'모:번호;부:번호'처럼 이름표와 번호가 섞여도 첫 번째 010 번호를 찾는다", () => {
+    expect(extractMobile("모:01000000091;부:01000000092")).toBe("01000000091");
+  });
+
   it("빈 문자열이나 번호가 없으면 null", () => {
     expect(extractMobile("")).toBeNull();
     expect(extractMobile("메모 없음")).toBeNull();
+  });
+});
+
+describe("looksMaskedPhone", () => {
+  it("숫자 자리에 *, ●, x가 섞인 전화번호 모양이면 true", () => {
+    expect(looksMaskedPhone("010-****-0091")).toBe(true);
+    expect(looksMaskedPhone("010-●●●●-0091")).toBe(true);
+    expect(looksMaskedPhone("010-xxxx-0091")).toBe(true);
+  });
+
+  it("가려지지 않은 번호나 전화번호 모양이 아니면 false", () => {
+    expect(looksMaskedPhone("010-0000-0091")).toBe(false);
+    expect(looksMaskedPhone("메모 없음")).toBe(false);
   });
 });
 

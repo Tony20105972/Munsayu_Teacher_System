@@ -22,6 +22,7 @@ import {
   extractRows,
   type ColumnDetectionResult,
   type ExtractedRow,
+  type PhoneDiagnostic,
   type RowClassification,
   type StudentExisting,
 } from "./roster";
@@ -48,15 +49,22 @@ export type PendingColumnSheet = {
   sheetName: string;
   nameOptions: ColumnOption[];
   phoneOptions: ColumnOption[];
+  phoneDiagnostic: PhoneDiagnostic | null;
 };
 
-// PendingSheetData: columns 단계 동안 DB에 보관하는 최소 데이터. 후보로 뽑힌 열의
-// 값·머리글만 담는다 — 메모, 학교처럼 후보가 되지 않은 다른 열은 애초에 들어오지 않는다.
+// PendingSheetData: columns 단계 동안 DB에 보관하는 최소 데이터. 후보로 뽑힌 열과
+// 이미 자동으로 정해진 이름/전화 열의 값·머리글만 담는다 — 메모, 학교처럼 후보도
+// 아니고 자동으로 정해지지도 않은 열은 애초에 들어오지 않는다. 자동으로 정해진
+// 열도 담아 두는 이유: 전화만(또는 이름만) 모호해도 사람이 고른 적 없는 다른 쪽
+// 열의 값을 confirmColumns에서 그대로 쓸 수 있어야 한다.
 type PendingSheetData = {
   sheetIndex: number;
   sheetName: string;
+  nameColumn: number;
+  phoneColumn: number | null;
   nameCandidates: number[];
   phoneCandidates: number[];
+  phoneDiagnostic: PhoneDiagnostic | null;
   headers: Record<string, string>; // key: column index
   columnValues: Record<string, string[]>; // key: column index, 데이터 행 값 전체
 };

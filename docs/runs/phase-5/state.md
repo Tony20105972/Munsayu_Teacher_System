@@ -5,7 +5,7 @@ branch: phase-5/report-export
 doc: docs/plan/phases/phase-5-report-export.md
 session: 6
 started: 2026-12-16 07:59
-updated: 2026-12-17 06:14
+updated: 2026-12-17 06:20
 ---
 # Phase 5 실행 상태
 
@@ -23,7 +23,7 @@ updated: 2026-12-17 06:14
 - [x] 11. Vercel 미리보기 배포, 수동 확인 | **생략 (사용자 결정 2026-12-16)** — 카카오톡 인앱 등 실기기 확인, Vercel 미리보기 수동 확인 모두 안 함
 
 ## 지금 하던 일
-- feat/roster-import-simple 이어받아 마무리, PR #26 생성·CI 통과(하네스/문서/타입/린트/테스트/가드/문안 전부 pass, 빌드+e2e는 2번째 커밋에서 변경 없어 skip — 1번째 커밋에서 이미 pass 확인함; Vercel 배포 실패 2건은 기존 환경변수 누락 문제로 이 PR과 무관). scope-auditor가 PR #23에서 고쳤던 반 우회 문제 재발을 잡아 classifyRows에 scope 기반 blocked 복원, pii-auditor 지적(maskExample 2글자 노출, 에러 메시지 시트 이름 노출) 반영, xlsx(SheetJS) npm 패키지 패치 없는 취약점 2건을 cdn.sheetjs.com 0.20.3으로 교체, e2e 새 3단계 흐름으로 재작성. 다음 할 일: 사용자 확인 받고 main 병합(gh pr merge). docs/perf/savings-report.md(PR #25 관련, 커밋 안 됨)가 작업 디렉터리에 그대로 남아 있음 — 이 브랜치와 무관, 사용자에게 처리 방법 확인 필요.
+- PR #26 병합 완료(main, 8e0df28). docs/perf/savings-report.md 미추적 파일은 사용자 확인 후 삭제.
 
 ## 막힌 것
 - 없음
