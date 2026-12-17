@@ -1,5 +1,5 @@
-import { normalizePhone } from "@/lib/phone";
 import { maskExample } from "@/lib/mask";
+import { extractMobile } from "@/lib/phone";
 import { config } from "@/server/config";
 import type { Scope } from "@/server/auth/types";
 import type { SheetGrid } from "./parse";
@@ -87,7 +87,7 @@ function detectSheetColumns(
   }
 
   const phoneCandidatesAll = candidatesAboveThreshold(
-    columnRatios(dataRows, columnCount, (v) => isPhoneLike(v, cfg)),
+    columnRatios(dataRows, columnCount, (v) => extractMobile(v) !== null),
     cfg.majorityThreshold,
   );
 
@@ -175,13 +175,6 @@ function isHangulName(value: string, cfg: RosterImportConfig): boolean {
   return /^[가-힣]+$/.test(value);
 }
 
-function isPhoneLike(value: string, cfg: RosterImportConfig): boolean {
-  const digits = value.replace(/\D/g, "");
-  if (digits.length < cfg.phoneDigitsMin || digits.length > cfg.phoneDigitsMax)
-    return false;
-  return digits.startsWith(cfg.phonePrefix);
-}
-
 export type ExtractedRow = {
   sheetName: string;
   name: string;
@@ -209,7 +202,7 @@ export function extractRows(
         name,
         guardianPhoneRaw,
         guardianPhone: guardianPhoneRaw
-          ? normalizePhone(guardianPhoneRaw)
+          ? extractMobile(guardianPhoneRaw)
           : null,
       });
     }

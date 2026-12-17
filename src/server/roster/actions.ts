@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { formatPhone, normalizePhone } from "@/lib/phone";
+import { extractMobile, formatPhone } from "@/lib/phone";
 import { audit } from "@/server/audit";
 import { assertClass, assertStudent } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
@@ -215,7 +215,7 @@ export async function upsertGuardian(
   requireManager(scope);
   await assertStudent(scope, studentId, db);
   const data = upsertGuardianSchema.parse(input);
-  const phone = normalizePhone(data.phone);
+  const phone = extractMobile(data.phone);
   if (!phone) {
     throw new Error("휴대폰 번호 형식이 올바르지 않습니다.");
   }

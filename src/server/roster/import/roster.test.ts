@@ -138,6 +138,40 @@ describe("detectColumns", () => {
     expect(result!.status).toBe("auto");
     expect(result!.phoneColumn).toBeNull();
   });
+
+  it("열 이름 없이 모양(한글 2~4자, extractMobile 성공)만으로도 찾는다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["김철수", "010 0000 0091"],
+          ["박영희", "+82 10-0000-0092"],
+          ["이도현", "010.0000.0093"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.nameColumn).toBe(0);
+    expect(result!.phoneColumn).toBe(1);
+  });
+
+  it("빈칸이 60%여도 extractMobile 성공 비율이 기준(0.5)을 넘으면 전화 열로 본다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["이름", "전화번호"],
+          ["김철수", "010-0000-0011"],
+          ["박영희", ""],
+          ["이도현", ""],
+          ["최민수", "010-0000-0022"],
+          ["정하늘", ""],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.phoneColumn).toBe(1);
+  });
 });
 
 describe("extractRows", () => {
@@ -158,6 +192,28 @@ describe("extractRows", () => {
       guardianPhone: "01000000011",
     });
     expect(rows[1]).toMatchObject({ name: "박영희", guardianPhone: null });
+  });
+
+  it("전화번호 형식이 달라도(공백/점/국가코드/숫자저장/여러개) 모두 읽는다", () => {
+    const grids = [
+      grid("Sheet1", [
+        ["이름", "전화번호"],
+        ["공백형", "010 0000 0091"],
+        ["점형", "010.0000.0091"],
+        ["국가코드형", "+82 10-0000-0091"],
+        ["숫자저장형", "1000000091"],
+        ["여러개형", "010-0000-0091 / 010-0000-0099"],
+      ]),
+    ];
+    const detections = detectColumns(grids, cfg);
+    const rows = extractRows(grids, detections);
+    expect(rows.map((r) => r.guardianPhone)).toEqual([
+      "01000000091",
+      "01000000091",
+      "01000000091",
+      "01000000091",
+      "01000000091",
+    ]);
   });
 
   it("skip된 시트는 결과에서 빠진다", () => {

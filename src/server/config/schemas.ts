@@ -59,9 +59,6 @@ export const rosterImportSchema = z.object({
   nameHeaderExcludeKeywords: z.array(z.string()),
   nameLengthMin: z.number(),
   nameLengthMax: z.number(),
-  phoneDigitsMin: z.number(),
-  phoneDigitsMax: z.number(),
-  phonePrefix: z.string(),
   guardianPriorityKeywords: z.array(z.string()),
 });
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { defaultEnrollmentStartDate, todayInSeoul } from "@/lib/date";
 import { maskExample } from "@/lib/mask";
-import { normalizePhone } from "@/lib/phone";
+import { extractMobile } from "@/lib/phone";
 import { config } from "@/server/config";
 import { assertClass, classCondition } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
@@ -365,7 +365,7 @@ export async function confirmColumns(
         name,
         guardianPhoneRaw,
         guardianPhone: guardianPhoneRaw
-          ? normalizePhone(guardianPhoneRaw)
+          ? extractMobile(guardianPhoneRaw)
           : null,
       });
     });
