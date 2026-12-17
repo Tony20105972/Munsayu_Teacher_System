@@ -52,37 +52,17 @@ export const phraseBankSchema = z.object({
   monthlyNext: z.array(z.string()),
 });
 
-export const classdayImportSchema = z.object({
+export const rosterImportSchema = z.object({
   headerSearchRows: z.number(),
-  courses: z.object({
-    detectColumns: z.array(z.string()),
-    columns: z.object({
-      courseName: z.string(),
-      category: z.string(),
-      grade: z.string(),
-      attendanceClass: z.string(),
-      startDate: z.string(),
-      status: z.string(),
-    }),
-    attendanceClassPattern: z.string(),
-    courseNamePattern: z.string(),
-    trackKeywords: z.record(z.string(), z.string()),
-    skipWhenEmpty: z.string(),
-  }),
-  roster: z.object({
-    detectColumns: z.array(z.string()),
-    optionalColumns: z.array(z.string()),
-    columns: z.object({
-      status: z.string(),
-      name: z.string(),
-      school: z.string(),
-      baseClass: z.string(),
-      guardianPhone: z.string(),
-    }),
-    ignoreColumns: z.array(z.string()),
-    statusMap: z.record(z.string(), z.string()),
-    fileNamePattern: z.string(),
-  }),
+  majorityThreshold: z.number(),
+  nameHeaderKeywords: z.array(z.string()),
+  nameHeaderExcludeKeywords: z.array(z.string()),
+  nameLengthMin: z.number(),
+  nameLengthMax: z.number(),
+  phoneDigitsMin: z.number(),
+  phoneDigitsMax: z.number(),
+  phonePrefix: z.string(),
+  guardianPriorityKeywords: z.array(z.string()),
 });
 
 export const classdayExportSchema = z.object({

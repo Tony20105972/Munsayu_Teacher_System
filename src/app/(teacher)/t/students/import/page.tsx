@@ -6,103 +6,30 @@ import {
   getImportPreview,
   type ImportPreview,
 } from "@/server/roster/import/preview";
-import type { CourseClassification } from "@/server/roster/import/courses";
-import type { RosterClassification } from "@/server/roster/import/roster";
+import type { RowClassification } from "@/server/roster/import/roster";
 import { formatPhone } from "@/lib/phone";
 import {
   applyImportAction,
   cancelImportAction,
-  setClassChoiceAction,
-  setSlotAction,
+  setClassAction,
+  setColumnsAction,
   startImportAction,
 } from "./actions";
 import styles from "@/components/teacher/roster-import.module.css";
 
-const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
-const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 const KIND_LABELS: Record<string, string> = {
   add: "추가",
-  update: "변경",
   same: "그대로",
-  error: "오류",
+  confirm: "확인 필요",
+  blocked: "다른 반 소속 학생",
 };
 
-function formatTimeRange(start: string | null, end: string | null): string {
-  if (!start && !end) return "-";
-  return `${start ?? "-"} ~ ${end ?? "-"}`;
-}
-
-function CoursesPreview({
+function RosterReadyTable({
   importId,
-  classification,
-  warnings,
+  rows,
 }: {
   importId: string;
-  classification: CourseClassification[];
-  warnings: string[];
-}) {
-  return (
-    <>
-      {warnings.length > 0 && (
-        <p className={styles.errorNotice} role="alert">
-          같은 반 이름인데 출석반 표기가 다릅니다: {warnings.join(" / ")}
-        </p>
-      )}
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>출석반</th>
-              <th>이름</th>
-              <th>요일</th>
-              <th>시간</th>
-              <th>학년</th>
-              <th>트랙</th>
-              <th>상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            {classification.map((entry) => (
-              <tr key={entry.item.classdayLabel}>
-                <td>{entry.item.classdayLabel}</td>
-                <td>{entry.item.name}</td>
-                <td>{WEEKDAY_LABELS[entry.item.weekday]}</td>
-                <td>
-                  {formatTimeRange(entry.item.startTime, entry.item.endTime)}
-                </td>
-                <td>{entry.item.grade}</td>
-                <td>{entry.item.track ?? "-"}</td>
-                <td>{KIND_LABELS[entry.kind]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className={styles.actions}>
-        <form action={applyImportAction}>
-          <input type="hidden" name="importId" value={importId} />
-          <input type="hidden" name="kind" value="courses" />
-          <button type="submit" className={styles.button}>
-            반영
-          </button>
-        </form>
-        <form action={cancelImportAction}>
-          <input type="hidden" name="importId" value={importId} />
-          <button type="submit" className={styles.cancelLink}>
-            취소
-          </button>
-        </form>
-      </div>
-    </>
-  );
-}
-
-function RosterPreview({
-  importId,
-  classification,
-}: {
-  importId: string;
-  classification: RosterClassification[];
+  rows: RowClassification[];
 }) {
   return (
     <>
@@ -111,36 +38,32 @@ function RosterPreview({
           <thead>
             <tr>
               <th>이름</th>
-              <th>학교</th>
-              <th>반</th>
-              <th>보호자 연락처</th>
+              <th>보호자 전화번호</th>
               <th>상태</th>
-              <th>사유</th>
             </tr>
           </thead>
           <tbody>
-            {classification.map((entry, index) => (
+            {rows.map((entry, index) => (
               <tr key={index}>
                 <td>{entry.row.name || "-"}</td>
-                <td>{entry.row.school ?? "-"}</td>
-                <td>{entry.row.classKey.trim()}</td>
                 <td>
                   {entry.row.guardianPhone
                     ? formatPhone(entry.row.guardianPhone)
                     : "-"}
                 </td>
                 <td>{KIND_LABELS[entry.kind]}</td>
-                <td>{entry.kind === "error" ? entry.reason : "-"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className={styles.hint}>오류 행이 있어도 나머지는 반영됩니다.</p>
+      <p className={styles.hint}>
+        확인 필요 행도 반영을 누르면 이름만으로 추가됩니다. 다른 반 소속 학생
+        행은 반영해도 추가되지 않습니다.
+      </p>
       <div className={styles.actions}>
         <form action={applyImportAction}>
           <input type="hidden" name="importId" value={importId} />
-          <input type="hidden" name="kind" value="roster" />
           <button type="submit" className={styles.button}>
             반영
           </button>
@@ -182,8 +105,7 @@ export default async function TeacherRosterImportPage({
       </p>
       <h1 className={styles.title}>엑셀로 명단 올리기</h1>
       <p className={styles.hint}>
-        클래스데이에서 받은 과정 현황, 학생명부 파일을 올리면 머리글을 보고
-        종류를 알아서 구분합니다.
+        xlsx, xls, csv 어떤 파일이든 이름과 보호자 전화번호만 찾아 뽑습니다.
       </p>
 
       {error && (
@@ -209,11 +131,11 @@ export default async function TeacherRosterImportPage({
             </label>
           )}
           <label className={styles.label}>
-            과정 현황 또는 학생명부 파일 (xlsx)
+            명단 파일 (xlsx, xls, csv)
             <input
               type="file"
               name="file"
-              accept=".xlsx"
+              accept=".xlsx,.xls,.csv"
               required
               className={styles.input}
             />
@@ -224,137 +146,122 @@ export default async function TeacherRosterImportPage({
         </form>
       )}
 
-      {preview &&
-        preview.kind === "roster" &&
-        preview.stage === "needsSlot" && (
-          <>
-            <p className={styles.hint}>
-              {preview.prefill
-                ? "파일 이름에서 읽은 시간대입니다. 확인해 주세요."
-                : "파일 이름에서 시간대를 읽지 못했습니다. 반 시간대를 입력하세요."}
-            </p>
-            <form action={setSlotAction} className={styles.editForm}>
-              <input type="hidden" name="importId" value={preview.importId} />
-              <label className={styles.label}>
-                요일
-                <select
-                  name="day"
-                  defaultValue={preview.prefill?.day ?? "토"}
-                  className={styles.input}
-                >
-                  {WEEKDAYS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={styles.label}>
-                시작
+      {preview && preview.stage === "columns" && (
+        <>
+          <p className={styles.hint}>
+            이름/전화번호 열을 자동으로 정하지 못했습니다. 아래에서 골라 주세요.
+          </p>
+          <form action={setColumnsAction} className={styles.editForm}>
+            <input type="hidden" name="importId" value={preview.importId} />
+            <input
+              type="hidden"
+              name="sheetCount"
+              value={preview.sheets.length}
+            />
+            {preview.sheets.map((sheet, i) => (
+              <fieldset key={sheet.sheetIndex} className={styles.label}>
+                <legend>{sheet.sheetName} 시트</legend>
                 <input
-                  type="time"
-                  name="start"
-                  defaultValue={preview.prefill?.start}
-                  required
-                  className={styles.input}
+                  type="hidden"
+                  name={`sheetIndex-${i}`}
+                  value={sheet.sheetIndex}
                 />
-              </label>
-              <label className={styles.label}>
-                종료
-                <input
-                  type="time"
-                  name="end"
-                  defaultValue={preview.prefill?.end}
-                  required
-                  className={styles.input}
-                />
-              </label>
-              <button type="submit" className={styles.button}>
-                확인
-              </button>
-            </form>
-            <form action={cancelImportAction}>
-              <input type="hidden" name="importId" value={preview.importId} />
-              <button type="submit" className={styles.cancelLink}>
-                취소
-              </button>
-            </form>
-          </>
-        )}
-
-      {preview &&
-        preview.kind === "roster" &&
-        preview.stage === "needsClassChoice" && (
-          <>
-            <p className={styles.hint}>
-              이 파일에는 기본 출석반 열이 없습니다. 이 시간대(
-              {preview.slot.day} {preview.slot.start}~{preview.slot.end})의 반을
-              고르거나 새로 만드세요. 파일의 학생 모두 같은 반이 됩니다.
-            </p>
-            {preview.candidates.length > 0 && (
-              <form action={setClassChoiceAction} className={styles.editForm}>
-                <input type="hidden" name="importId" value={preview.importId} />
-                <input type="hidden" name="mode" value="existing" />
                 <label className={styles.label}>
-                  기존 반
-                  <select name="classId" required className={styles.input}>
-                    {preview.candidates.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
+                  이름 열
+                  <select
+                    name={`nameColumn-${i}`}
+                    required
+                    className={styles.input}
+                    defaultValue={sheet.nameOptions[0]?.index}
+                  >
+                    {sheet.nameOptions.map((opt) => (
+                      <option key={opt.index} value={opt.index}>
+                        {opt.header} ({opt.examples.join(", ")})
                       </option>
                     ))}
                   </select>
                 </label>
-                <button type="submit" className={styles.button}>
-                  이 반으로 반영
-                </button>
-              </form>
-            )}
-            <form action={setClassChoiceAction} className={styles.editForm}>
+                <label className={styles.label}>
+                  전화번호 열
+                  <select
+                    name={`phoneColumn-${i}`}
+                    className={styles.input}
+                    defaultValue={sheet.phoneOptions[0]?.index ?? ""}
+                  >
+                    <option value="">없음</option>
+                    {sheet.phoneOptions.map((opt) => (
+                      <option key={opt.index} value={opt.index}>
+                        {opt.header} ({opt.examples.join(", ")})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </fieldset>
+            ))}
+            <button type="submit" className={styles.button}>
+              확인
+            </button>
+          </form>
+          <form action={cancelImportAction}>
+            <input type="hidden" name="importId" value={preview.importId} />
+            <button type="submit" className={styles.cancelLink}>
+              취소
+            </button>
+          </form>
+        </>
+      )}
+
+      {preview && preview.stage === "class" && (
+        <>
+          <p className={styles.hint}>
+            어느 반에 넣을지 고르거나 새 반 이름을 입력하세요.
+          </p>
+          {preview.candidates.length > 0 && (
+            <form action={setClassAction} className={styles.editForm}>
               <input type="hidden" name="importId" value={preview.importId} />
-              <input type="hidden" name="mode" value="new" />
+              <input type="hidden" name="mode" value="existing" />
               <label className={styles.label}>
-                새 반 이름
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  className={styles.input}
-                />
-              </label>
-              <label className={styles.label}>
-                트랙
-                <select name="track" required className={styles.input}>
-                  <option value="논리반">논리반</option>
-                  <option value="독해반">독해반</option>
+                기존 반
+                <select name="classId" required className={styles.input}>
+                  {preview.candidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
                 </select>
               </label>
               <button type="submit" className={styles.button}>
-                새 반 만들어 반영
+                이 반으로 진행
               </button>
             </form>
-            <form action={cancelImportAction}>
-              <input type="hidden" name="importId" value={preview.importId} />
-              <button type="submit" className={styles.cancelLink}>
-                취소
-              </button>
-            </form>
-          </>
-        )}
-
-      {preview && preview.kind === "courses" && (
-        <CoursesPreview
-          importId={preview.importId}
-          classification={preview.classification}
-          warnings={preview.warnings}
-        />
+          )}
+          <form action={setClassAction} className={styles.editForm}>
+            <input type="hidden" name="importId" value={preview.importId} />
+            <input type="hidden" name="mode" value="new" />
+            <label className={styles.label}>
+              새 반 이름
+              <input
+                type="text"
+                name="name"
+                required
+                className={styles.input}
+              />
+            </label>
+            <button type="submit" className={styles.button}>
+              새 반 만들어 진행
+            </button>
+          </form>
+          <form action={cancelImportAction}>
+            <input type="hidden" name="importId" value={preview.importId} />
+            <button type="submit" className={styles.cancelLink}>
+              취소
+            </button>
+          </form>
+        </>
       )}
 
-      {preview && preview.kind === "roster" && preview.stage === "ready" && (
-        <RosterPreview
-          importId={preview.importId}
-          classification={preview.classification}
-        />
+      {preview && preview.stage === "ready" && (
+        <RosterReadyTable importId={preview.importId} rows={preview.rows} />
       )}
     </section>
   );
