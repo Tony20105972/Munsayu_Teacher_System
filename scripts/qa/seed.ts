@@ -9,12 +9,21 @@ import { createClient } from "@supabase/supabase-js";
 import { splitGivenName } from "../../src/lib/korean-name";
 import { QA_ACCOUNTS } from "./accounts";
 import {
+  assessmentResults,
+  assessments,
+  assignmentStatus,
+  assignments,
+  auditLogs,
   branches,
   classWeeks,
   classes,
   enrollments,
+  exportBatches,
+  exportRows,
+  feedbackDrafts,
   guardians,
   lessonRecords,
+  shareLinks,
   staff,
   staffClassAssignments,
   students,
@@ -26,12 +35,15 @@ const CLASS2_NAME = "점검반2 논리반";
 
 // classKey: 어느 반에 넣을지. phone: 없으면 보호자 번호 없음(번호 없음 사례).
 // status: 기본 enrolled. absent: true면 결석 lesson_record를 만든다.
+// exportSample: true면 승인된 주간 피드백까지 만들어, 클래스데이 엑셀에 실제로
+// 내보낼 수 있는 행(링크 포함)을 하나 확보한다 (QA-E04가 L열 링크 값을 읽을 대상).
 type QaStudentSpec = {
   name: string;
   classKey: "class1" | "class2";
   phone: string | null;
   status?: "enrolled" | "paused" | "left";
   absent?: boolean;
+  exportSample?: boolean;
 };
 
 const QA_STUDENTS: QaStudentSpec[] = [
@@ -44,7 +56,12 @@ const QA_STUDENTS: QaStudentSpec[] = [
   { name: "강민서", classKey: "class1" as const, phone: "01000000107" }, // 동명이인 A
   { name: "강민서", classKey: "class2" as const, phone: "01000000108" }, // 동명이인 B
   { name: "윤도현", classKey: "class2" as const, phone: "01000000109" },
-  { name: "임채원", classKey: "class2" as const, phone: "01000000110" },
+  {
+    name: "임채원",
+    classKey: "class2" as const,
+    phone: "01000000110",
+    exportSample: true,
+  },
   { name: "한지우", classKey: "class2" as const, phone: null }, // 보호자 번호 없음
   {
     name: "오서준",
@@ -108,6 +125,22 @@ async function main() {
         .where(eq(classes.branchId, branchId));
       const classIds = classRows.map((c) => c.id);
 
+      // export_batches/export_rows/share_links는 점검용 다운로드(QA-E04 등)가 만들어
+      // class_weeks, students를 지우기 전에 먼저 지워야 한다 (외래 키).
+      const batchRows = await db
+        .select({ id: exportBatches.id })
+        .from(exportBatches)
+        .where(eq(exportBatches.branchId, branchId));
+      const batchIds = batchRows.map((b) => b.id);
+      if (batchIds.length) {
+        await db
+          .delete(exportRows)
+          .where(inArray(exportRows.exportBatchId, batchIds));
+        await db
+          .delete(exportBatches)
+          .where(inArray(exportBatches.id, batchIds));
+      }
+
       if (classIds.length) {
         const weekRows = await db
           .select({ id: classWeeks.id })
@@ -115,6 +148,45 @@ async function main() {
           .where(inArray(classWeeks.classId, classIds));
         const weekIds = weekRows.map((w) => w.id);
         if (weekIds.length) {
+          const recordRows = await db
+            .select({ id: lessonRecords.id })
+            .from(lessonRecords)
+            .where(inArray(lessonRecords.classWeekId, weekIds));
+          const recordIds = recordRows.map((r) => r.id);
+          if (recordIds.length) {
+            await db
+              .delete(feedbackDrafts)
+              .where(inArray(feedbackDrafts.lessonRecordId, recordIds));
+          }
+
+          const assessmentRows = await db
+            .select({ id: assessments.id })
+            .from(assessments)
+            .where(inArray(assessments.classWeekId, weekIds));
+          const assessmentIds = assessmentRows.map((a) => a.id);
+          if (assessmentIds.length) {
+            await db
+              .delete(assessmentResults)
+              .where(inArray(assessmentResults.assessmentId, assessmentIds));
+            await db
+              .delete(assessments)
+              .where(inArray(assessments.id, assessmentIds));
+          }
+
+          const assignmentRows = await db
+            .select({ id: assignments.id })
+            .from(assignments)
+            .where(inArray(assignments.assignedWeekId, weekIds));
+          const assignmentIds = assignmentRows.map((a) => a.id);
+          if (assignmentIds.length) {
+            await db
+              .delete(assignmentStatus)
+              .where(inArray(assignmentStatus.assignmentId, assignmentIds));
+            await db
+              .delete(assignments)
+              .where(inArray(assignments.id, assignmentIds));
+          }
+
           await db
             .delete(lessonRecords)
             .where(inArray(lessonRecords.classWeekId, weekIds));
@@ -128,6 +200,9 @@ async function main() {
         .where(eq(students.branchId, branchId));
       const studentIds = studentRows.map((s) => s.id);
       if (studentIds.length) {
+        await db
+          .delete(shareLinks)
+          .where(inArray(shareLinks.studentId, studentIds));
         await db
           .delete(enrollments)
           .where(inArray(enrollments.studentId, studentIds));
@@ -161,6 +236,22 @@ async function main() {
           cosmoStaffRows.map((r) => r.id),
         ),
       );
+    }
+    const qaStaffRows = await db
+      .select({ id: staff.id })
+      .from(staff)
+      .where(
+        inArray(
+          staff.email,
+          QA_ACCOUNTS.map((a) => a.email),
+        ),
+      );
+    const qaStaffIds = qaStaffRows.map((s) => s.id);
+    if (qaStaffIds.length) {
+      // audit_logs는 점검용 승인/내보내기 동작(QA-E04 등)이 만든다.
+      await db
+        .delete(auditLogs)
+        .where(inArray(auditLogs.actorStaffId, qaStaffIds));
     }
     await db.delete(staff).where(
       inArray(
@@ -225,6 +316,7 @@ async function main() {
 
     let absentStudentId: string | null = null;
     let absentClassId: string | null = null;
+    let exportSampleStudentId: string | null = null;
     for (const spec of QA_STUDENTS) {
       const [row] = await db
         .insert(students)
@@ -256,6 +348,9 @@ async function main() {
         absentStudentId = studentId;
         absentClassId = classId;
       }
+      if (spec.exportSample) {
+        exportSampleStudentId = studentId;
+      }
     }
 
     if (absentStudentId && absentClassId) {
@@ -269,6 +364,30 @@ async function main() {
         attendance: "absent",
         updatedBy: staffIdByEmail.get("qa-teacher2@cosmo.test"),
       });
+
+      if (exportSampleStudentId) {
+        const teacherStaffId = staffIdByEmail.get("qa-teacher2@cosmo.test");
+        const [record] = await db
+          .insert(lessonRecords)
+          .values({
+            classWeekId: week!.id,
+            studentId: exportSampleStudentId,
+            attendance: "present",
+            memo: "점검용 수업 메모: 집중해서 참여함",
+            updatedBy: teacherStaffId,
+          })
+          .returning({ id: lessonRecords.id });
+        await db.insert(feedbackDrafts).values({
+          lessonRecordId: record!.id,
+          finalStrength: "점검용 강점 문장",
+          finalImprove: "점검용 보완점 문장",
+          finalComment: "점검용 총평 문장",
+          status: "approved",
+          writtenBy: teacherStaffId,
+          approvedBy: teacherStaffId,
+          approvedAt: new Date(),
+        });
+      }
     }
 
     console.log(

@@ -12,7 +12,7 @@
 - [x] QA-E01 미리보기 배포가 성공하고, 필수 환경 변수가 빠지면 시작할 때 무엇이 빠졌는지 분명한 오류가 난다 | 확인: 배포 상태, 빠진 값으로 띄운 로컬 서버 오류 문구 | 결과: 통과 (wait-deploy.mjs로 미리보기가 HEAD(3f23445)와 일치함 확인, env.ts가 zod parse로 누락된 변수 이름(DATABASE_URL 등)을 담은 오류를 던지는 것을 vitest로 확인)
 - [x] QA-E02 서버가 실행 중에 읽는 파일(config, 엑셀 양식 등)이 배포 묶음에 모두 들어 있다 | 확인: 읽는 경로 전수 검색 + 미리보기에서 엑셀 내려받기 성공 | 버그: BUG-001 | 결과: 통과 (tests/qa/E.spec.ts 통과 (모바일/PC), BUG-001 고침 뒤 재확인)
 - [x] QA-E03 함수 실행 지역이 DB와 같은 도쿄(hnd1)이고 설정 파일에 고정돼 있다 | 확인: 런타임 로그의 실행 지역, 저장소 설정 | 버그: BUG-002 | 결과: 통과 (vercel.json regions:[hnd1] 고정 (aef8221). 미리보기(munsayu-teacher-system-6g8o, dpl_GD2RtMei9nXnQE6pB3WhV3ZRaqYR) 런타임 로그에서 모든 함수 호출이 region=hnd1로 확인됨)
-- [ ] QA-E04 학부모 링크 주소가 `REPORT_BASE_URL`을 따르고 localhost나 임시값이 없다 | 확인: 문자 미리보기, 내보낸 엑셀의 링크
+- [x] QA-E04 학부모 링크 주소가 `REPORT_BASE_URL`을 따르고 localhost나 임시값이 없다 | 확인: 문자 미리보기, 내보낸 엑셀의 링크 | 결과: 통과 (tests/qa/E.spec.ts: 클래스데이 엑셀의 링크 칸이 실제 주소이고 localhost나 임시값이 아니다 (mobile+desktop 2 passed))
 - [ ] QA-E05 로그인 메일 링크가 요청한 배포 주소로 돌아온다 | 확인: 미리보기에서 로그인 요청 후 돌아온 주소
 - [ ] QA-E06 사진 올리기, 보기가 비공개 버킷과 서명 URL로 되고 서명 URL은 만료된다 | 확인: 미리보기 업로드, 만료 뒤 접근
 - [ ] QA-E07 점검 DB의 마이그레이션이 코드와 맞다 | 확인: 적용 기록과 `drizzle/` 비교
