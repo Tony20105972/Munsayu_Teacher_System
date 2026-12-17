@@ -110,8 +110,44 @@ stdout의 `perf-summary` 로그를 집계했다(스크립트는 이번에도 임
   비교군이 흔들리지 않았다는 것은 위 개선이 실제 코드 변화 때문이라는 신호
 - `loading.tsx`(원인 8, `/t/record`, `/t/review`, `/t/students`, `/admin/students`, `/admin/staff`에
   추가)는 쿼리 시간에 안 잡힌다 — 체감 반응성 문제라 이 표로는 확인 못 한다
-- **(3) 미들웨어 인증 확인 경량화는 보류.** `proxy.ts`가 쿠키 동기화를 위해 `NextResponse.next({ request })`를
-  여러 번 재생성하는 구조라, 검증된 사용자 정보를 헤더로 넘겨 레이아웃 쪽 `supabase.auth.getUser()`를
-  건너뛰게 하려면 그 재생성 시점과 헤더 설정 순서를 바꿔야 한다. 잘못 바꾸면 인증 우회(헤더 위조)로
-  이어질 수 있는 영역이라, 로컬 측정으로는 이득(평균 4~5ms)도 크지 않고 실제 운영 환경에서 검증하기도
-  어려워 이번에는 건드리지 않았다. 사용자 확인 후 별도로 진행
+
+## (3) 미들웨어 인증 중복 확인 — 사용자 결정(2026-12-17)으로 진행
+
+Supabase의 미들웨어+서버 컴포넌트 이중 확인은 흔히 "각 계층이 독립적으로 검증한다"는 defense-in-depth
+목적으로 쓰인다(미들웨어 매처 설정 실수 등으로 우회될 가능성에 대비). 이 트레이드오프를 사용자에게
+알리고, 그래도 진행하라는 결정을 받은 뒤 다음과 같이 고쳤다.
+
+- `proxy.ts`: 요청 맨 앞에서 클라이언트가 보냈을 수도 있는 `x-verified-staff-email` 헤더를 **항상
+  먼저 지운다**(`requestHeaders.delete(...)`). `isProtected`(= `/t`, `/admin`) 경로에서
+  `supabase.auth.getUser()`로 검증에 성공했을 때만 그 이메일을 다시 채워 넣는다. 헤더를 반영하려면
+  `request`를 다시 만들어야 하는데, 그 시점에 쿠키 갱신(`setAll`)이 이미 만들어 둔 `response`(세션
+  갱신 쿠키 + Supabase가 요구하는 캐시 금지 헤더)를 버리지 않고 새 `response`로 그대로 옮겨 담는다
+  (`refreshedCookies`, `noCacheHeaders`로 보관)
+- `src/server/auth/session.ts`의 `getCurrentStaff`(→`getVerifiedEmail`): 헤더가 있으면 그 이메일을
+  그대로 쓰고 Supabase Auth API를 다시 부르지 않는다. 헤더가 없으면("/"처럼 미들웨어가 확인하지 않은
+  경로, 또는 보호 경로인데 지워진 채로 온 경우) 기존처럼 직접 `supabase.auth.getUser()`로 확인한다 —
+  이 경로의 동작은 그대로다
+- 단위 테스트: `session.test.ts` 3개(헤더 있음 → API 재호출 안 함, 헤더가 빈 문자열 → null·API 호출
+  안 함, 헤더 없음 → API로 직접 확인), `src/proxy.test.ts` 3개(보호 경로에서 위조 헤더를 실제 인증
+  결과로 덮어씀, 보호되지 않은 경로에서 위조 헤더를 지우고 넘기지 않음, 인증 실패 시 로그인 리다이렉트)
+- Next.js `NextResponse.next({ request })`가 `request.headers`를 **호출 시점에** 읽어 굳힌다는 것을
+  `node_modules/next/dist/server/web/spec-extension/response.js`의 `handleMiddlewareField`로 먼저
+  확인하고(호출 뒤에 헤더를 바꿔도 반영 안 됨), 작은 스크립트로 직접 재현해 본 뒤 헤더 설정 순서를
+  정했다
+
+**점검 에이전트(scope-auditor)가 구현 중 실제로 잡은 높음 등급 문제 1건:** 처음 구현은
+`isProtected`일 때만 헤더를 `set`하고 그 외 경로는 건드리지 않았다. `src/app/page.tsx`("/")처럼
+보호 경로 밖에서도 `getCurrentStaff()`를 쓰는 곳이 있어, 로그인하지 않은 채로 `GET /`에
+`x-verified-staff-email: <아는 직원 이메일>`을 직접 붙이면 Supabase 세션 확인 없이 그 직원으로
+인식되어(`/t` 또는 `/admin`으로 리다이렉트하는 응답만으로 "이 이메일이 활성 직원인지, 어떤 역할인지"
+노출되는 계정·역할 오라클) 신뢰 경계가 "미들웨어를 거쳤는지"가 아니라 "헤더가 있는지"에만 걸려 있는
+구조였다. 위 "항상 먼저 지운다" 방식으로 고쳐, 헤더는 미들웨어가 실제로 검증했을 때만 존재할 수
+있게 했다. `curl -H "x-verified-staff-email: ..."`로 `/`와 `/t`에 직접 위조 헤더를 보내 둘 다
+`/login`으로만 리다이렉트됨을 로컬 서버로 재확인했고, `src/proxy.test.ts`로 회귀 테스트를 남겼다
+
+**재측정 결과(같은 환경, 같은 5회 반복):** 측정한 모든 `layout:teacher`/`layout:admin` 요청(47건)에서
+`auth:getUser` 단계가 완전히 사라졌다(`hasAuthGetUser: false`). `/` 같은 보호되지 않은 경로는 그대로
+직접 확인하는 것을 수동으로 확인(비로그인 상태로 `/` 요청 → `/login`으로 정상 리다이렉트).
+`pnpm verify`의 e2e(로그인 플로우 포함) 12개가 모두 통과해 실제 쿠키 갱신 흐름이 깨지지 않았음을
+확인했다. 로컬 환경 특성상 이 항목 자체의 ms 차이(평균 4~5ms)는 표에 넣기엔 오차 범위 안이라 생략하고,
+"요청마다 Supabase Auth API를 2번 → 1번 부른다"는 구조적 변화로만 기록한다
