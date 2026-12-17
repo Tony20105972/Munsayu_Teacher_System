@@ -54,10 +54,20 @@ Phase 2 설계 당시에는 명단 올리기(클래스데이 엑셀 가져오기
 - `classesByLabel`에 없는 반을 만드는 경로가 처음 생겼다: 새로 만든 반의 학년은
   비워 두고(학생명부에는 학년 정보가 없음), 나중에 과정 현황을 올리면
   `classifyCourses`가 채운다(기존 "update" 경로 그대로)
-- `config/cosmo/classday-import.json`의 `sheet`/`headerRow`를 지우고
+- classday-import 설정의 `sheet`/`headerRow`를 지우고
   `detectColumns`/`optionalColumns`로 바꿨다. `docs/spec/classday-formats.md`를
-  갱신했다
+  갱신했다 (2026-12-17 단순화로 이 설정 파일 자체가 없어짐 — 아래 "다시 볼 때" 참고)
 - `docs/plan/backlog.md`의 "/t/students에 명단 올리기 버튼이 빠짐" 항목을 지운다
+
+## 다시 볼 때 (2026-12-17 갱신)
+
+- 아래 원래 "다시 볼 때" 항목들은 과정 현황/학생명부를 나눠 받던 당시 설계 기준이다.
+  2026-12-17 "명단 올리기를 클래스데이 양식 의존 없이 단순화" 커밋으로 과정 현황
+  가져오기, classday 양식 전제, 이 ADR이 가리키던 설정 파일 자체가 없어지고 어떤
+  xlsx/xls/csv든 이름·전화 열만 자동으로 찾는 columns→class→ready 3단계로
+  바뀌었다. 이 ADR의 "배경"·"결정"·"결과" 절은 더 이상 지금 구현과 맞지 않으니
+  최신 동작은 `src/server/roster/import/`의 `preview.ts`/`apply.ts`/`roster.ts`를
+  본다. "강사도 올릴 수 있다"는 핵심 결정 자체는 그대로 유지됨
 
 ## 다시 볼 때
 

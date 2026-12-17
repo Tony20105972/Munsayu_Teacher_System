@@ -24,7 +24,7 @@
 - `tests/e2e/roster.spec.ts`를 과정 현황/학생명부(classday 형식) 의존 옛 흐름에서 새 columns→class→ready 흐름으로 전부 다시 씀: 자동 열 인식으로 새 반을 만들고 재업로드 시 "그대로"가 뜨는지, 모호한 열을 사람이 고르는 화면이 뜨는지, 강사가 자기 명단을 올려 자기 반만 보는지(+ 다른 반 학생 상세 주소는 역할상 막히는지)
 - `docs/plan/backlog.md` 정리: 이번에 사라진 기능(`classifyCourses`/`courseWarnings`)을 가리키던 백로그 항목 삭제, "강사가 다른 반 학생 주소로 들어가면 404" e2e가 실제로는 역할 차단만 증명한다던 항목은 이번 재작성으로 설명을 정직하게 고쳐서 해소(실제 scope 경계는 위 `apply.test.ts`/`preview.test.ts`의 `blocked` 테스트가 봄), 명단 양식/가짜 데이터 가드 항목은 새 구조에 맞게 문구만 갱신
 - `pnpm verify`(typecheck, lint, test 278, guards 13+2 skip, check:copy, build, e2e 12) 통과
-- 남은 일: PR 생성 → CI 확인 → 사용자 확인 후 병합. `docs/perf/savings-report.md`(이미 병합된 PR #25 관련 문서)가 커밋 안 된 채 작업 디렉터리에 남아 있는 것을 발견 — 이 브랜치와 무관해 손대지 않음, 사용자에게 별도로 알림
+- 남은 일: PR 생성 → CI 확인 → 사용자 확인 후 병합. docs/perf 아래에 이미 병합된 PR #25 관련 문서(절감 효과 리포트)가 커밋 안 된 채 작업 디렉터리에 남아 있는 것을 발견 — 이 브랜치와 무관해 손대지 않음, 사용자에게 별도로 알림
 
 ### 2026-12-16 roster-import-v2 병합 (PR #23, Phase 5 작업 10·11 생략분 중 일부 뒤늦게 수행)
 
