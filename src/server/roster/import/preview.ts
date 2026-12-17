@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { defaultEnrollmentStartDate, todayInSeoul } from "@/lib/date";
 import { maskExample } from "@/lib/mask";
 import { normalizePhone } from "@/lib/phone";
 import { config } from "@/server/config";
@@ -78,6 +79,7 @@ export type ImportPreview =
       fileName: string;
       stage: "ready";
       rows: RowClassification[];
+      defaultStartDate: string;
     };
 
 export type ColumnChoiceInput = {
@@ -242,6 +244,23 @@ async function buildClassStage(
   return { importId, fileName, stage: "class", candidates };
 }
 
+async function defaultStartDateFor(
+  classChoice: ClassChoice,
+  db: Db,
+): Promise<string> {
+  // 새로 만드는 반의 요일은 아직 의미가 없는 기본값이라 '요일 모름'으로 다룬다
+  let weekday: number | null = null;
+  if (classChoice.kind === "existing") {
+    const [row] = await db
+      .select({ weekday: classes.weekday })
+      .from(classes)
+      .where(eq(classes.id, classChoice.classId))
+      .limit(1);
+    weekday = row?.weekday ?? null;
+  }
+  return defaultEnrollmentStartDate(weekday, todayInSeoul());
+}
+
 async function buildReadyStage(
   importId: string,
   fileName: string,
@@ -261,6 +280,7 @@ async function buildReadyStage(
     fileName,
     stage: "ready",
     rows: classifyRows(existing, rows, classId, scope),
+    defaultStartDate: await defaultStartDateFor(classChoice, db),
   };
 }
 

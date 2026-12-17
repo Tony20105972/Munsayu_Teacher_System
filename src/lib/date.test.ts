@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classDatesAround,
+  defaultEnrollmentStartDate,
   formatKoreanDate,
   todayInSeoul,
   weekLabel,
@@ -51,5 +52,22 @@ describe("classDatesAround", () => {
   it("기본값은 지난 8주 + 다음 1주, 총 10개", () => {
     const today = new Date(2026, 11, 16);
     expect(classDatesAround(3, today)).toHaveLength(10);
+  });
+});
+
+describe("defaultEnrollmentStartDate", () => {
+  it("목요일에 올리면 반 요일(토요일)의 지난 토요일로 잡는다", () => {
+    const thursday = new Date(2026, 2, 5); // 2026-03-05, 목요일
+    expect(defaultEnrollmentStartDate(6, thursday)).toBe("2026-02-28");
+  });
+
+  it("오늘이 반 요일이면 오늘로 잡는다", () => {
+    const saturday = new Date(2026, 1, 28); // 2026-02-28, 토요일
+    expect(defaultEnrollmentStartDate(6, saturday)).toBe("2026-02-28");
+  });
+
+  it("반 요일을 모르면(새 반) 오늘에서 7일 전으로 잡는다", () => {
+    const thursday = new Date(2026, 2, 5);
+    expect(defaultEnrollmentStartDate(null, thursday)).toBe("2026-02-26");
   });
 });

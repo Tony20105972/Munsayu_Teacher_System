@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { todayInSeoul } from "@/lib/date";
+import { defaultEnrollmentStartDate, todayInSeoul } from "@/lib/date";
 import { splitGivenName } from "@/lib/korean-name";
 import { audit } from "@/server/audit";
 import { assertCanWriteClass } from "@/server/auth/scope";
@@ -31,14 +31,6 @@ const NEW_CLASS_DEFAULTS = {
   weekday: 0,
   track: "독해반" as const,
 };
-
-function todayString(): string {
-  const date = todayInSeoul();
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 async function loadImport(scope: Scope, importId: string, tx: Db) {
   const [importRow] = await tx
@@ -121,6 +113,7 @@ export async function applyRoster(
   scope: Scope,
   importId: string,
   db: Db = defaultDb,
+  startDates: Record<number, string> = {},
 ) {
   return db.transaction(async (tx) => {
     const importRow = await loadImport(scope, importId, tx);
@@ -135,19 +128,25 @@ export async function applyRoster(
       await assertCanWriteClass(scope, classId, tx);
     }
     const [classRow] = await tx
-      .select({ grade: classes.grade })
+      .select({ grade: classes.grade, weekday: classes.weekday })
       .from(classes)
       .where(eq(classes.id, classId))
       .limit(1);
     const classGrade = classRow?.grade ?? "";
+    // 새로 만드는 반의 요일은 아직 의미가 없는 기본값이라 '요일 모름'으로 다룬다
+    const weekdayForDefault =
+      choice.kind === "new" ? null : (classRow?.weekday ?? null);
+    const defaultStartDate = defaultEnrollmentStartDate(
+      weekdayForDefault,
+      todayInSeoul(),
+    );
 
     const existing = await loadExistingStudents(importRow.branchId, tx);
     const classification = classifyRows(existing, rows, classId, scope);
-    const today = todayString();
 
     let added = 0;
     let same = 0;
-    for (const entry of classification) {
+    for (const [index, entry] of classification.entries()) {
       if (entry.kind === "same") {
         same++;
         continue;
@@ -186,7 +185,7 @@ export async function applyRoster(
       await tx.insert(enrollments).values({
         studentId,
         classId,
-        startDate: today,
+        startDate: startDates[index]?.trim() || defaultStartDate,
       });
       added++;
     }

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
-import { describe, expect, it, beforeAll, afterAll } from "vitest";
+import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
 import * as XLSX from "xlsx";
 import { createTestDb } from "@/server/db/test-db";
 import {
@@ -165,9 +165,85 @@ describe("previewImport 단계 흐름", () => {
     if (ready.stage !== "ready") throw new Error("ready여야 한다");
     const kinds = ready.rows.map((r) => r.kind).sort();
     expect(kinds).toEqual(["add", "confirm"]);
+    expect(ready.defaultStartDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     const again = await getImportPreview(scope, started.importId, db);
     expect(again.stage).toBe("ready");
+  });
+
+  describe("수강 시작일 기본값", () => {
+    const THURSDAY = new Date("2026-03-05T04:00:00Z"); // 서울 기준 목요일
+
+    afterAll(() => {
+      vi.useRealTimers();
+    });
+
+    it("기존 반(토요일)이면 지난 토요일을 기본값으로 둔다", async () => {
+      const [classSat] = await db
+        .insert(classes)
+        .values({
+          branchId,
+          name: "토요일반",
+          grade: "초4",
+          weekday: 6,
+          track: "논리반",
+        })
+        .returning({ id: classes.id });
+
+      const buffer = xlsxBuffer([
+        ["이름", "전화번호"],
+        ["토요학생", "010-0000-0091"],
+      ]);
+      const started = await previewImport(
+        scope,
+        { fileName: "토요일반.xlsx", buffer },
+        db,
+      );
+      if (started.stage !== "class") throw new Error("class여야 한다");
+
+      vi.useFakeTimers();
+      vi.setSystemTime(THURSDAY);
+      try {
+        const ready = await confirmClass(
+          scope,
+          started.importId,
+          { kind: "existing", classId: classSat!.id },
+          db,
+        );
+        if (ready.stage !== "ready") throw new Error("ready여야 한다");
+        expect(ready.defaultStartDate).toBe("2026-02-28");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("새 반이면 요일을 모르니 오늘에서 7일 전을 기본값으로 둔다", async () => {
+      const buffer = xlsxBuffer([
+        ["이름", "전화번호"],
+        ["새반학생", "010-0000-0092"],
+      ]);
+      const started = await previewImport(
+        scope,
+        { fileName: "새반.xlsx", buffer },
+        db,
+      );
+      if (started.stage !== "class") throw new Error("class여야 한다");
+
+      vi.useFakeTimers();
+      vi.setSystemTime(THURSDAY);
+      try {
+        const ready = await confirmClass(
+          scope,
+          started.importId,
+          { kind: "new", name: "새로 만드는 반" },
+          db,
+        );
+        if (ready.stage !== "ready") throw new Error("ready여야 한다");
+        expect(ready.defaultStartDate).toBe("2026-02-26");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe("권한", () => {

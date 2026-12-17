@@ -46,3 +46,19 @@ export function classDatesAround(
   }
   return dates;
 }
+
+// defaultEnrollmentStartDate: 명단 올리기로 새로 생기는 수강의 시작일 기본값.
+// 반 요일을 알면 그 요일의 가장 최근 날짜(오늘 포함), 새로 만드는 반이라
+// 요일이 아직 의미가 없으면(기본값일 뿐) 7일 전으로 둔다 — 둘 다 과거/오늘
+// 수업 기록에 학생이 바로 보이게 하기 위해서다.
+export function defaultEnrollmentStartDate(
+  weekday: number | null,
+  today: Date,
+): string {
+  if (weekday === null) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - 7);
+    return toDateOnly(d);
+  }
+  return toDateOnly(classDatesAround(weekday, today, 0, 0)[0]!);
+}
