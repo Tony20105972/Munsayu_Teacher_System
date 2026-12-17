@@ -1,33 +1,36 @@
 import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
+import * as XLSX from "xlsx";
 import { createTestDb } from "@/server/db/test-db";
 import {
   branches,
   classes,
-  enrollments,
-  guardians,
   rosterImports,
   staff,
   staffClassAssignments,
-  students,
 } from "@/server/db/schema";
 import type { Scope } from "@/server/auth/types";
-import type { RosterRow } from "./roster";
 import {
   cancelImport,
-  confirmRosterClassChoice,
-  confirmRosterSlot,
+  confirmClass,
+  confirmColumns,
   getImportPreview,
   previewImport,
 } from "./preview";
 
-describe("previewImport (과정 현황, 기본 출석반 있는 학생명부)", () => {
+function xlsxBuffer(rows: (string | number)[][]): Buffer {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Sheet1");
+  return XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+}
+
+describe("previewImport 단계 흐름", () => {
   let db: Awaited<ReturnType<typeof createTestDb>>["db"];
   let close: () => Promise<void>;
   let branchId: string;
+  let staffId: string;
   let scope: Scope;
-  let coursesBuffer: Buffer;
   let rosterBuffer: Buffer;
 
   beforeAll(async () => {
@@ -50,45 +53,31 @@ describe("previewImport (과정 현황, 기본 출석반 있는 학생명부)", 
         branchId,
       })
       .returning({ id: staff.id });
-    scope = { kind: "branch", staffId: inserted!.id, branchId };
+    staffId = inserted!.id;
+    scope = { kind: "branch", staffId, branchId };
 
-    coursesBuffer = await readFile(
-      "fixtures/classday/classday-courses.sample.xlsx",
-    );
-    rosterBuffer = await readFile(
-      "fixtures/classday/classday-roster-sat-10_00-13_00.sample.xlsx",
-    );
+    rosterBuffer = await readFile("fixtures/roster/title-row.sample.xlsx");
   });
 
   afterAll(async () => {
     await close();
   });
 
-  it("과정 현황을 올리면 미리보기가 모두 추가로 나오고, 반영 전이라 반 테이블은 그대로다", async () => {
+  it("자동으로 열을 찾으면 열 선택 없이 바로 반 선택 단계로 간다", async () => {
     const result = await previewImport(
       scope,
-      { fileName: "courses.xlsx", buffer: coursesBuffer },
+      { fileName: "명단.xlsx", buffer: rosterBuffer },
       db,
     );
-    expect(result.kind).toBe("courses");
-    if (result.kind !== "courses") throw new Error("courses가 아님");
-    expect(result.classification.length).toBeGreaterThan(0);
-    expect(result.classification.every((entry) => entry.kind === "add")).toBe(
-      true,
-    );
+    expect(result.stage).toBe("class");
 
     const [row] = await db
       .select()
       .from(rosterImports)
       .where(eq(rosterImports.id, result.importId));
     expect(row!.status).toBe("preview");
+    expect(row!.mapping).toBeNull();
     expect(row!.rows).not.toBeNull();
-
-    const again = await getImportPreview(scope, result.importId, db);
-    expect(again.kind).toBe("courses");
-    if (again.kind === "courses") {
-      expect(again.classification).toHaveLength(result.classification.length);
-    }
 
     await cancelImport(scope, result.importId, db);
     const [cancelled] = await db
@@ -99,222 +88,83 @@ describe("previewImport (과정 현황, 기본 출석반 있는 학생명부)", 
     expect(cancelled!.rows).toBeNull();
   });
 
-  it("강사가 과정 현황을 올리면 거부한다", async () => {
-    const [teacherStaff] = await db
-      .insert(staff)
-      .values({
-        email: "teacher-courses@test.com",
-        name: "강사",
-        role: "teacher",
-        branchId,
-      })
-      .returning({ id: staff.id });
-    const teacherScope: Scope = {
-      kind: "teacher",
-      staffId: teacherStaff!.id,
-      branchId,
-      classIds: [],
-    };
-
+  it("이름 열을 전혀 못 찾으면 오류를 던진다", async () => {
+    const buffer = xlsxBuffer([["메모 내용"], ["버릴 시트 메모"]]);
     await expect(
-      previewImport(
-        teacherScope,
-        { fileName: "courses.xlsx", buffer: coursesBuffer },
-        db,
-      ),
-    ).rejects.toThrow(/과정 현황은 관리자만/);
+      previewImport(scope, { fileName: "garbage.xlsx", buffer }, db),
+    ).rejects.toThrow(/이름 열을 찾지 못했습니다/);
   });
 
-  it("학생명부(기본 출석반 있음)는 항상 시간대 확인 단계를 거친다", async () => {
-    const result = await previewImport(
+  it("이름/전화 후보가 모호하면 columns 단계를 거친 뒤 반 선택으로 간다", async () => {
+    const buffer = xlsxBuffer([
+      ["학생", "성명", "전화번호"],
+      ["김철수", "김철수", "010-0000-0011"],
+    ]);
+    const started = await previewImport(
       scope,
-      {
-        fileName: "토요일10_0013_00_학생명부.xlsx",
-        buffer: rosterBuffer,
-      },
+      { fileName: "ambiguous.xlsx", buffer },
       db,
     );
-    expect(result.kind).toBe("roster");
-    if (result.kind !== "roster" || result.stage !== "needsSlot") {
-      throw new Error("needsSlot이어야 한다");
-    }
-    expect(result.prefill).toEqual({ day: "토", start: "10:00", end: "13:00" });
+    expect(started.stage).toBe("columns");
+    if (started.stage !== "columns") throw new Error("columns여야 한다");
+    expect(started.sheets[0]!.nameOptions.map((o) => o.index).sort()).toEqual([
+      0, 1,
+    ]);
 
-    const confirmed = await confirmRosterSlot(
+    const afterColumns = await confirmColumns(
       scope,
-      result.importId,
-      { day: "토", start: "10:00", end: "13:00" },
+      started.importId,
+      [{ sheetIndex: 0, nameColumn: 1, phoneColumn: 2 }],
       db,
     );
-    expect(confirmed.kind).toBe("roster");
-    if (confirmed.kind !== "roster" || confirmed.stage !== "ready") {
-      throw new Error("ready여야 한다");
-    }
-    expect(confirmed.classification.length).toBeGreaterThan(0);
-
-    const after = await getImportPreview(scope, result.importId, db);
-    if (after.kind === "roster" && after.stage === "ready") {
-      expect(after.classification.length).toBe(confirmed.classification.length);
-    } else {
-      throw new Error("ready여야 한다");
-    }
-  });
-
-  it("시간대 확인 전에는 학생 본인 전화번호, 메모 열이 들어있지 않은 열만 보관한다", async () => {
-    const result = await previewImport(
-      scope,
-      { fileName: "토요일10_0013_00_학생명부.xlsx", buffer: rosterBuffer },
-      db,
-    );
-    if (result.kind !== "roster" || result.stage !== "needsSlot") {
-      throw new Error("needsSlot이어야 한다");
-    }
+    expect(afterColumns.stage).toBe("class");
 
     const [row] = await db
       .select()
       .from(rosterImports)
-      .where(eq(rosterImports.id, result.importId));
-    const mapping = row!.mapping as {
-      parsedRows: Record<string, string>[];
-    };
-    expect(mapping.parsedRows.length).toBeGreaterThan(0);
-    for (const parsedRow of mapping.parsedRows) {
-      expect(Object.keys(parsedRow).sort()).toEqual(
-        ["기본 출석반", "보호자 HP", "상태", "이름", "학교"].sort(),
-      );
-      expect(parsedRow).not.toHaveProperty("학생 HP");
-      expect(parsedRow).not.toHaveProperty("과정 메모");
-      expect(parsedRow).not.toHaveProperty("학생 메모");
-    }
+      .where(eq(rosterImports.id, started.importId));
+    expect(row!.mapping).toBeNull();
   });
 
-  it("파일 이름의 시작-끝 시간 사이에 '-'가 있어도 미리 채운다", async () => {
-    const dashBuffer = await readFile(
-      "fixtures/classday/classday-roster-sat-10_00-13_00-dash.sample.xlsx",
-    );
-    const result = await previewImport(
+  it("반 선택 단계에서 반영 결과를 보면 추가/그대로/확인 필요로 나온다", async () => {
+    const [classA] = await db
+      .insert(classes)
+      .values({
+        branchId,
+        name: "예비6 논리반",
+        grade: "초4",
+        weekday: 6,
+        track: "논리반",
+      })
+      .returning({ id: classes.id });
+
+    const buffer = xlsxBuffer([
+      ["이름", "전화번호"],
+      ["확인필요", ""],
+      ["새학생", "010-0000-0021"],
+    ]);
+    const started = await previewImport(
       scope,
-      {
-        fileName: "토요일10_00-13_00_학생명부.xlsx",
-        buffer: dashBuffer,
-      },
+      { fileName: "ready.xlsx", buffer },
       db,
     );
-    if (result.kind !== "roster" || result.stage !== "needsSlot") {
-      throw new Error("needsSlot이어야 한다");
-    }
-    expect(result.prefill).toEqual({ day: "토", start: "10:00", end: "13:00" });
-  });
+    expect(started.stage).toBe("class");
+    if (started.stage !== "class") throw new Error("class여야 한다");
+    expect(started.candidates.map((c) => c.id)).toContain(classA!.id);
 
-  it("파일 이름에서 시간대를 못 읽어도 미리 채우기 없이 같은 확인 단계로 간다", async () => {
-    const result = await previewImport(
+    const ready = await confirmClass(
       scope,
-      { fileName: "이름없음.xlsx", buffer: rosterBuffer },
+      started.importId,
+      { kind: "existing", classId: classA!.id },
       db,
     );
-    if (result.kind !== "roster" || result.stage !== "needsSlot") {
-      throw new Error("needsSlot이어야 한다");
-    }
-    expect(result.prefill).toBeNull();
-  });
+    expect(ready.stage).toBe("ready");
+    if (ready.stage !== "ready") throw new Error("ready여야 한다");
+    const kinds = ready.rows.map((r) => r.kind).sort();
+    expect(kinds).toEqual(["add", "confirm"]);
 
-  describe("기본 출석반 열이 없는 학생명부", () => {
-    let noBaseClassBuffer: Buffer;
-    let classAId: string;
-
-    beforeAll(async () => {
-      noBaseClassBuffer = await readFile(
-        "fixtures/classday/classday-roster-no-baseclass.sample.xlsx",
-      );
-      const [classA] = await db
-        .insert(classes)
-        .values({
-          branchId,
-          name: "예비7 논리반",
-          grade: "초4",
-          weekday: 6,
-          startTime: "11:00",
-          endTime: "14:00",
-          track: "논리반",
-          classdayLabel: "예비7 논리반 토 11:00",
-        })
-        .returning({ id: classes.id });
-      classAId = classA!.id;
-    });
-
-    it("기존 반을 고르면 그 반으로 모두 분류된다", async () => {
-      const started = await previewImport(
-        scope,
-        { fileName: "학생명부.xlsx", buffer: noBaseClassBuffer },
-        db,
-      );
-      if (started.kind !== "roster" || started.stage !== "needsSlot") {
-        throw new Error("needsSlot이어야 한다");
-      }
-
-      const afterSlot = await confirmRosterSlot(
-        scope,
-        started.importId,
-        { day: "토", start: "11:00", end: "14:00" },
-        db,
-      );
-      if (
-        afterSlot.kind !== "roster" ||
-        afterSlot.stage !== "needsClassChoice"
-      ) {
-        throw new Error("needsClassChoice여야 한다");
-      }
-      expect(afterSlot.candidates.map((c) => c.id)).toContain(classAId);
-
-      const ready = await confirmRosterClassChoice(
-        scope,
-        started.importId,
-        { kind: "existing", classId: classAId },
-        db,
-      );
-      if (ready.kind !== "roster" || ready.stage !== "ready") {
-        throw new Error("ready여야 한다");
-      }
-      expect(ready.classification.length).toBeGreaterThan(0);
-      for (const entry of ready.classification) {
-        if (entry.kind !== "error") {
-          expect(entry.classId).toBe(classAId);
-        }
-      }
-    });
-
-    it("새 반 이름을 입력하면 미리보기에서도 새 반으로 묶인다", async () => {
-      const started = await previewImport(
-        scope,
-        { fileName: "학생명부.xlsx", buffer: noBaseClassBuffer },
-        db,
-      );
-      if (started.kind !== "roster" || started.stage !== "needsSlot") {
-        throw new Error("needsSlot이어야 한다");
-      }
-      await confirmRosterSlot(
-        scope,
-        started.importId,
-        { day: "토", start: "15:00", end: "18:00" },
-        db,
-      );
-
-      const ready = await confirmRosterClassChoice(
-        scope,
-        started.importId,
-        { kind: "new", name: "예비8 독해반", track: "독해반" },
-        db,
-      );
-      if (ready.kind !== "roster" || ready.stage !== "ready") {
-        throw new Error("ready여야 한다");
-      }
-      const classIds = new Set(
-        ready.classification
-          .filter((entry) => entry.kind !== "error")
-          .map((entry) => entry.classId),
-      );
-      expect(classIds.size).toBe(1);
-    });
+    const again = await getImportPreview(scope, started.importId, db);
+    expect(again.stage).toBe("ready");
   });
 
   describe("권한", () => {
@@ -340,7 +190,7 @@ describe("previewImport (과정 현황, 기본 출석반 있는 학생명부)", 
 
       const started = await previewImport(
         scope,
-        { fileName: "courses.xlsx", buffer: coursesBuffer },
+        { fileName: "명단.xlsx", buffer: rosterBuffer },
         db,
       );
       await expect(
@@ -348,7 +198,24 @@ describe("previewImport (과정 현황, 기본 출석반 있는 학생명부)", 
       ).rejects.toThrow();
     });
 
-    it("강사는 자기 담당 반이 아닌 기존 반은 반 선택 후보에서 보이지 않는다", async () => {
+    it("강사는 자기 담당 반만 반 선택 후보로 본다", async () => {
+      const [assignedClass] = await db
+        .insert(classes)
+        .values({
+          branchId,
+          name: "담당반",
+          grade: "초4",
+          weekday: 1,
+          track: "논리반",
+        })
+        .returning({ id: classes.id });
+      await db.insert(classes).values({
+        branchId,
+        name: "남의반",
+        grade: "초4",
+        weekday: 1,
+        track: "논리반",
+      });
       const [teacherStaff] = await db
         .insert(staff)
         .values({
@@ -358,29 +225,6 @@ describe("previewImport (과정 현황, 기본 출석반 있는 학생명부)", 
           branchId,
         })
         .returning({ id: staff.id });
-      const [assignedClass] = await db
-        .insert(classes)
-        .values({
-          branchId,
-          name: "담당반",
-          grade: "초4",
-          weekday: 1,
-          startTime: "09:00",
-          endTime: "11:00",
-          track: "논리반",
-          classdayLabel: "담당반 월 09:00",
-        })
-        .returning({ id: classes.id });
-      await db.insert(classes).values({
-        branchId,
-        name: "남의반",
-        grade: "초4",
-        weekday: 1,
-        startTime: "09:00",
-        endTime: "11:00",
-        track: "논리반",
-        classdayLabel: "남의반 월 09:00",
-      });
       await db.insert(staffClassAssignments).values({
         staffId: teacherStaff!.id,
         classId: assignedClass!.id,
@@ -392,35 +236,17 @@ describe("previewImport (과정 현황, 기본 출석반 있는 학생명부)", 
         classIds: [assignedClass!.id],
       };
 
-      const noBaseClassBuffer = await readFile(
-        "fixtures/classday/classday-roster-no-baseclass.sample.xlsx",
-      );
       const started = await previewImport(
         teacherScope,
-        { fileName: "학생명부.xlsx", buffer: noBaseClassBuffer },
+        { fileName: "명단.xlsx", buffer: rosterBuffer },
         db,
       );
-      if (started.kind !== "roster" || started.stage !== "needsSlot") {
-        throw new Error("needsSlot이어야 한다");
-      }
-      const afterSlot = await confirmRosterSlot(
-        teacherScope,
-        started.importId,
-        { day: "월", start: "09:00", end: "11:00" },
-        db,
-      );
-      if (
-        afterSlot.kind !== "roster" ||
-        afterSlot.stage !== "needsClassChoice"
-      ) {
-        throw new Error("needsClassChoice여야 한다");
-      }
-      const ids = afterSlot.candidates.map((c) => c.id);
-      expect(ids).toContain(assignedClass!.id);
-      expect(ids).toHaveLength(1);
+      expect(started.stage).toBe("class");
+      if (started.stage !== "class") throw new Error("class여야 한다");
+      expect(started.candidates.map((c) => c.id)).toEqual([assignedClass!.id]);
     });
 
-    it("다른 강사가 올린 가져오기는 이어받을 수 없다", async () => {
+    it("강사는 다른 강사가 올린 가져오기를 이어받을 수 없다", async () => {
       const [teacherStaff] = await db
         .insert(staff)
         .values({
@@ -439,113 +265,12 @@ describe("previewImport (과정 현황, 기본 출석반 있는 학생명부)", 
 
       const started = await previewImport(
         scope,
-        { fileName: "courses.xlsx", buffer: coursesBuffer },
+        { fileName: "명단.xlsx", buffer: rosterBuffer },
         db,
       );
       await expect(
         getImportPreview(teacherScope, started.importId, db),
       ).rejects.toThrow();
-    });
-
-    it("강사는 다른 반 소속 기존 학생과 매칭되는 행을 미리보기에서 오류로만 본다", async () => {
-      const [otherClass] = await db
-        .insert(classes)
-        .values({
-          branchId,
-          name: "분석대상반",
-          grade: "초4",
-          weekday: 6,
-          track: "논리반",
-          classdayLabel: "분석대상반 토 10:00",
-        })
-        .returning({ id: classes.id });
-      const [victim] = await db
-        .insert(students)
-        .values({
-          branchId,
-          name: "강염탐",
-          givenName: "염탐",
-          grade: "초4",
-          school: "가짜초등학교",
-          status: "enrolled",
-        })
-        .returning({ id: students.id });
-      await db.insert(guardians).values({
-        studentId: victim!.id,
-        phone: "01000000070",
-        isPrimary: true,
-      });
-      await db.insert(enrollments).values({
-        studentId: victim!.id,
-        classId: otherClass!.id,
-        startDate: "2026-01-01",
-      });
-
-      const [teacherClass] = await db
-        .insert(classes)
-        .values({
-          branchId,
-          name: "강사반",
-          grade: "초4",
-          weekday: 6,
-          track: "논리반",
-          classdayLabel: "강사반 토 10:00",
-        })
-        .returning({ id: classes.id });
-      const [teacherStaff] = await db
-        .insert(staff)
-        .values({
-          email: "teacher-oracle@test.com",
-          name: "강사",
-          role: "teacher",
-          branchId,
-        })
-        .returning({ id: staff.id });
-      await db.insert(staffClassAssignments).values({
-        staffId: teacherStaff!.id,
-        classId: teacherClass!.id,
-      });
-      const teacherScope: Scope = {
-        kind: "teacher",
-        staffId: teacherStaff!.id,
-        branchId,
-        classIds: [teacherClass!.id],
-      };
-
-      const row: RosterRow = {
-        name: "강염탐",
-        school: "가짜초등학교",
-        statusRaw: "수강중",
-        status: "enrolled",
-        guardianPhoneRaw: "010-0000-0070",
-        guardianPhone: "01000000070",
-        classKey: "강사반 토 10:00",
-      };
-      const [importRow] = await db
-        .insert(rosterImports)
-        .values({
-          branchId,
-          kind: "roster",
-          createdBy: teacherStaff!.id,
-          fileName: "강사반.xlsx",
-          rows: [row],
-          courseSlot: {
-            day: "토",
-            start: "10:00",
-            end: "13:00",
-            hasBaseClassColumn: true,
-          },
-          status: "preview",
-        })
-        .returning({ id: rosterImports.id });
-
-      const preview = await getImportPreview(teacherScope, importRow!.id, db);
-      if (preview.kind !== "roster" || preview.stage !== "ready") {
-        throw new Error("ready여야 한다");
-      }
-      expect(preview.classification).toEqual([
-        { kind: "error", row, reason: "다른 반 소속 학생" },
-      ]);
     });
   });
 });

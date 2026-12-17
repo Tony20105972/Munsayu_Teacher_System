@@ -4,7 +4,7 @@ import {
   aiSchema,
   bannedPhrasesSchema,
   classdayExportSchema,
-  classdayImportSchema,
+  rosterImportSchema,
   messageFormatSchema,
   phraseBankSchema,
   reportSectionsSchema,
@@ -16,7 +16,7 @@ describe("config", () => {
     expect(config.messageFormat.limits.comment).toBe(400);
     expect(config.bannedPhrases.middleDot).toContain("·");
     expect(config.phraseBank.monthlyNext.length).toBeGreaterThan(0);
-    expect(config.classdayImport.roster.detectColumns).toContain("name");
+    expect(config.rosterImport.nameHeaderKeywords).toContain("이름");
     expect(config.classdayExport.weekly.messageVariable).toBe("문자");
     expect(config.share.tokenBytes).toBe(32);
     expect(config.reportSections.weekly[0]).toMatchObject({ id: "header" });
@@ -42,13 +42,13 @@ describe("config", () => {
     expect(phraseBankSchema.safeParse(broken).success).toBe(false);
   });
 
-  it("classdayImport에 courses가 없으면 실패한다", () => {
-    const broken = structuredClone(config.classdayImport) as Record<
+  it("rosterImport에 headerSearchRows가 없으면 실패한다", () => {
+    const broken = structuredClone(config.rosterImport) as Record<
       string,
       unknown
     >;
-    delete broken.courses;
-    expect(classdayImportSchema.safeParse(broken).success).toBe(false);
+    delete broken.headerSearchRows;
+    expect(rosterImportSchema.safeParse(broken).success).toBe(false);
   });
 
   it("classdayExport의 maxVariables가 숫자가 아니면 실패한다", () => {

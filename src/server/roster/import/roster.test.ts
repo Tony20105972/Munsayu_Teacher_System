@@ -1,170 +1,174 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { config } from "@/server/config";
-import { parseSheet } from "./parse";
-import { classifyRoster, readRoster, type StudentExisting } from "./roster";
-import type { Slot } from "./slot";
+import { detectColumns, extractRows } from "./roster";
+import type { SheetGrid } from "./parse";
 
-const FIXTURE_PATH = path.resolve(
-  process.cwd(),
-  "fixtures/classday/classday-roster-sat-10_00-13_00.sample.xlsx",
-);
-const SLOT: Slot = { day: "토", start: "10:00", end: "13:00" };
+const cfg = config.rosterImport;
 
-async function loadParsed() {
-  const buffer = await readFile(FIXTURE_PATH);
-  return parseSheet(buffer, { sheet: "학생명부", headerRow: 1 });
+function grid(name: string, rows: string[][]): SheetGrid {
+  return { name, rows };
 }
 
-describe("readRoster", () => {
-  it("기본 출석반 + 요일 + 시작 시간으로 반 열쇠를 만든다", async () => {
-    const parsed = await loadParsed();
-    const rows = readRoster(parsed, SLOT);
-
-    expect(rows[0]!.classKey).toBe("예비6 논리반 토 10:00");
-    expect(rows.at(-1)!.classKey).toBe("예비5 논리반 토 10:00");
+describe("detectColumns", () => {
+  it("머리글 키워드로 이름/전화 열을 바로 찾는다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["이름", "전화번호"],
+          ["김철수", "010-0000-0011"],
+          ["박영희", "010-0000-0022"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.headerRowIndex).toBe(0);
+    expect(result!.nameColumn).toBe(0);
+    expect(result!.phoneColumn).toBe(1);
   });
 
-  it("퇴반은 left로 바뀐다", async () => {
-    const parsed = await loadParsed();
-    const rows = readRoster(parsed, SLOT);
-
-    const left = rows.find((row) => row.name === "오가짜");
-    expect(left?.status).toBe("left");
-    const enrolled = rows.find((row) => row.name === "김민준");
-    expect(enrolled?.status).toBe("enrolled");
+  it("위에 제목 행이 있어도 헤더 행을 찾는다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["2026년 2학기 명단"],
+          ["이름", "보호자 전화번호"],
+          ["김철수", "010-0000-0011"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.headerRowIndex).toBe(1);
+    expect(result!.nameColumn).toBe(0);
+    expect(result!.phoneColumn).toBe(1);
   });
 
-  it("메모 열을 읽지 않는다", async () => {
-    const parsed = await loadParsed();
-    const rows = readRoster(parsed, SLOT);
-
-    for (const row of rows) {
-      expect(Object.keys(row)).not.toContain("과정 메모");
-      expect(Object.keys(row)).not.toContain("학생 메모");
-    }
+  it("'학생 HP'처럼 전화 느낌 단어가 섞인 열은 이름 열로 안 본다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["이름", "학생 HP", "보호자 번호"],
+          ["김철수", "010-0000-0098", "010-0000-0011"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.nameColumn).toBe(0);
+    expect(result!.phoneColumn).toBe(2); // 보호자 우선
   });
 
-  it("머리글이 config와 다르면 오류", async () => {
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("학생명부");
-    sheet.addRow(["상태", "이름", "학교"]);
-    sheet.addRow(["수강중", "김가짜", "가짜초등학교"]);
-    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+  it("헤더에 이름 열이 없으면 한글 2~4자 비율로 찾는다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["김철수", "010-0000-0011"],
+          ["박영희", "010-0000-0022"],
+          ["이도현", "010-0000-0033"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.headerRowIndex).toBe(-1);
+    expect(result!.nameColumn).toBe(0);
+    expect(result!.phoneColumn).toBe(1);
+  });
 
-    await expect(
-      parseSheet(buffer, {
-        sheet: "학생명부",
-        headerRow: 1,
-        requiredColumns: Object.values(config.classdayImport.roster.columns),
-      }),
-    ).rejects.toThrow(/기본 출석반|보호자 HP/);
+  it("이름 열을 전혀 못 찾는 시트는 건너뛴다(skip)", () => {
+    const [result] = detectColumns(
+      [grid("메모", [["메모1"], ["메모2"], ["123"]])],
+      cfg,
+    );
+    expect(result!.status).toBe("skip");
+    expect(result!.nameColumn).toBeNull();
+  });
+
+  it("이름 열 후보가 둘 이상이면 모호(ambiguous)로 사람에게 묻는다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["학생", "성명", "전화번호"],
+          ["김철수", "김철수", "010-0000-0011"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("ambiguous");
+    expect(result!.nameCandidates.sort()).toEqual([0, 1]);
+    expect(result!.columnPreview.map((c) => c.index).sort()).toContain(0);
+  });
+
+  it("전화 열이 둘인데 보호자 우선 열이 있으면 자동으로 고른다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["이름", "학생 연락처", "보호자 연락처"],
+          ["김철수", "010-0000-0098", "010-0000-0011"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.phoneColumn).toBe(2);
+  });
+
+  it("전화 열이 둘인데 우선순위로 못 가르면 모호 처리한다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["이름", "연락처1", "연락처2"],
+          ["김철수", "010-0000-0098", "010-0000-0011"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("ambiguous");
+    expect(result!.phoneCandidates.sort()).toEqual([1, 2]);
+  });
+
+  it("전화 열이 전혀 없어도 모호가 아니라 '전화 없음'으로 본다", () => {
+    const [result] = detectColumns(
+      [grid("Sheet1", [["이름"], ["김철수"], ["박영희"]])],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.phoneColumn).toBeNull();
   });
 });
 
-describe("classifyRoster", () => {
-  it("모르는 상태는 오류 행이 된다", () => {
-    const rows = [
-      {
-        name: "김가짜",
-        school: "가짜초등학교",
-        statusRaw: "보류",
-        status: null,
-        guardianPhoneRaw: "010-0000-0001",
-        guardianPhone: "01000000001",
-        classKey: "예비6 논리반 토 10:00",
-      },
+describe("extractRows", () => {
+  it("이름과 전화를 뽑고, 전화가 010 형식이 아니면 null로 둔다", () => {
+    const grids = [
+      grid("Sheet1", [
+        ["이름", "전화번호"],
+        ["김철수", "010-0000-0011"],
+        ["박영희", "012-0000-0022"],
+        ["", "010-0000-0033"],
+      ]),
     ];
-    const result = classifyRoster([], rows, {
-      "예비6 논리반 토 10:00": "class-1",
+    const detections = detectColumns(grids, cfg);
+    const rows = extractRows(grids, detections);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      name: "김철수",
+      guardianPhone: "01000000011",
     });
-    expect(result[0]).toMatchObject({ kind: "error", reason: "모르는 상태" });
+    expect(rows[1]).toMatchObject({ name: "박영희", guardianPhone: null });
   });
 
-  it("이름 없음, 휴대폰 형식, 없는 반도 오류로 분류한다", () => {
-    const base = {
-      school: null,
-      statusRaw: "수강중",
-      status: "enrolled",
-    };
-    const rows = [
-      {
-        ...base,
-        name: "",
-        guardianPhoneRaw: "",
-        guardianPhone: null,
-        classKey: "예비6 논리반 토 10:00",
-      },
-      {
-        ...base,
-        name: "김가짜",
-        guardianPhoneRaw: "123",
-        guardianPhone: null,
-        classKey: "예비6 논리반 토 10:00",
-      },
-      {
-        ...base,
-        name: "김가짜",
-        guardianPhoneRaw: "010-0000-0001",
-        guardianPhone: "01000000001",
-        classKey: "없는 반 토 10:00",
-      },
+  it("skip된 시트는 결과에서 빠진다", () => {
+    const grids = [
+      grid("메모", [["메모 내용"], ["버릴 시트 메모"]]),
+      grid("명단", [
+        ["이름", "전화번호"],
+        ["김철수", "010-0000-0011"],
+      ]),
     ];
-    const result = classifyRoster([], rows, {
-      "예비6 논리반 토 10:00": "class-1",
-    });
-    expect(result.map((r) => (r.kind === "error" ? r.reason : r.kind))).toEqual(
-      ["이름 없음", "휴대폰 형식", "없는 반"],
-    );
-  });
-
-  it("같은 지점 + 이름 + 보호자 HP로 같은 학생을 찾아 add, update, same을 나눈다", () => {
-    const existing: StudentExisting[] = [
-      {
-        id: "s1",
-        name: "김가짜",
-        guardianPhone: "01000000001",
-        school: "가짜초등학교",
-        status: "enrolled",
-        classId: "class-1",
-      },
-    ];
-    const classesByLabel = { "예비6 논리반 토 10:00": "class-1" };
-    const rows = [
-      {
-        name: "김가짜",
-        school: "가짜초등학교",
-        statusRaw: "수강중",
-        status: "enrolled",
-        guardianPhoneRaw: "010-0000-0001",
-        guardianPhone: "01000000001",
-        classKey: "예비6 논리반 토 10:00",
-      },
-      {
-        name: "이새것",
-        school: "가짜초등학교",
-        statusRaw: "수강중",
-        status: "enrolled",
-        guardianPhoneRaw: "010-0000-0002",
-        guardianPhone: "01000000002",
-        classKey: "예비6 논리반 토 10:00",
-      },
-      {
-        name: "김가짜",
-        school: "샘플초등학교",
-        statusRaw: "수강중",
-        status: "enrolled",
-        guardianPhoneRaw: "010-0000-0001",
-        guardianPhone: "01000000001",
-        classKey: "예비6 논리반 토 10:00",
-      },
-    ];
-
-    const result = classifyRoster(existing, rows, classesByLabel);
-    expect(result[0]!.kind).toBe("same");
-    expect(result[1]!.kind).toBe("add");
-    expect(result[2]!.kind).toBe("update");
+    const detections = detectColumns(grids, cfg);
+    const rows = extractRows(grids, detections);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.sheetName).toBe("명단");
   });
 });

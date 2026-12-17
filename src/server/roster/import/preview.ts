@@ -1,8 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { maskExample } from "@/lib/mask";
+import { normalizePhone } from "@/lib/phone";
 import { config } from "@/server/config";
-import { assertClass } from "@/server/auth/scope";
+import { assertClass, classCondition } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
 import {
@@ -12,52 +14,77 @@ import {
   rosterImports,
   students,
 } from "@/server/db/schema";
-import { detectSheet } from "./detect";
-import { loadWorkbook, rowsFromSheet } from "./parse";
+import { loadWorkbookGrids, type SheetGrid } from "./parse";
 import {
-  classifyCourses,
-  readCourses,
-  type CourseClassification,
-  type CourseExisting,
-  type CourseItem,
-} from "./courses";
-import {
-  classKeyFor,
-  classifyRoster,
-  readRoster,
-  type RosterClassification,
-  type RosterRow,
+  classifyRows,
+  detectColumns,
+  extractRows,
+  type ColumnDetectionResult,
+  type ExtractedRow,
+  type RowClassification,
   type StudentExisting,
 } from "./roster";
-import { slotFromFileName, type Slot } from "./slot";
-import { WEEKDAY_MAP } from "./weekday";
 
 type Db = PgDatabase<PgQueryResultHKT>;
 
 export type ClassChoice =
-  | { kind: "existing"; classId: string }
-  | { kind: "new"; name: string; track: "논리반" | "독해반" };
+  { kind: "existing"; classId: string } | { kind: "new"; name: string };
 
-// hasBaseClassColumn: 학생명부에 '기본 출석반' 열이 있었는지. 없으면 classChoice로
-// 사람이 고르거나 새로 만든 반 하나를 파일 전체에 연결한다.
-export type RosterSlot = Slot & {
-  hasBaseClassColumn: boolean;
-  classChoice?: ClassChoice;
-};
-
-// PENDING_NEW_CLASS_ID: classChoice가 "new"일 때, 아직 만들지 않은 반을 미리보기에서
-// 표시하기 위한 자리표시자. 실제 쓰기(apply)에서는 쓰지 않고 그때 진짜 반을 만든다.
+// 아직 실제로 만들지 않은 새 반을 미리보기에서 가리키는 자리표시자.
+// apply.ts에서 실제 반을 만든 뒤 진짜 classId로 바꾼다.
 const PENDING_NEW_CLASS_ID = "pending-new-class";
 
 export type ClassCandidate = { id: string; label: string };
 
-function requireManagerForCourses(scope: Scope): void {
-  if (scope.kind === "teacher") {
-    throw new Error(
-      "과정 현황은 관리자만 올릴 수 있습니다. 학생명부 파일을 올려 주세요.",
-    );
-  }
-}
+export type ColumnOption = {
+  index: number;
+  header: string;
+  examples: string[];
+};
+
+export type PendingColumnSheet = {
+  sheetIndex: number;
+  sheetName: string;
+  nameOptions: ColumnOption[];
+  phoneOptions: ColumnOption[];
+};
+
+// PendingSheetData: columns 단계 동안 DB에 보관하는 최소 데이터. 후보로 뽑힌 열의
+// 값·머리글만 담는다 — 메모, 학교처럼 후보가 되지 않은 다른 열은 애초에 들어오지 않는다.
+type PendingSheetData = {
+  sheetIndex: number;
+  sheetName: string;
+  nameCandidates: number[];
+  phoneCandidates: number[];
+  headers: Record<string, string>; // key: column index
+  columnValues: Record<string, string[]>; // key: column index, 데이터 행 값 전체
+};
+
+export type ImportPreview =
+  | {
+      importId: string;
+      fileName: string;
+      stage: "columns";
+      sheets: PendingColumnSheet[];
+    }
+  | {
+      importId: string;
+      fileName: string;
+      stage: "class";
+      candidates: ClassCandidate[];
+    }
+  | {
+      importId: string;
+      fileName: string;
+      stage: "ready";
+      rows: RowClassification[];
+    };
+
+export type ColumnChoiceInput = {
+  sheetIndex: number;
+  nameColumn: number;
+  phoneColumn: number | null;
+};
 
 function resolveBranchId(scope: Scope, branchId?: string): string {
   if (scope.kind === "all") {
@@ -69,55 +96,86 @@ function resolveBranchId(scope: Scope, branchId?: string): string {
   return scope.branchId;
 }
 
-async function loadCourseExisting(
-  branchId: string,
-  db: Db,
-): Promise<CourseExisting[]> {
-  const rows = await db
-    .select({
-      classdayLabel: classes.classdayLabel,
-      name: classes.name,
-      weekday: classes.weekday,
-      startTime: classes.startTime,
-      endTime: classes.endTime,
-      grade: classes.grade,
-      track: classes.track,
-    })
-    .from(classes)
-    .where(eq(classes.branchId, branchId));
-  return rows
-    .filter((row) => row.classdayLabel !== null)
-    .map((row) => ({
-      ...row,
-      classdayLabel: row.classdayLabel!,
-      // Postgres time 열은 초 단위까지 내려오므로(HH:MM:SS) 분 단위로 맞춘다
-      startTime: row.startTime?.slice(0, 5) ?? null,
-      endTime: row.endTime?.slice(0, 5) ?? null,
-    }));
+function headerTextFor(
+  grid: SheetGrid,
+  headerRowIndex: number,
+  index: number,
+): string {
+  if (headerRowIndex < 0) return `열 ${index + 1}`;
+  return grid.rows[headerRowIndex]?.[index] || `열 ${index + 1}`;
 }
 
-async function loadStudentExisting(
+function columnValuesFor(
+  grid: SheetGrid,
+  headerRowIndex: number,
+  index: number,
+): string[] {
+  const dataStart = headerRowIndex >= 0 ? headerRowIndex + 1 : 0;
+  return grid.rows.slice(dataStart).map((row) => row[index] ?? "");
+}
+
+// buildPendingSheets: ambiguous로 판정된 시트만 columns 단계로 넘긴다. auto/skip
+// 시트는 여기 들어오지 않는다(이미 뽑혔거나 건너뛴 시트).
+function buildPendingSheets(
+  grids: SheetGrid[],
+  detections: ColumnDetectionResult[],
+): PendingSheetData[] {
+  const pending: PendingSheetData[] = [];
+  detections.forEach((d, i) => {
+    if (d.status !== "ambiguous") return;
+    const grid = grids[i]!;
+    const indexes = Array.from(
+      new Set([...d.nameCandidates, ...d.phoneCandidates]),
+    );
+    const headers: Record<string, string> = {};
+    const columnValues: Record<string, string[]> = {};
+    for (const index of indexes) {
+      headers[String(index)] = headerTextFor(grid, d.headerRowIndex, index);
+      columnValues[String(index)] = columnValuesFor(
+        grid,
+        d.headerRowIndex,
+        index,
+      );
+    }
+    pending.push({
+      sheetIndex: d.sheetIndex,
+      sheetName: d.sheetName,
+      nameCandidates: d.nameCandidates,
+      phoneCandidates: d.phoneCandidates,
+      headers,
+      columnValues,
+    });
+  });
+  return pending;
+}
+
+function toOptions(sheet: PendingSheetData, indexes: number[]): ColumnOption[] {
+  return indexes.map((index) => ({
+    index,
+    header: sheet.headers[String(index)] ?? `열 ${index + 1}`,
+    examples: (sheet.columnValues[String(index)] ?? [])
+      .slice(0, 3)
+      .map(maskExample),
+  }));
+}
+
+function toPendingColumnSheet(sheet: PendingSheetData): PendingColumnSheet {
+  return {
+    sheetIndex: sheet.sheetIndex,
+    sheetName: sheet.sheetName,
+    nameOptions: toOptions(sheet, sheet.nameCandidates),
+    phoneOptions: toOptions(sheet, sheet.phoneCandidates),
+  };
+}
+
+async function loadExistingStudents(
   branchId: string,
   db: Db,
-): Promise<{
-  existing: StudentExisting[];
-  classesByLabel: Record<string, string>;
-}> {
-  const classRows = await db
-    .select({ id: classes.id, classdayLabel: classes.classdayLabel })
-    .from(classes)
-    .where(eq(classes.branchId, branchId));
-  const classesByLabel: Record<string, string> = {};
-  for (const row of classRows) {
-    if (row.classdayLabel) classesByLabel[row.classdayLabel] = row.id;
-  }
-
-  const studentRows = await db
+): Promise<StudentExisting[]> {
+  return db
     .select({
       id: students.id,
       name: students.name,
-      school: students.school,
-      status: students.status,
       guardianPhone: guardians.phone,
       classId: enrollments.classId,
     })
@@ -131,229 +189,27 @@ async function loadStudentExisting(
       and(eq(enrollments.studentId, students.id), isNull(enrollments.endDate)),
     )
     .where(eq(students.branchId, branchId));
-  const existing: StudentExisting[] = studentRows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    guardianPhone: row.guardianPhone,
-    school: row.school,
-    status: row.status,
-    classId: row.classId,
-  }));
-  return { existing, classesByLabel };
 }
 
 async function loadClassCandidates(
   scope: Scope,
   branchId: string,
-  slot: Slot,
   db: Db,
 ): Promise<ClassCandidate[]> {
-  const weekday = WEEKDAY_MAP[slot.day];
-  if (weekday === undefined) return [];
   const rows = await db
-    .select({
-      id: classes.id,
-      name: classes.name,
-      classdayLabel: classes.classdayLabel,
-      startTime: classes.startTime,
-    })
+    .select({ id: classes.id, name: classes.name })
     .from(classes)
     .where(
       and(
         eq(classes.branchId, branchId),
-        eq(classes.weekday, weekday),
         eq(classes.active, true),
+        classCondition(scope, classes.id, db),
       ),
     );
-  const atSlot = rows.filter(
-    (row) => (row.startTime?.slice(0, 5) ?? null) === slot.start,
-  );
-  const visible =
-    scope.kind === "teacher"
-      ? atSlot.filter((row) => scope.classIds.includes(row.id))
-      : atSlot;
-  return visible.map((row) => ({
-    id: row.id,
-    label: row.classdayLabel ?? row.name,
-  }));
+  return rows.map((row) => ({ id: row.id, label: row.name }));
 }
 
-// courseWarnings: 같은 이름인데 classdayLabel(출석반 원문)이 서로 다른 행이 있으면 알려 준다
-function courseWarnings(items: CourseItem[]): string[] {
-  const labelsByName = new Map<string, Set<string>>();
-  for (const item of items) {
-    const set = labelsByName.get(item.name) ?? new Set<string>();
-    set.add(item.classdayLabel);
-    labelsByName.set(item.name, set);
-  }
-  const warnings: string[] = [];
-  for (const [name, labels] of labelsByName) {
-    if (labels.size > 1) {
-      warnings.push(`${name}: ${[...labels].join(", ")}`);
-    }
-  }
-  return warnings;
-}
-
-// pickRosterColumns: 시간대 확인 전 미리보기 단계에 보관하는 원본 행에서
-// 학생명부로 쓰는 열만 남긴다. 학생 본인 전화번호, 과정/학생 메모 등은
-// config의 columns에 없으므로 여기서 걸러져 preview 단계 동안 DB에 남지 않는다
-function pickRosterColumns(
-  rows: Record<string, string>[],
-): Record<string, string>[] {
-  const columns = config.classdayImport.roster.columns as Record<
-    string,
-    string
-  >;
-  const allowed = new Set(Object.values(columns));
-  return rows.map((row) => {
-    const picked: Record<string, string> = {};
-    for (const key of allowed) {
-      if (key in row) picked[key] = row[key]!;
-    }
-    return picked;
-  });
-}
-
-// restrictRosterToScope: 강사는 이름+보호자 연락처로 매칭된 기존 학생이 지금
-// 담당 반에 없으면 그 행을 볼 수 없다(미리보기 단계부터). 그대로 두면 교사가
-// 자기 파일에 다른 반 학생 행을 끼워 넣어 "변경/그대로"로 뜨는지만 보고도
-// 그 학생이 다른 반에 있다는 사실과 현재 상태를 알아낼 수 있다(apply.ts의
-// 반영 단계 검사와 짝을 이룸)
-function restrictRosterToScope(
-  scope: Scope,
-  classification: RosterClassification[],
-): RosterClassification[] {
-  if (scope.kind !== "teacher") return classification;
-  return classification.map((entry) => {
-    if (entry.kind !== "update" && entry.kind !== "same") return entry;
-    if (!entry.existing.classId) return entry;
-    if (scope.classIds.includes(entry.existing.classId)) return entry;
-    return { kind: "error", row: entry.row, reason: "다른 반 소속 학생" };
-  });
-}
-
-function rosterClassesByLabel(
-  base: Record<string, string>,
-  slot: RosterSlot,
-): Record<string, string> {
-  if (slot.hasBaseClassColumn || !slot.classChoice) {
-    return base;
-  }
-  const sentinelKey = classKeyFor("", slot);
-  const classId =
-    slot.classChoice.kind === "existing"
-      ? slot.classChoice.classId
-      : PENDING_NEW_CLASS_ID;
-  return { ...base, [sentinelKey]: classId };
-}
-
-export type ImportPreview =
-  | {
-      kind: "courses";
-      importId: string;
-      fileName: string;
-      classification: CourseClassification[];
-      warnings: string[];
-    }
-  | {
-      kind: "roster";
-      importId: string;
-      fileName: string;
-      stage: "needsSlot";
-      prefill: Slot | null;
-    }
-  | {
-      kind: "roster";
-      importId: string;
-      fileName: string;
-      stage: "needsClassChoice";
-      slot: Slot;
-      candidates: ClassCandidate[];
-    }
-  | {
-      kind: "roster";
-      importId: string;
-      fileName: string;
-      stage: "ready";
-      classification: RosterClassification[];
-    };
-
-export async function previewImport(
-  scope: Scope,
-  input: { fileName: string; buffer: Buffer; branchId?: string },
-  db: Db = defaultDb,
-): Promise<ImportPreview> {
-  const branchId = resolveBranchId(scope, input.branchId);
-  const workbook = await loadWorkbook(input.buffer);
-  const detected = detectSheet(workbook);
-
-  if (detected.kind === "courses") {
-    requireManagerForCourses(scope);
-    const parsed = rowsFromSheet(workbook, {
-      sheet: detected.sheetName,
-      headerRow: detected.headerRow,
-    });
-    const items = readCourses(parsed);
-    const existing = await loadCourseExisting(branchId, db);
-    const classification = classifyCourses(existing, items);
-
-    const [row] = await db
-      .insert(rosterImports)
-      .values({
-        branchId,
-        kind: "courses",
-        createdBy: scope.staffId,
-        fileName: input.fileName,
-        rows: items,
-        status: "preview",
-      })
-      .returning({ id: rosterImports.id });
-
-    return {
-      kind: "courses",
-      importId: row!.id,
-      fileName: input.fileName,
-      classification,
-      warnings: courseWarnings(items),
-    };
-  }
-
-  const parsed = rowsFromSheet(workbook, {
-    sheet: detected.sheetName,
-    headerRow: detected.headerRow,
-  });
-  const hasBaseClassColumn = detected.headers.includes(
-    config.classdayImport.roster.columns.baseClass,
-  );
-
-  const [row] = await db
-    .insert(rosterImports)
-    .values({
-      branchId,
-      kind: "roster",
-      createdBy: scope.staffId,
-      fileName: input.fileName,
-      courseSlot: null,
-      mapping: {
-        parsedRows: pickRosterColumns(parsed.rows),
-        hasBaseClassColumn,
-      },
-      rows: null,
-      status: "preview",
-    })
-    .returning({ id: rosterImports.id });
-
-  return {
-    kind: "roster",
-    importId: row!.id,
-    fileName: input.fileName,
-    stage: "needsSlot",
-    prefill: slotFromFileName(input.fileName),
-  };
-}
-
-async function loadPreviewImport(scope: Scope, importId: string, db: Db) {
+async function loadImportRow(scope: Scope, importId: string, db: Db) {
   const [row] = await db
     .select()
     .from(rosterImports)
@@ -365,8 +221,7 @@ async function loadPreviewImport(scope: Scope, importId: string, db: Db) {
   if (scope.kind !== "all" && row!.branchId !== scope.branchId) {
     notFound();
   }
-  // 강사는 자신이 올린 가져오기만 이어서 볼 수 있다. 같은 지점 다른 강사의
-  // importId를 알아도 그걸로 진행/취소/반영할 수 없다
+  // 강사는 자신이 올린 가져오기만 이어서 볼 수 있다
   if (scope.kind === "teacher" && row!.createdBy !== scope.staffId) {
     notFound();
   }
@@ -376,143 +231,169 @@ async function loadPreviewImport(scope: Scope, importId: string, db: Db) {
   return row!;
 }
 
-// confirmRosterSlot: 파일 이름에서 읽었어도 사람이 요일/시작/끝을 확인해야 넘어간다.
-export async function confirmRosterSlot(
-  scope: Scope,
+async function buildClassStage(
   importId: string,
-  slot: Slot,
-  db: Db = defaultDb,
+  fileName: string,
+  scope: Scope,
+  branchId: string,
+  db: Db,
 ): Promise<ImportPreview> {
-  const importRow = await loadPreviewImport(scope, importId, db);
-  if (importRow.kind !== "roster") {
-    throw new Error("학생명부 가져오기가 아닙니다.");
-  }
-  const mapping = importRow.mapping as {
-    parsedRows: Record<string, string>[];
-    hasBaseClassColumn: boolean;
-  } | null;
-  if (!mapping) {
-    throw new Error("시간대 확인이 필요하지 않은 가져오기입니다.");
-  }
+  const candidates = await loadClassCandidates(scope, branchId, db);
+  return { importId, fileName, stage: "class", candidates };
+}
 
-  const rosterSlot: RosterSlot = {
-    ...slot,
-    hasBaseClassColumn: mapping.hasBaseClassColumn,
-  };
-
-  if (!mapping.hasBaseClassColumn) {
-    await db
-      .update(rosterImports)
-      .set({ courseSlot: rosterSlot })
-      .where(eq(rosterImports.id, importId));
-    const candidates = await loadClassCandidates(
-      scope,
-      importRow.branchId,
-      slot,
-      db,
-    );
-    return {
-      kind: "roster",
-      importId,
-      fileName: importRow.fileName,
-      stage: "needsClassChoice",
-      slot,
-      candidates,
-    };
-  }
-
-  const rosterRows = readRoster(
-    { headers: [], rows: mapping.parsedRows },
-    slot,
-  );
-  const { existing, classesByLabel } = await loadStudentExisting(
-    importRow.branchId,
-    db,
-  );
-  const classification = restrictRosterToScope(
-    scope,
-    classifyRoster(existing, rosterRows, classesByLabel),
-  );
-
-  await db
-    .update(rosterImports)
-    .set({ courseSlot: rosterSlot, mapping: null, rows: rosterRows })
-    .where(eq(rosterImports.id, importId));
-
+async function buildReadyStage(
+  importId: string,
+  fileName: string,
+  branchId: string,
+  rows: ExtractedRow[],
+  classChoice: ClassChoice,
+  db: Db,
+): Promise<ImportPreview> {
+  const existing = await loadExistingStudents(branchId, db);
+  const classId =
+    classChoice.kind === "existing"
+      ? classChoice.classId
+      : PENDING_NEW_CLASS_ID;
   return {
-    kind: "roster",
     importId,
-    fileName: importRow.fileName,
+    fileName,
     stage: "ready",
-    classification,
+    rows: classifyRows(existing, rows, classId),
   };
 }
 
-// confirmRosterClassChoice: '기본 출석반' 열이 없는 파일에서, 고른(또는 새로 입력한)
-// 반 하나를 파일 전체 학생에게 연결한다. 실제로 반을 만드는 일은 apply에서 한다.
-export async function confirmRosterClassChoice(
+export async function previewImport(
+  scope: Scope,
+  input: { fileName: string; buffer: Buffer; branchId?: string },
+  db: Db = defaultDb,
+): Promise<ImportPreview> {
+  const branchId = resolveBranchId(scope, input.branchId);
+  const grids = await loadWorkbookGrids(input.buffer, input.fileName);
+  const detections = detectColumns(grids, config.rosterImport);
+
+  if (detections.every((d) => d.status === "skip")) {
+    throw new Error("이름 열을 찾지 못했습니다. 파일을 확인해 주세요.");
+  }
+
+  const rows = extractRows(grids, detections);
+  const pendingSheets = buildPendingSheets(grids, detections);
+
+  const [inserted] = await db
+    .insert(rosterImports)
+    .values({
+      branchId,
+      kind: "roster",
+      createdBy: scope.staffId,
+      fileName: input.fileName,
+      courseSlot: null,
+      mapping: pendingSheets.length > 0 ? { sheets: pendingSheets } : null,
+      rows,
+      status: "preview",
+    })
+    .returning({ id: rosterImports.id });
+  const importId = inserted!.id;
+
+  if (pendingSheets.length > 0) {
+    return {
+      importId,
+      fileName: input.fileName,
+      stage: "columns",
+      sheets: pendingSheets.map(toPendingColumnSheet),
+    };
+  }
+
+  return buildClassStage(importId, input.fileName, scope, branchId, db);
+}
+
+// confirmColumns: columns 단계에 남아 있던 시트마다 사람이 고른 이름/전화 열로
+// 최종 추출해 rows에 합친다. mapping은 비운다.
+export async function confirmColumns(
+  scope: Scope,
+  importId: string,
+  choices: ColumnChoiceInput[],
+  db: Db = defaultDb,
+): Promise<ImportPreview> {
+  const importRow = await loadImportRow(scope, importId, db);
+  const mapping = importRow.mapping as { sheets: PendingSheetData[] } | null;
+  if (!mapping) {
+    throw new Error("열 선택이 필요하지 않은 가져오기입니다.");
+  }
+
+  const existingRows = (importRow.rows ?? []) as ExtractedRow[];
+  const newRows: ExtractedRow[] = [];
+  for (const sheet of mapping.sheets) {
+    const choice = choices.find((c) => c.sheetIndex === sheet.sheetIndex);
+    if (!choice) {
+      throw new Error(`'${sheet.sheetName}' 시트의 열을 골라 주세요.`);
+    }
+    const nameValues = sheet.columnValues[String(choice.nameColumn)];
+    if (!nameValues) {
+      throw new Error("이름 열을 다시 골라 주세요.");
+    }
+    const phoneValues =
+      choice.phoneColumn !== null
+        ? sheet.columnValues[String(choice.phoneColumn)]
+        : undefined;
+    nameValues.forEach((rawName, i) => {
+      const name = rawName.trim();
+      if (!name) return;
+      const guardianPhoneRaw = (phoneValues?.[i] ?? "").trim();
+      newRows.push({
+        sheetName: sheet.sheetName,
+        name,
+        guardianPhoneRaw,
+        guardianPhone: guardianPhoneRaw
+          ? normalizePhone(guardianPhoneRaw)
+          : null,
+      });
+    });
+  }
+
+  const rows = [...existingRows, ...newRows];
+  await db
+    .update(rosterImports)
+    .set({ mapping: null, rows })
+    .where(eq(rosterImports.id, importId));
+
+  return buildClassStage(
+    importId,
+    importRow.fileName,
+    scope,
+    importRow.branchId,
+    db,
+  );
+}
+
+// confirmClass: 고른(또는 새로 입력한) 반을 저장해 두고 ready 단계 분류를 보여 준다.
+// 실제 반 생성은 apply에서 한다.
+export async function confirmClass(
   scope: Scope,
   importId: string,
   choice: ClassChoice,
   db: Db = defaultDb,
 ): Promise<ImportPreview> {
-  const importRow = await loadPreviewImport(scope, importId, db);
-  if (importRow.kind !== "roster") {
-    throw new Error("학생명부 가져오기가 아닙니다.");
-  }
-  const storedSlot = importRow.courseSlot as RosterSlot | null;
-  const mapping = importRow.mapping as {
-    parsedRows: Record<string, string>[];
-    hasBaseClassColumn: boolean;
-  } | null;
-  if (!storedSlot || !mapping || storedSlot.hasBaseClassColumn) {
-    throw new Error("반 선택이 필요하지 않은 가져오기입니다.");
-  }
+  const importRow = await loadImportRow(scope, importId, db);
   if (choice.kind === "existing") {
     await assertClass(scope, choice.classId, db);
-  } else if (choice.kind === "new" && !choice.name.trim()) {
+  } else if (!choice.name.trim()) {
     throw new Error("새 반 이름을 입력하세요.");
   }
 
-  const slot: Slot = {
-    day: storedSlot.day,
-    start: storedSlot.start,
-    end: storedSlot.end,
-  };
-  const rosterSlot: RosterSlot = {
-    ...slot,
-    hasBaseClassColumn: false,
-    classChoice: choice,
-  };
-  const rosterRows = readRoster(
-    { headers: [], rows: mapping.parsedRows },
-    slot,
-  );
-  const { existing, classesByLabel } = await loadStudentExisting(
-    importRow.branchId,
-    db,
-  );
-  const classification = restrictRosterToScope(
-    scope,
-    classifyRoster(
-      existing,
-      rosterRows,
-      rosterClassesByLabel(classesByLabel, rosterSlot),
-    ),
-  );
-
   await db
     .update(rosterImports)
-    .set({ courseSlot: rosterSlot, mapping: null, rows: rosterRows })
+    .set({ courseSlot: choice })
     .where(eq(rosterImports.id, importId));
 
-  return {
-    kind: "roster",
+  const rows = (importRow.rows ?? []) as ExtractedRow[];
+  return buildReadyStage(
     importId,
-    fileName: importRow.fileName,
-    stage: "ready",
-    classification,
-  };
+    importRow.fileName,
+    importRow.branchId,
+    rows,
+    choice,
+    db,
+  );
 }
 
 export async function cancelImport(
@@ -520,77 +401,48 @@ export async function cancelImport(
   importId: string,
   db: Db = defaultDb,
 ): Promise<void> {
-  const importRow = await loadPreviewImport(scope, importId, db);
+  const importRow = await loadImportRow(scope, importId, db);
   await db
     .update(rosterImports)
     .set({ status: "cancelled", rows: null, mapping: null })
     .where(eq(rosterImports.id, importRow.id));
 }
 
-// getImportPreview: 저장해 둔 rows를 그대로 보여 주지 않고 DB 최신 상태로 분류를 다시 계산한다(캐시 금지)
+// getImportPreview: 저장된 rows를 그대로 보여 주지 않고 DB 최신 상태로 분류를 다시 계산한다(캐시 금지)
 export async function getImportPreview(
   scope: Scope,
   importId: string,
   db: Db = defaultDb,
 ): Promise<ImportPreview> {
-  const importRow = await loadPreviewImport(scope, importId, db);
-
-  if (importRow.kind === "courses") {
-    const items = (importRow.rows ?? []) as CourseItem[];
-    const existing = await loadCourseExisting(importRow.branchId, db);
+  const importRow = await loadImportRow(scope, importId, db);
+  const mapping = importRow.mapping as { sheets: PendingSheetData[] } | null;
+  if (mapping) {
     return {
-      kind: "courses",
       importId,
       fileName: importRow.fileName,
-      classification: classifyCourses(existing, items),
-      warnings: courseWarnings(items),
+      stage: "columns",
+      sheets: mapping.sheets.map(toPendingColumnSheet),
     };
   }
 
-  const storedSlot = importRow.courseSlot as RosterSlot | null;
-  if (!storedSlot) {
-    return {
-      kind: "roster",
+  const choice = importRow.courseSlot as ClassChoice | null;
+  if (!choice) {
+    return buildClassStage(
       importId,
-      fileName: importRow.fileName,
-      stage: "needsSlot",
-      prefill: slotFromFileName(importRow.fileName),
-    };
-  }
-  if (!storedSlot.hasBaseClassColumn && !storedSlot.classChoice) {
-    const candidates = await loadClassCandidates(
+      importRow.fileName,
       scope,
       importRow.branchId,
-      storedSlot,
       db,
     );
-    return {
-      kind: "roster",
-      importId,
-      fileName: importRow.fileName,
-      stage: "needsClassChoice",
-      slot: storedSlot,
-      candidates,
-    };
   }
 
-  const rows = (importRow.rows ?? []) as RosterRow[];
-  const { existing, classesByLabel } = await loadStudentExisting(
+  const rows = (importRow.rows ?? []) as ExtractedRow[];
+  return buildReadyStage(
+    importId,
+    importRow.fileName,
     importRow.branchId,
+    rows,
+    choice,
     db,
   );
-  return {
-    kind: "roster",
-    importId,
-    fileName: importRow.fileName,
-    stage: "ready",
-    classification: restrictRosterToScope(
-      scope,
-      classifyRoster(
-        existing,
-        rows,
-        rosterClassesByLabel(classesByLabel, storedSlot),
-      ),
-    ),
-  };
 }
