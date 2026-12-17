@@ -10,7 +10,10 @@ export default defineConfig({
   },
   test: {
     passWithNoTests: true,
-    env: { SKIP_ENV_VALIDATION: "1" },
+    env: {
+      SKIP_ENV_VALIDATION: "1",
+      REPORT_BASE_URL: "http://localhost:3000/r/",
+    },
     projects: [
       {
         extends: true,

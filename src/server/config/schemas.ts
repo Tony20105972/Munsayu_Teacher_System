@@ -91,7 +91,6 @@ export const shareSchema = z.object({
   expiresInDays: z.number(),
   tokenBytes: z.number(),
   signedMediaUrlSeconds: z.number(),
-  reportBaseUrl: z.string(),
 });
 
 export const reportSectionsSchema = z.object({

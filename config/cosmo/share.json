@@ -1,7 +1,6 @@
 {
-  "$comment": "토큰 링크 (ADR 0003). 도메인은 배포 후 확정.",
+  "$comment": "토큰 링크 (ADR 0003). 도메인은 env REPORT_BASE_URL에서 읽는다.",
   "expiresInDays": 30,
   "tokenBytes": 32,
-  "signedMediaUrlSeconds": 3600,
-  "reportBaseUrl": "https://REPORT_DOMAIN/r/"
+  "signedMediaUrlSeconds": 3600
 }
