@@ -15,7 +15,7 @@
 - [x] QA-E04 학부모 링크 주소가 `REPORT_BASE_URL`을 따르고 localhost나 임시값이 없다 | 확인: 문자 미리보기, 내보낸 엑셀의 링크 | 결과: 통과 (tests/qa/E.spec.ts: 클래스데이 엑셀의 링크 칸이 실제 주소이고 localhost나 임시값이 아니다 (mobile+desktop 2 passed))
 - [x] QA-E05 로그인 메일 링크가 요청한 배포 주소로 돌아온다 | 확인: 미리보기에서 로그인 요청 후 돌아온 주소 | 결과: 통과 (tests/qa/E.spec.ts: 로그인 화면에서 메일 보내기를 요청하면 오류 없이 보냄 화면으로 돌아온다 (mobile+desktop 2 passed) — signInWithOtp가 이 미리보기의 emailRedirectTo로 오류 없이 끝남)
 - [x] QA-E06 사진 올리기, 보기가 비공개 버킷과 서명 URL로 되고 서명 URL은 만료된다 | 확인: 미리보기 업로드, 만료 뒤 접근 | 결과: 통과 (tests/qa/E.spec.ts: 사진을 올리면 비공개 버킷에 저장되고, 화면 주소는 서명 URL이며 시간이 지나면 막힌다 (mobile+desktop 2 passed, getBucket().public===false 확인))
-- [!] QA-E07 점검 DB의 마이그레이션이 코드와 맞다 | 확인: 적용 기록과 `drizzle/` 비교 | 버그: BUG-003 | 결과: 실패
+- [ ] QA-E07 점검 DB의 마이그레이션이 코드와 맞다 | 확인: 적용 기록과 `drizzle/` 비교 | 버그: BUG-003 | 결과: 재확인 필요 (BUG-003 고침)
 
 ## A 전체 흐름
 - [ ] QA-A01 본사가 지점을 만들고 지점장과 강사를 초대한다. 같은 이름 지점은 오류 문구로 막힌다 | 확인: qa e2e
