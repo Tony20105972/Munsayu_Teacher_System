@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 4
 started: 2026-12-17 10:14
-updated: 2026-12-17 11:31
+updated: 2026-12-17 11:32
 sessionHead: 809a54f349bdd3b4a29da694891427c3ba972649
 ---
 # Phase 5.5 실행 상태
@@ -22,7 +22,7 @@ sessionHead: 809a54f349bdd3b4a29da694891427c3ba972649
 - [ ] 9. 마무리: 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 회귀 e2e를 CI용 로컬 사양에도 반영, DB 비우기(아래) | 확인: `/phase-close`
 
 ## 지금 하던 일
-- 작업 2(관점 E) 진행 중: QA-E01~E03 통과 (BUG-002: 함수 실행 지역 고정 설정 파일 없음 → vercel.json regions:[hnd1] 추가, 커밋 aef8221. 런타임 로그로 region=hnd1 확인함). 확인 중 Vercel에 중복 프로젝트 2개(munsayu-teacher-system, munsayu-teacher-system-6g8o)가 있는 것을 발견 — 사용자가 -6g8o가 진짜 프로젝트라고 확인함(memory: vercel_project_identity.md). 다음: qa.mjs show E → QA-E04(학부모 링크가 REPORT_BASE_URL을 따르고 localhost/임시값이 없다). 조사 결과: config/cosmo 문서상 주간 SMS 수신자 엑셀의 L열(링크)이 reportLinkBase()+토큰. tests/qa/E.spec.ts에 /t/send/<weekId>/export 내려받아 exceljs로 L열 파싱 후 https:// 시작 + localhost/127.0.0.1/example.com 미포함 검사하는 흐름 테스트 추가부터 시작. 점검반2 주차(weekId)는 BUG-001 테스트에서 쓴 조회 패턴 재사용 가능
+- 작업 2(관점 E) 진행 중: QA-E04(cc43e93), QA-E05(ce91775) 통과. 점검 재시드(qa:seed)가 export_batches/share_links/assessments/assignments/audit_logs까지 지우도록 정리 순서 보강함(전에는 점검 다운로드 한 번만 해도 외래 키로 다시 넣기가 막혔음) — 이제 QA 재시드 전에 FK 걱정 없음. 다음: qa.mjs show E → QA-E06 사진 올리기/보기가 비공개 버킷+서명 URL이고 서명 URL이 만료된다 (미리보기 업로드, 만료 뒤 접근 확인 필요).
 
 ## 막힌 것
 - 없음
@@ -33,4 +33,4 @@ sessionHead: 809a54f349bdd3b4a29da694891427c3ba972649
 | 1 | 2026-12-17 10:14 | 2026-12-17 10:26 | 한도 | 1 | 2 | 215k |
 | 2 | 2026-12-17 10:27 | 2026-12-17 10:57 | 한도 | QA-E01, QA-E02, BUG-001, QA-E02 | 3 | 203k |
 | 3 | 2026-12-17 11:01 | 2026-12-17 11:16 | 한도 | QA-E03, BUG-002, QA-E03 | 1 | 206k |
-| 4 | 2026-12-17 11:16 |  |  | QA-E04, QA-E05 |  |  |
+| 4 | 2026-12-17 11:16 | 2026-12-17 11:32 | 한도 | QA-E04, QA-E05 | 2 | 222k |
