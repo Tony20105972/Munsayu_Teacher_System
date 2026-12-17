@@ -9,6 +9,7 @@ import {
 } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
+import { time } from "@/server/perf/timing";
 import {
   assessmentResults,
   assessments,
@@ -133,79 +134,89 @@ export async function getWeekBoard(
   weekId: string,
   db: Db = defaultDb,
 ) {
-  const week = await getWeek(scope, weekId, db);
+  const week = await time("db:getWeek", () => getWeek(scope, weekId, db));
 
-  const enrolledStudents = await db
-    .select({
-      id: students.id,
-      name: students.name,
-      givenName: students.givenName,
-    })
-    .from(students)
-    .innerJoin(enrollments, eq(enrollments.studentId, students.id))
-    .where(
-      and(
-        eq(enrollments.classId, week.classId),
-        lte(enrollments.startDate, week.date),
-        or(isNull(enrollments.endDate), gte(enrollments.endDate, week.date)),
+  const enrolledStudents = await time("db:enrolledStudents", () =>
+    db
+      .select({
+        id: students.id,
+        name: students.name,
+        givenName: students.givenName,
+      })
+      .from(students)
+      .innerJoin(enrollments, eq(enrollments.studentId, students.id))
+      .where(
+        and(
+          eq(enrollments.classId, week.classId),
+          lte(enrollments.startDate, week.date),
+          or(isNull(enrollments.endDate), gte(enrollments.endDate, week.date)),
+        ),
       ),
-    );
+  );
   const studentIds = enrolledStudents.map((s) => s.id);
 
   const records = studentIds.length
-    ? await db
-        .select()
-        .from(lessonRecords)
-        .where(
-          and(
-            eq(lessonRecords.classWeekId, weekId),
-            inArray(lessonRecords.studentId, studentIds),
+    ? await time("db:lessonRecords", () =>
+        db
+          .select()
+          .from(lessonRecords)
+          .where(
+            and(
+              eq(lessonRecords.classWeekId, weekId),
+              inArray(lessonRecords.studentId, studentIds),
+            ),
           ),
-        )
+      )
     : [];
 
-  let assessmentRows = await db
-    .select()
-    .from(assessments)
-    .where(eq(assessments.classWeekId, weekId));
+  let assessmentRows = await time("db:assessments", () =>
+    db.select().from(assessments).where(eq(assessments.classWeekId, weekId)),
+  );
   if (!assessmentRows.some((a) => a.kind === "vocab")) {
-    await db
-      .insert(assessments)
-      .values({
-        classWeekId: weekId,
-        kind: "vocab",
-        maxScore: String(DEFAULT_VOCAB_MAX_SCORE),
-      })
-      .onConflictDoNothing();
-    assessmentRows = await db
-      .select()
-      .from(assessments)
-      .where(eq(assessments.classWeekId, weekId));
+    await time("db:ensureVocabAssessment", () =>
+      db
+        .insert(assessments)
+        .values({
+          classWeekId: weekId,
+          kind: "vocab",
+          maxScore: String(DEFAULT_VOCAB_MAX_SCORE),
+        })
+        .onConflictDoNothing(),
+    );
+    assessmentRows = await time("db:assessmentsRefetch", () =>
+      db.select().from(assessments).where(eq(assessments.classWeekId, weekId)),
+    );
   }
   const assessmentIds = assessmentRows.map((a) => a.id);
   const results = assessmentIds.length
-    ? await db
-        .select()
-        .from(assessmentResults)
-        .where(inArray(assessmentResults.assessmentId, assessmentIds))
+    ? await time("db:assessmentResults", () =>
+        db
+          .select()
+          .from(assessmentResults)
+          .where(inArray(assessmentResults.assessmentId, assessmentIds)),
+      )
     : [];
 
-  const dueAssignments = await db
-    .select()
-    .from(assignments)
-    .where(
-      and(
-        eq(assignments.classId, week.classId),
-        eq(assignments.dueDate, week.date),
-        isNull(assignments.archivedAt),
+  const dueAssignments = await time("db:dueAssignments", () =>
+    db
+      .select()
+      .from(assignments)
+      .where(
+        and(
+          eq(assignments.classId, week.classId),
+          eq(assignments.dueDate, week.date),
+          isNull(assignments.archivedAt),
+        ),
       ),
-    );
+  );
   const assignmentIds = dueAssignments.map((a) => a.id);
   const statuses = assignmentIds.length
-    ? await db
-        .select()
-        .from(assignmentStatus)
-        .where(inArray(assignmentStatus.assignmentId, assignmentIds))
+    ? await time("db:assignmentStatuses", () =>
+        db
+          .select()
+          .from(assignmentStatus)
+          .where(inArray(assignmentStatus.assignmentId, assignmentIds)),
+      )
     : [];
 
   const studentBoards = enrolledStudents.map((student) => {

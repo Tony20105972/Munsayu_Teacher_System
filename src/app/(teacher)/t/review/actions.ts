@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/server/feedback/actions";
 import type { FeedbackInput } from "@/server/feedback/validate";
 import { setReportMedia } from "@/server/report/media-selection";
+import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 
 export async function saveFeedbackAction(
   weekId: string,
@@ -23,9 +25,12 @@ export async function saveFeedbackAction(
 }
 
 export async function approveAction(draftId: string): Promise<void> {
-  const staff = await requireStaff();
-  const scope = await scopeFor(staff);
-  await approve(scope, draftId);
+  const reqId = (await headers()).get("x-request-id") ?? newRequestId();
+  await runWithTiming(reqId, "action:approve", async () => {
+    const staff = await time("db:requireStaff", () => requireStaff());
+    const scope = await time("db:scopeFor", () => scopeFor(staff));
+    await time("db:approve", () => approve(scope, draftId));
+  });
 }
 
 export async function approveAllAction(weekId: string): Promise<number> {

@@ -1,10 +1,12 @@
 "use server";
 
+import { headers } from "next/headers";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { ensureAssessment, setScore } from "@/server/assessments/queries";
 import { toggleStatus } from "@/server/assignments/queries";
 import { saveRecord, updateWeekInfo } from "@/server/lessons/queries";
+import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 
 export async function updateWeekInfoAction(
   weekId: string,
@@ -39,9 +41,14 @@ export async function saveRecordAction(
   studentId: string,
   input: { attendance?: "present" | "late" | "absent"; memo?: string },
 ): Promise<void> {
-  const staff = await requireStaff();
-  const scope = await scopeFor(staff);
-  await saveRecord(scope, weekId, studentId, input);
+  const reqId = (await headers()).get("x-request-id") ?? newRequestId();
+  await runWithTiming(reqId, "action:saveRecord", async () => {
+    const staff = await time("db:requireStaff", () => requireStaff());
+    const scope = await time("db:scopeFor", () => scopeFor(staff));
+    await time("db:saveRecord", () =>
+      saveRecord(scope, weekId, studentId, input),
+    );
+  });
 }
 
 export async function setScoreAction(

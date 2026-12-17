@@ -19,6 +19,7 @@ import {
   lessonRecords,
 } from "@/server/db/schema";
 import { getWeekBoard } from "@/server/lessons/queries";
+import { time } from "@/server/perf/timing";
 import type {
   FeedbackStatus,
   FeedbackStudentSummary,
@@ -180,14 +181,21 @@ export async function getFeedbackBoard(
   selectedStudentId?: string,
   db: Db = defaultDb,
 ): Promise<FeedbackBoard> {
-  const weekBoard = await getWeekBoard(scope, weekId, db);
+  const weekBoard = await time("db:getWeekBoard", () =>
+    getWeekBoard(scope, weekId, db),
+  );
   const studentIds = weekBoard.students.map((s) => s.id);
 
   const recordRows = studentIds.length
-    ? await db
-        .select({ id: lessonRecords.id, studentId: lessonRecords.studentId })
-        .from(lessonRecords)
-        .where(eq(lessonRecords.classWeekId, weekId))
+    ? await time("db:feedbackLessonRecords", () =>
+        db
+          .select({
+            id: lessonRecords.id,
+            studentId: lessonRecords.studentId,
+          })
+          .from(lessonRecords)
+          .where(eq(lessonRecords.classWeekId, weekId)),
+      )
     : [];
   const recordIdByStudent = new Map(recordRows.map((r) => [r.studentId, r.id]));
 
@@ -195,12 +203,18 @@ export async function getFeedbackBoard(
     string,
     Awaited<ReturnType<typeof getFeedbackDraftByRecordId>>
   >();
-  for (const record of recordRows) {
-    draftByRecordId.set(
-      record.id,
-      await getFeedbackDraftByRecordId(record.id, db),
-    );
-  }
+  await time(
+    "db:feedbackDraftLoop",
+    async () => {
+      for (const record of recordRows) {
+        draftByRecordId.set(
+          record.id,
+          await getFeedbackDraftByRecordId(record.id, db),
+        );
+      }
+    },
+    { count: recordRows.length },
+  );
 
   function statusFor(
     student: (typeof weekBoard.students)[number],
@@ -249,11 +263,13 @@ export async function getFeedbackBoard(
     const vocabCompare = vocab
       ? compareWeeks(
           vocab.percent,
-          await getPreviousVocabPercent(
-            weekBoard.week.classId,
-            weekBoard.week.date,
-            student.id,
-            db,
+          await time("db:getPreviousVocabPercent", () =>
+            getPreviousVocabPercent(
+              weekBoard.week.classId,
+              weekBoard.week.date,
+              student.id,
+              db,
+            ),
           ),
         )
       : null;

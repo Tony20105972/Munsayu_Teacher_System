@@ -1,10 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/server/env";
 
 const PROTECTED_PREFIXES = ["/t", "/admin"];
 
 export async function proxy(request: NextRequest) {
+  const reqId = crypto.randomUUID().slice(0, 8);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-request-id", reqId);
+  request = new NextRequest(request, { headers: requestHeaders });
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -34,10 +39,21 @@ export async function proxy(request: NextRequest) {
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>
     request.nextUrl.pathname.startsWith(prefix),
   );
+  let authMs = 0;
   if (isProtected) {
+    const authStart = performance.now();
     const {
       data: { user },
     } = await supabase.auth.getUser();
+    authMs = Math.round(performance.now() - authStart);
+    console.log(
+      JSON.stringify({
+        evt: "perf-summary",
+        reqId,
+        scope: "proxy:auth",
+        totalMs: authMs,
+      }),
+    );
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
@@ -45,6 +61,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  response.headers.set("Server-Timing", `auth;dur=${authMs}`);
   return response;
 }
 

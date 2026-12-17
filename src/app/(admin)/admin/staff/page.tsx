@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { listBranches, listStaff } from "@/server/org/queries";
+import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import { inviteStaffAction } from "./actions";
 import styles from "@/components/admin/admin-table.module.css";
 
@@ -16,13 +18,23 @@ export default async function StaffPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const current = await requireRole("hq_admin", "branch_manager");
-  const scope = await scopeFor(current);
+  const reqId = (await headers()).get("x-request-id") ?? newRequestId();
   const { error } = await searchParams;
-  const [staffRows, branchRows] = await Promise.all([
-    listStaff(scope),
-    listBranches(scope),
-  ]);
+  const { current, staffRows, branchRows } = await runWithTiming(
+    reqId,
+    "page:admin/staff",
+    async () => {
+      const current = await time("db:requireRole", () =>
+        requireRole("hq_admin", "branch_manager"),
+      );
+      const scope = await time("db:scopeFor", () => scopeFor(current));
+      const [staffRows, branchRows] = await time(
+        "db:listStaffAndBranches",
+        () => Promise.all([listStaff(scope), listBranches(scope)]),
+      );
+      return { current, staffRows, branchRows };
+    },
+  );
   const branchName = new Map(branchRows.map((b) => [b.id, b.name]));
 
   return (

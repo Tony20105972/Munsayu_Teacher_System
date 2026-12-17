@@ -5,22 +5,25 @@ import { eq } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { staff } from "@/server/db/schema";
 import { createClient } from "@/server/supabase/server";
+import { time } from "@/server/perf/timing";
 import type { Role, Staff } from "./types";
 
 export const getCurrentStaff = cache(async (): Promise<Staff | null> => {
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await time("auth:getUser", () => supabase.auth.getUser());
   if (!user?.email) {
     return null;
   }
 
-  const [row] = await db
-    .select()
-    .from(staff)
-    .where(eq(staff.email, user.email.toLowerCase()))
-    .limit(1);
+  const [row] = await time("db:staffByEmail", () =>
+    db
+      .select()
+      .from(staff)
+      .where(eq(staff.email, user.email!.toLowerCase()))
+      .limit(1),
+  );
 
   if (!row || !row.active) {
     return null;

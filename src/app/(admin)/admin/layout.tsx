@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import { requireRole } from "@/server/auth/session";
 import { signOut } from "@/server/auth/login";
+import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import { AdminNav } from "@/components/admin/AdminNav";
 import styles from "@/components/admin/admin-shell.module.css";
 
@@ -8,7 +10,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const staff = await requireRole("hq_admin", "branch_manager");
+  const reqId = (await headers()).get("x-request-id") ?? newRequestId();
+  const staff = await runWithTiming(reqId, "layout:admin", () =>
+    time("db:requireRole", () => requireRole("hq_admin", "branch_manager")),
+  );
 
   return (
     <div className={styles.app}>
