@@ -17,9 +17,10 @@
 | `Phase N`, `Phase N 시작` | `docs/agent/runbook.md` 1절: 점검, 브랜치, 상태 파일, 작업 반복, 닫기와 보고서 |
 | `이어서` | runbook 2절: `docs/runs/phase-N/state.md`에서 이어받기 |
 | `병합` | runbook 4절 8~9번: CI 확인 후 한 번 묻고 main에 병합 |
-| (컨텍스트가 커지거나 이번 세션에서 작업 3개를 끝내면 스스로) | runbook 3절: 체크포인트 저장 후 세션 끝 |
+| `점검`, `QA` (점검 Phase의 작업) | runbook 6절: 점검 목록 항목을 실행, 실패하면 바로 고치고 기록 |
+| (마무리 구간 경고가 오면 스스로) | runbook 3절: 체크포인트 저장 후 세션 끝 |
 
-**컨텍스트 아끼기:** 시안 HTML과 `node_modules/next/dist/docs/`는 통째로 읽지 않는다 (`grep`으로 찾아 필요한 부분만, Next 문서는 그 작업에 필요한 파일 하나). 필요한 문서 절만 읽고, 명령 출력은 줄여서 보고(`pnpm verify:fast`는 기본이 간결 모드), 작업 하나마다 커밋한다. **한 세션에서는 작업을 `.claude/budget.json`의 `tasksPerSession`개(기본 3)까지만 끝내고 체크포인트 후 세션을 끊는다.** 자세한 것은 runbook 0절.
+**컨텍스트 아끼기:** 시안 HTML과 `node_modules/next/dist/docs/`는 통째로 읽지 않는다 (`grep`으로 찾아 필요한 부분만, Next 문서는 그 작업에 필요한 파일 하나). 필요한 문서 절만 읽고, 이미지는 화면 작업과 실패 증거에만 열고, 명령 출력은 줄여서 보고(`pnpm verify:fast`는 기본이 간결 모드), 작업 하나마다 커밋한다. **세션은 시간이 아니라 컨텍스트 토큰으로 끊는다: 200k에서 마무리(새 작업 시작 금지), 300k에서 정지. 커밋이나 완료 없이 12분이 지나면 훅이 알린다.** 숫자는 `.claude/budget.json`, 자세한 것은 runbook 0절과 ADR 0014.
 
 ## 지금 무엇을 하나
 `docs/progress.md` 맨 위의 **현재 Phase**만 만든다. 그 Phase의 카드는 `docs/plan/phases.md`에 있다.
@@ -36,6 +37,7 @@
 | 용어가 헷갈릴 때 | `docs/glossary.md` |
 | 범위 밖 아이디어를 적을 곳 | `docs/plan/backlog.md` |
 | 실행 절차, 보고서 양식, CI/CD | `docs/agent/runbook.md`, `docs/agent/report-template.md`, `docs/agent/cicd.md` |
+| 점검 Phase, 점검 목록, 버그 기록 | `docs/plan/phases/phase-5.5-qa.md`, `docs/qa/` |
 
 ## 명령
 | 명령 | 용도 | 비고 |

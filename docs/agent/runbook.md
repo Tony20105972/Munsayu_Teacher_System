@@ -6,16 +6,29 @@
 |---|---|
 | `Phase N`, `Phase N 시작`, `/phase N` | 1 시작 |
 | `이어서`, `/resume` | 2 이어서 |
-| (한도 경고나 세션 작업 한도가 오면 스스로) `/checkpoint` | 3 체크포인트 |
+| (마무리 구간 경고가 오면 스스로) `/checkpoint` | 3 체크포인트 |
 | (모든 작업이 끝나면 스스로) `/phase-close` | 4 닫기와 보고서 |
+| 점검 Phase(5.5 등)의 작업, `/qa` | 6 점검 루프 |
 
-## 0. 컨텍스트 아끼기 (항상)
-- **읽는 범위:** 이번 작업에 필요한 문서 절만. Phase 상세 설계는 해당 Phase 파일 하나. 다른 Phase 문서, 시안 HTML 전체를 읽지 않는다 (시안은 `pnpm screens -- --mockups` 캡처 또는 `grep`으로 필요한 부분만)
-- **명령 출력:** `pnpm verify:fast`는 기본이 간결 모드(성공은 한 줄, 실패는 마지막 80줄). 다른 명령도 `| tail -n 40`으로 줄인다. 파일 전체 `cat` 금지, 필요한 줄만
-- **넓은 검색:** 여러 폴더를 훑어야 하면 탐색용 하위 에이전트에게 맡기고 결론만 받는다
+## 0. 세션 한도와 컨텍스트 아끼기 (항상)
+정책과 이유는 ADR 0014 (`docs/decisions/0014-session-budget.md`). 숫자는 `.claude/budget.json`.
+
+| 구간 | 기준 (지금 값) | 할 일 |
+|---|---|---|
+| 작업 | 마무리 기준 아래 | 작업 반복. 세션당 작업 수 제한은 없다 |
+| 마무리 | `warnTokens` 200k (창의 50%를 넘지 않음) | 지금 작업만 끝내고 커밋 → 3절. 새 작업은 시작하지 않는다 |
+| 정지 | `stopTokens` 300k (창의 70%를 넘지 않음) | 훅이 체크포인트 도구 말고는 막는다. 3절만 |
+| 진척 감시 | 커밋이나 완료 없이 `stallMinutes` 12분 (빌드, 테스트, CI, 배포 대기 시간 제외) | 훅이 알린다. 알아낸 것을 테스트나 wip 커밋으로 남기고, 작업이 크면 쪼갠다. 막혔으면 note 후 3절 |
+| 막힘 | `stallSessions` 3세션 연속 진척 없음 | `state.mjs session-end`가 `blocked`로 바꾼다. 사람이 확인 |
+
+진척은 완료한 작업, 점검 항목 기록(`qa.mjs`), 체크포인트가 아닌 커밋이다. 세션 길이는 시간으로 끊지 않는다 (빌드와 테스트를 기다리는 동안 끊기면 검증 단계가 잘린다).
+
+- **읽는 범위:** 이번 작업에 필요한 문서 절만. Phase 상세 설계는 해당 Phase 파일 하나. 다른 Phase 문서, 시안 HTML 전체를 읽지 않는다 (시안은 `pnpm screens -- --mockups` 캡처 또는 `grep`으로 필요한 부분만). 200줄 넘는 파일은 필요한 줄 범위만
+- **이미지:** 캡처는 화면 작업과 실패 증거에만 연다. 한 번에 몇 장만. 같은 화면을 반복해 열지 않는다
+- **명령 출력:** `pnpm verify:fast`는 기본이 간결 모드(성공은 한 줄, 실패는 마지막 80줄). 다른 명령도 `| tail -n 40`으로 줄인다. CI 로그, 런타임 로그, HTML 전체를 읽지 않고 필터한다
+- **넓은 검색과 점검:** 여러 폴더를 훑거나 점검 에이전트를 돌릴 때는 하위 에이전트에게 맡기고 결론만 받는다 (하위 에이전트의 컨텍스트는 이 세션에 쌓이지 않는다)
 - **작업 하나 = 커밋 하나.** 끝날 때마다 상태 파일 갱신. 세션이 끊겨도 다음 세션이 이어받는다
-- **세션당 작업 수:** 한 세션에서 작업을 `.claude/budget.json`의 `tasksPerSession`개(기본 3)까지만 끝낸다. `state.mjs done`이 "세션 작업 한도"를 알리면 다음 작업을 시작하지 않고 3절(끝난 이유 "작업 수"). 2~3개마다 새 세션에서 `이어서`
-- **한도:** 컨텍스트가 `.claude/budget.json`의 `warnTokens`를 넘으면 지금 작업을 마치고 3절. `stopTokens`를 넘으면 훅이 체크포인트 외 도구를 막는다
+- **세션 기록:** `state.mjs session-end`가 세션마다 커밋 수와 끝 토큰을 남긴다. `node scripts/agent/state.mjs stats`로 길이, 토큰, 끝난 이유를 보고 1주에 한 번 `budget.json`을 맞춘다
 
 ## 1. 시작: `Phase N`
 1. `node scripts/agent/preflight.mjs N` 실행. 출력(JSON 몇 줄)만 보고 판단한다
@@ -36,13 +49,13 @@
    4. 화면 작업이면 `/ui-check` (Claude) 또는 `pnpm screens` 캡처 확인
    5. `git add -A && git commit -m "<type>(<모듈>): <작업>"` → `git push -u origin <branch>` (CI가 작은 변화도 모두 기록)
    6. `node scripts/agent/state.mjs done <번호> <커밋 해시>`
-   7. 한도 경고가 왔거나 6번이 "세션 작업 한도"를 알렸으면 3절, 아니면 다음 작업
+   7. 마무리 구간 경고가 왔으면 3절, 아니면 다음 작업. 점검 Phase의 관점 작업은 6절 루프로 한다
 4. 모든 작업이 끝나면 4절
 
 ## 3. 체크포인트: `/checkpoint`
 1. 진행 중 작업이 끝나지 않았으면: 바뀐 내용이 테스트를 통과하면 커밋, 아니면 `git stash` 하지 말고 **작업 중 커밋**(`wip(<모듈>): ...`) 후 상태에 '지금 하던 일'을 두 줄로
 2. `node scripts/agent/state.mjs note "<다음 세션이 알아야 할 것 한두 줄>"`
-3. `node scripts/agent/state.mjs session-end "<끝난 이유: 한도 | 작업 수 | 작업 완료 | 막힘>"`
+3. `node scripts/agent/state.mjs session-end "<끝난 이유: 한도 | 진척 없음 | 작업 완료 | 막힘>"`
 4. 커밋, 푸시하고 사용자에게 한 줄: "체크포인트 저장. 새 세션에서 `이어서`"
 5. 세션을 끝낸다 (더 작업하지 않는다)
 
@@ -66,3 +79,11 @@
 - 상태가 `done` 또는 `blocked`가 되거나 최대 반복(기본 8)에 닿으면 멈춤
 - 병합은 하지 않는다 (`HARNESS_HEADLESS=1`이면 보호 훅이 `gh pr merge`를 막는다). 끝나면 대화형 세션에서 `병합`
 - 멈춤 항목 질문은 자동 실행에서는 `blocked`가 된다. 답을 `answers.md`에 적고 다시 실행
+
+## 6. 점검 루프 (점검 Phase, `/qa`)
+점검 Phase의 관점 작업은 점검 목록(`docs/qa/checklist.md`)의 항목 단위로 돈다. 원본은 `docs/plan/phases/phase-5.5-qa.md` 3절.
+1. `node scripts/agent/qa.mjs show <관점>`: 열린 버그 먼저, 없으면 다음 항목
+2. 실행 → 통과면 `qa.mjs pass`, 실패면 `qa.mjs fail`(버그 생성)
+3. 실패는 같은 세션에서: 재현 테스트 → 수정 → `pnpm verify:fast` → 커밋, 푸시 → `qa.mjs fixed`(재발 방지 테스트 필수) → 미리보기 배포 반영을 기다려 다시 실행 → `pass`
+4. 못 고치거나 물어야 하면 `qa.mjs hold` + `answers.md` 질문, 다음 항목
+5. 관점이 '끝'이면 `state.mjs done`. 높음 버그를 고친 관점이면 PR을 열고 CI 통과 뒤 병합을 한 번 묻는다 (`--merge`, 브랜치 유지)

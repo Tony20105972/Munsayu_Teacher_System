@@ -12,7 +12,8 @@ description: COSMO 플랫폼 Phase를 시작해 끝까지 실행한다. 사용�
    - `resume: true` → `/resume`로 넘어간다
 2. `git switch -c <branch>` (있으면 `git switch <branch>`), `node scripts/agent/state.mjs init N`, 커밋 `chore(phase-N): 실행 시작`, 푸시
 3. 작업 반복 (runbook 2절 3번): start → 설계의 해당 절만 읽기 → 테스트 먼저 → 구현 → `pnpm verify:fast` → 커밋, 푸시 → done
-4. 한도 경고(훅 메시지 "컨텍스트")가 오면 지금 작업을 끝내고 `/checkpoint`. `state.mjs done`이 "세션 작업 한도"를 알리면 다음 작업을 시작하지 않고 `/checkpoint` (끝난 이유 "작업 수")
+4. 마무리 구간 경고(훅 메시지 "컨텍스트")가 오면 지금 작업을 끝내고 `/checkpoint`. "진척 감시" 알림이 오면 알아낸 것을 테스트나 wip 커밋으로 남기고 작업을 쪼갠다
+   - 점검 Phase의 관점 작업(설계에 `qa.mjs show`가 확인 방법인 작업)은 `/qa` 루프로 한다
 5. 모든 작업이 끝나면 `/phase-close`
 
-지키기: 다른 Phase 문서와 시안 HTML 전체를 읽지 않는다. 명령 출력은 줄여서 본다. 작업 하나에 커밋 하나.
+지키기: 다른 Phase 문서와 시안 HTML 전체를 읽지 않는다. 명령 출력은 줄여서 본다. 이미지는 화면 작업과 실패 증거에만. 작업 하나에 커밋 하나.
