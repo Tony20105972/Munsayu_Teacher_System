@@ -2,7 +2,7 @@
 
 ## 현재 Phase: 5.5
 
-- 다음 할 일: 사람이 미리보기 준비(`docs/plan/phases/phase-5.5-qa.md` '정할 것'의 멈춤 항목)를 마치면 `Phase 5.5 시작`. Phase 6은 5.5가 끝난 뒤 (ADR 0014)
+- 다음 할 일: 작업 1(준비) 끝. 작업 2(관점 E 배포 환경)부터 `/qa` 루프. Phase 6은 5.5가 끝난 뒤 (ADR 0014)
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건 중 1건(slot 확인 전 `mapping`에 메모·전화번호 원본이 그대로 저장되던 것)은 roster-import-v2(PR #23)에서 고침, 나머지 1건(방치된 preview를 자동으로 `cancelled` 처리하는 정리 작업)은 아직 — `docs/reports/phase-2.md` 7절, `docs/plan/backlog.md`; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010; **Phase 5는 사용자 결정(2026-12-16)으로 작업 10·11(e2e, 점검 에이전트, 수동 확인) 생략하고 병합 — e2e·pii/scope/copy/spec 점검·실기기/카카오톡 인앱 확인이 모두 안 된 채로 main에 들어감, `docs/reports/phase-5.md` 7절**)
 
 ## 임시 결정
@@ -12,11 +12,15 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css                                                                                                                                                                                                                                          | 컴포넌트 단위로 교체 가능                                                           |
 | 2026-12-16 | 피드백 `approvedAt`/`approvedBy`는 승인 취소로 지우지 않고 유지(다시 승인하면 덮어씀). 한 번이라도 승인됐던 기록이 남아 있는 채로 다시 고치면 `feedback.edit`를 감사 로그에 남긴다                                                                                                       | Phase 5에서 다른 신호가 필요하면 `unapprove`에서 null로 바꾸고 별도 열 추가         |
 | 2026-12-16 | 주간 문자 미리보기의 `{링크}`/`{기한}`은 공유 링크(Phase 5)가 없어 `config/cosmo/share.json`의 `reportBaseUrl` + 자리수만 맞춘 더미 토큰, 만료일은 주차 날짜 + `expiresInDays`로 계산한 값을 쓴다. 과제 부분 완료 문구(`n/총n개 완료`)는 `message-format.json`에 템플릿이 없어 직접 정함 | Phase 5에서 실제 토큰 생성 시 `src/server/feedback/board.ts`의 `previewLink`만 교체 |
-| 2026-12-17 | 운영 시작 전까지 Vercel 운영과 미리보기가 같은 Supabase 프로젝트를 쓴다 (실제 학생 데이터 없음). 미리보기는 `APP_URL`, `REPORT_BASE_URL`만 따로 둔다. 점검 데이터는 Phase 5.5 끝에 비운다 | 운영 시작 때 운영용 Supabase를 새로 만들고 Production 변수를 옮긴다 (백로그) |
+| 2026-12-17 | 운영 시작 전까지 Vercel 운영과 미리보기가 같은 Supabase 프로젝트를 쓴다 (실제 학생 데이터 없음). 미리보기는 `APP_URL`, `REPORT_BASE_URL`만 따로 둔다. 점검 데이터는 Phase 5.5 끝에 비운다                                                                                                | 운영 시작 때 운영용 Supabase를 새로 만들고 Production 변수를 옮긴다 (백로그)        |
 
 ## 기록
 
-### 2026-12-17 하네스: 세션 한도 정책 교체, 점검 Phase 5.5 추가 (ADR 0014)
+### 2026-12-17 Phase 5.5 작업 2 전 확인: `tests/qa/setup.spec.ts` 로그인 간헐 실패 고침
+
+- 작업 1 끝낸 뒤 작업 2(관점 E) 전 확인 절차(`pnpm qa:seed`, `pnpm qa:e2e -- -g setup`)로 미리보기에서 실제로 돌려봄. `qa-hq`, `qa-manager` 두 계정만 간헐적으로 `/login?error=inactive`로 빠짐(워커 1개로 순차 실행해도 재현 — 동시성 문제 아님). 같은 계정으로 짧은 간격 안에 `admin.generateLink`를 다시 부르면 Supabase가 방금 전 토큰을 돌려줘 `verifyOtp`가 실패하는 것으로 보임(두 계정만 반복 점검 중 짧은 간격으로 재호출됨). 실제 운영 로그인(메일로 받은 링크 1회 클릭)에서는 안 생기는, 점검 도구 특유의 상황
+- `tests/qa/helpers/login.ts`의 `loginAsQa`가 `/login?error=inactive`로 빠지면 새 링크로 최대 2번 더 시도하게 고침(시도 사이 1.5초 대기). 10회 연속 전체 실행(각 5계정 × 모바일/PC)에서 전부 통과하는 것을 확인
+- `pnpm verify:fast` 통과. 작업 2(관점 E)부터 `/qa` 루프 시작
 
 - 세션 한도를 창 비율(30%/40%) + 세션당 작업 3개에서 **토큰 상한 + 진척 감시**로 바꿈: 마무리 `min(200k, 창 50%)`, 정지 `min(300k, 창 70%)`, 커밋이나 완료 없이 12분이면 알림(빌드, 테스트, CI, 배포 대기 제외), 막힘은 3세션 연속 진척 없음. 세션 기록에 커밋 수와 끝 토큰 열을 더하고 `state.mjs stats` 추가
 - Phase 6 앞에 **Phase 5.5 전 과정 점검**을 끼움: 미리보기 배포에서 점검 목록(`docs/qa/checklist.md`, 관점 E A B D F C G + 사람 확인 H)을 하나씩 실행하고 실패는 같은 세션에서 재현 테스트 → 수정 → 기록(`docs/qa/bugs.md`) → 재확인. `scripts/agent/qa.mjs`가 목록과 기록을 관리하고 재발 방지 테스트 없는 버그는 닫지 못하게 함
