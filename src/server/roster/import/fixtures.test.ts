@@ -63,4 +63,16 @@ describe("명단 fixture 가져오기", () => {
       "01000000052",
     ]);
   });
+
+  it("numeric-phone: 숫자로 저장돼 앞의 0이 빠진 전화번호 열도 읽는다", async () => {
+    const { detections, rows } = await importFixture(
+      "numeric-phone.sample.xlsx",
+    );
+    expect(detections[0]!.status).toBe("auto");
+    expect(detections[0]!.phoneColumn).toBe(1);
+    expect(rows.map((r) => r.guardianPhone)).toEqual([
+      "01000000091",
+      "01000000092",
+    ]);
+  });
 });

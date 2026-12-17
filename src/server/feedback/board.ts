@@ -11,6 +11,7 @@ import {
 import type { Scope } from "@/server/auth/types";
 import { config } from "@/server/config";
 import { db as defaultDb } from "@/server/db/client";
+import { reportLinkBase } from "@/server/env";
 import {
   assessmentResults,
   assessments,
@@ -132,7 +133,7 @@ function homeworkText(done: number, total: number): string {
 
 // {링크}, {기한}은 공유 링크(Phase 5)가 생기기 전까지 자리수만 맞춘 미리보기 값을 쓴다
 function previewLink(): string {
-  return config.share.reportBaseUrl + "x".repeat(config.share.tokenBytes * 2);
+  return reportLinkBase() + "x".repeat(config.share.tokenBytes * 2);
 }
 
 function buildWeeklyMessage(input: {

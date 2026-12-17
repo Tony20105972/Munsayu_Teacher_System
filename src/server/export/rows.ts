@@ -11,6 +11,7 @@ import { assertCanWriteClass } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { config } from "@/server/config";
 import { db as defaultDb } from "@/server/db/client";
+import { reportLinkBase } from "@/server/env";
 import {
   assessmentResults,
   assessments,
@@ -424,7 +425,7 @@ export async function getSendBoard(
       });
       continue;
     }
-    const link = config.share.reportBaseUrl + dummyToken();
+    const link = reportLinkBase() + dummyToken();
     const { bytes } = buildVariablesAndMessage({
       student: item.student,
       cls,
@@ -565,7 +566,7 @@ export async function buildWeeklyRows(
     }
 
     const token = createToken();
-    const link = config.share.reportBaseUrl + token;
+    const link = reportLinkBase() + token;
     const expiresAt = new Date(
       Date.now() + config.share.expiresInDays * 24 * 60 * 60 * 1000,
     );

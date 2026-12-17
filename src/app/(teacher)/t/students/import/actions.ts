@@ -116,10 +116,18 @@ export async function applyImportAction(formData: FormData): Promise<void> {
   const current = await requireStaff();
   const scope = await scopeFor(current);
   const importId = String(formData.get("importId") ?? "");
+  const rowCount = Number(formData.get("rowCount") ?? "0");
+  const startDates: Record<number, string> = {};
+  for (let i = 0; i < rowCount; i++) {
+    const value = formData.get(`startDate-${i}`);
+    if (typeof value === "string" && value) {
+      startDates[i] = value;
+    }
+  }
 
   let failure: string | null = null;
   try {
-    await applyRoster(scope, importId);
+    await applyRoster(scope, importId, undefined, startDates);
   } catch (error) {
     failure = errorMessage(error);
   }

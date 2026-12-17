@@ -60,69 +60,89 @@ function RosterReadyTable({
   importId,
   rows,
   filter,
+  defaultStartDate,
 }: {
   importId: string;
   rows: RowClassification[];
   filter: string;
+  defaultStartDate: string;
 }) {
   const counts = {
     add: rows.filter((r) => r.kind === "add").length,
     same: rows.filter((r) => r.kind === "same").length,
     confirm: rows.filter((r) => r.kind === "confirm").length,
   };
-  const visibleRows =
-    filter === "all" ? rows : rows.filter((r) => r.kind === filter);
+  // index는 원래 rows 배열 기준으로 유지한다 — applyRoster가 분류를 다시 계산할
+  // 때도 같은 순서라 반영 시 수강 시작일을 같은 행에 맞춰 넘길 수 있다
+  const visibleRows = rows
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => filter === "all" || entry.kind === filter);
 
   return (
     <>
       <FilterTabs importId={importId} active={filter} counts={counts} />
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>이름</th>
-              <th>보호자 전화번호</th>
-              <th>상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleRows.map((entry, index) => (
-              <tr key={index}>
-                <td>{entry.row.name || "-"}</td>
-                <td>
-                  {entry.row.guardianPhone
-                    ? formatPhone(entry.row.guardianPhone)
-                    : "-"}
-                </td>
-                <td>{KIND_LABELS[entry.kind]}</td>
-              </tr>
-            ))}
-            {visibleRows.length === 0 && (
+      <form action={applyImportAction}>
+        <input type="hidden" name="importId" value={importId} />
+        <input type="hidden" name="rowCount" value={rows.length} />
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
               <tr>
-                <td colSpan={3}>해당하는 행이 없습니다.</td>
+                <th>이름</th>
+                <th>보호자 전화번호</th>
+                <th>상태</th>
+                <th>수강 시작일</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {visibleRows.map(({ entry, index }) => (
+                <tr key={index}>
+                  <td>{entry.row.name || "-"}</td>
+                  <td>
+                    {entry.row.guardianPhone
+                      ? formatPhone(entry.row.guardianPhone)
+                      : "-"}
+                  </td>
+                  <td>{KIND_LABELS[entry.kind]}</td>
+                  <td>
+                    {entry.kind === "add" || entry.kind === "confirm" ? (
+                      <input
+                        type="date"
+                        name={`startDate-${index}`}
+                        defaultValue={defaultStartDate}
+                        className={styles.input}
+                      />
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {visibleRows.length === 0 && (
+                <tr>
+                  <td colSpan={4}>해당하는 행이 없습니다.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      <p className={styles.hint}>
-        확인 필요 행도 반영을 누르면 이름만으로 추가됩니다.
-      </p>
-      <div className={styles.actions}>
-        <form action={applyImportAction}>
-          <input type="hidden" name="importId" value={importId} />
+        <p className={styles.hint}>
+          확인 필요 행도 반영을 누르면 이름만으로 추가됩니다. 수강 시작일은 그
+          반의 가장 최근 수업일로 미리 채워 두었으니 필요하면 바꾸세요.
+        </p>
+        <div className={styles.actions}>
           <button type="submit" className={styles.button}>
             반영
           </button>
-        </form>
-        <form action={cancelImportAction}>
-          <input type="hidden" name="importId" value={importId} />
-          <button type="submit" className={styles.cancelLink}>
-            취소
-          </button>
-        </form>
-      </div>
+        </div>
+      </form>
+      <form action={cancelImportAction}>
+        <input type="hidden" name="importId" value={importId} />
+        <button type="submit" className={styles.cancelLink}>
+          취소
+        </button>
+      </form>
     </>
   );
 }
@@ -312,6 +332,7 @@ export default async function RosterImportPage({
           importId={preview.importId}
           rows={preview.rows}
           filter={filter}
+          defaultStartDate={preview.defaultStartDate}
         />
       )}
     </section>

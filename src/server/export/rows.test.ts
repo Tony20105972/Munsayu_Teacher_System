@@ -16,6 +16,7 @@ import {
 } from "@/server/db/schema";
 import type { Scope } from "@/server/auth/types";
 import { config } from "@/server/config";
+import { env } from "@/server/env";
 import { approve, saveFeedback } from "@/server/feedback/actions";
 import { getFeedbackBoard } from "@/server/feedback/board";
 import { saveRecord } from "@/server/lessons/queries";
@@ -256,6 +257,28 @@ describe("export: rows", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]!.recipientName).toBe("오태양 보호자");
     expect(rows[0]!.phone).toBe("010-0000-0008");
+  });
+
+  it("문자에 들어갈 링크는 env REPORT_BASE_URL로 시작한다 (config의 임시값이 아니다)", async () => {
+    const weekId = await makeWeek("2026-02-02");
+    const studentId = await makeStudent("고링크", "링크");
+    await saveRecord(
+      teacherScope,
+      weekId,
+      studentId,
+      { memo: "집중 잘함" },
+      db,
+    );
+    await approveFor(weekId, studentId);
+    await db
+      .insert(guardians)
+      .values({ studentId, phone: "01000000009", isPrimary: true });
+
+    const { rows } = await buildWeeklyRows(teacherScope, weekId, db);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.variables["링크"]).toMatch(
+      new RegExp(`^${env.REPORT_BASE_URL.replace(/\//g, "\\/")}`),
+    );
   });
 
   it("바이트 초과는 buildWeeklyRows에서도 제외되고 공유 링크를 만들지 않는다", async () => {

@@ -5,8 +5,5 @@
   "nameHeaderExcludeKeywords": ["번호", "전화", "연락처", "HP", "폰"],
   "nameLengthMin": 2,
   "nameLengthMax": 4,
-  "phoneDigitsMin": 10,
-  "phoneDigitsMax": 11,
-  "phonePrefix": "01",
   "guardianPriorityKeywords": ["보호자", "학부모", "부모", "어머니", "아버지"]
 }

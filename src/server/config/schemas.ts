@@ -59,9 +59,6 @@ export const rosterImportSchema = z.object({
   nameHeaderExcludeKeywords: z.array(z.string()),
   nameLengthMin: z.number(),
   nameLengthMax: z.number(),
-  phoneDigitsMin: z.number(),
-  phoneDigitsMax: z.number(),
-  phonePrefix: z.string(),
   guardianPriorityKeywords: z.array(z.string()),
 });
 
@@ -91,7 +88,6 @@ export const shareSchema = z.object({
   expiresInDays: z.number(),
   tokenBytes: z.number(),
   signedMediaUrlSeconds: z.number(),
-  reportBaseUrl: z.string(),
 });
 
 export const reportSectionsSchema = z.object({

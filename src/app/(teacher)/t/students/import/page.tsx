@@ -27,54 +27,71 @@ const KIND_LABELS: Record<string, string> = {
 function RosterReadyTable({
   importId,
   rows,
+  defaultStartDate,
 }: {
   importId: string;
   rows: RowClassification[];
+  defaultStartDate: string;
 }) {
   return (
     <>
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>이름</th>
-              <th>보호자 전화번호</th>
-              <th>상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((entry, index) => (
-              <tr key={index}>
-                <td>{entry.row.name || "-"}</td>
-                <td>
-                  {entry.row.guardianPhone
-                    ? formatPhone(entry.row.guardianPhone)
-                    : "-"}
-                </td>
-                <td>{KIND_LABELS[entry.kind]}</td>
+      <form action={applyImportAction}>
+        <input type="hidden" name="importId" value={importId} />
+        <input type="hidden" name="rowCount" value={rows.length} />
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>이름</th>
+                <th>보호자 전화번호</th>
+                <th>상태</th>
+                <th>수강 시작일</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className={styles.hint}>
-        확인 필요 행도 반영을 누르면 이름만으로 추가됩니다. 다른 반 소속 학생
-        행은 반영해도 추가되지 않습니다.
-      </p>
-      <div className={styles.actions}>
-        <form action={applyImportAction}>
-          <input type="hidden" name="importId" value={importId} />
+            </thead>
+            <tbody>
+              {rows.map((entry, index) => (
+                <tr key={index}>
+                  <td>{entry.row.name || "-"}</td>
+                  <td>
+                    {entry.row.guardianPhone
+                      ? formatPhone(entry.row.guardianPhone)
+                      : "-"}
+                  </td>
+                  <td>{KIND_LABELS[entry.kind]}</td>
+                  <td>
+                    {entry.kind === "add" || entry.kind === "confirm" ? (
+                      <input
+                        type="date"
+                        name={`startDate-${index}`}
+                        defaultValue={defaultStartDate}
+                        className={styles.input}
+                      />
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className={styles.hint}>
+          확인 필요 행도 반영을 누르면 이름만으로 추가됩니다. 다른 반 소속 학생
+          행은 반영해도 추가되지 않습니다. 수강 시작일은 그 반의 가장 최근
+          수업일로 미리 채워 두었으니 필요하면 바꾸세요.
+        </p>
+        <div className={styles.actions}>
           <button type="submit" className={styles.button}>
             반영
           </button>
-        </form>
-        <form action={cancelImportAction}>
-          <input type="hidden" name="importId" value={importId} />
-          <button type="submit" className={styles.cancelLink}>
-            취소
-          </button>
-        </form>
-      </div>
+        </div>
+      </form>
+      <form action={cancelImportAction}>
+        <input type="hidden" name="importId" value={importId} />
+        <button type="submit" className={styles.cancelLink}>
+          취소
+        </button>
+      </form>
     </>
   );
 }
@@ -261,7 +278,11 @@ export default async function TeacherRosterImportPage({
       )}
 
       {preview && preview.stage === "ready" && (
-        <RosterReadyTable importId={preview.importId} rows={preview.rows} />
+        <RosterReadyTable
+          importId={preview.importId}
+          rows={preview.rows}
+          defaultStartDate={preview.defaultStartDate}
+        />
       )}
     </section>
   );

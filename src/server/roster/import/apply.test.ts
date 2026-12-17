@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, beforeAll, afterAll } from "vitest";
+import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
 import { createTestDb } from "@/server/db/test-db";
 import {
   branches,
   classes,
+  classWeeks,
   enrollments,
   guardians,
   rosterImports,
@@ -12,6 +13,8 @@ import {
   students,
 } from "@/server/db/schema";
 import type { Scope } from "@/server/auth/types";
+import { getFeedbackBoardBase } from "@/server/feedback/board";
+import { getWeekBoard } from "@/server/lessons/queries";
 import { applyRoster } from "./apply";
 import type { ClassChoice } from "./preview";
 import type { ExtractedRow } from "./roster";
@@ -458,6 +461,157 @@ describe("applyRoster", () => {
         .from(students)
         .where(eq(students.name, "조새반"));
       expect(added!.grade).toBe(""); // 새 반의 학년(빈 값)을 그대로 받는다
+    });
+  });
+
+  describe("수강 시작일 기본값(그 반의 가장 최근 수업일)", () => {
+    afterAll(() => {
+      vi.useRealTimers();
+    });
+
+    it("목요일에 올린 학생이 지난 토요일 수업 기록과 주간 피드백 목록에 보인다", async () => {
+      const [classSat] = await db
+        .insert(classes)
+        .values({
+          branchId,
+          name: "목요업로드 토요일반",
+          grade: "초4",
+          weekday: 6,
+          track: "논리반",
+        })
+        .returning({ id: classes.id });
+
+      const rows = [
+        row({
+          name: "목요업로드",
+          guardianPhoneRaw: "010-0000-0095",
+          guardianPhone: "01000000095",
+        }),
+      ];
+      const importId = await createImport(staffId, rows, {
+        kind: "existing",
+        classId: classSat!.id,
+      });
+
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-03-05T04:00:00Z")); // 서울 기준 목요일
+      try {
+        const summary = await applyRoster(scope, importId, db);
+        expect(summary).toEqual({ added: 1, same: 0 });
+      } finally {
+        vi.useRealTimers();
+      }
+
+      const [added] = await db
+        .select()
+        .from(students)
+        .where(eq(students.name, "목요업로드"));
+      const [enrollment] = await db
+        .select()
+        .from(enrollments)
+        .where(eq(enrollments.studentId, added!.id));
+      expect(enrollment!.startDate).toBe("2026-02-28"); // 지난 토요일
+
+      const [week] = await db
+        .insert(classWeeks)
+        .values({
+          classId: classSat!.id,
+          date: "2026-02-28",
+          topic: "주장과 근거",
+        })
+        .returning({ id: classWeeks.id });
+
+      const weekBoard = await getWeekBoard(scope, week!.id, db);
+      expect(weekBoard.students.map((s) => s.id)).toContain(added!.id);
+
+      const feedbackBoard = await getFeedbackBoardBase(scope, week!.id, db);
+      expect(feedbackBoard.students.map((s) => s.id)).toContain(added!.id);
+    });
+
+    it("수강 시작일을 지정하면 기본값 대신 그 값을 쓴다", async () => {
+      const [classSat] = await db
+        .insert(classes)
+        .values({
+          branchId,
+          name: "시작일지정 토요일반",
+          grade: "초4",
+          weekday: 6,
+          track: "논리반",
+        })
+        .returning({ id: classes.id });
+
+      const rows = [
+        row({
+          name: "시작일지정",
+          guardianPhoneRaw: "010-0000-0096",
+          guardianPhone: "01000000096",
+        }),
+      ];
+      const importId = await createImport(staffId, rows, {
+        kind: "existing",
+        classId: classSat!.id,
+      });
+
+      await applyRoster(scope, importId, db, { 0: "2026-01-10" });
+
+      const [added] = await db
+        .select()
+        .from(students)
+        .where(eq(students.name, "시작일지정"));
+      const [enrollment] = await db
+        .select()
+        .from(enrollments)
+        .where(eq(enrollments.studentId, added!.id));
+      expect(enrollment!.startDate).toBe("2026-01-10");
+    });
+
+    it("이미 같은 반에 있는 학생을 다시 올려도 기존 수강 시작일은 바뀌지 않는다", async () => {
+      const [classSat] = await db
+        .insert(classes)
+        .values({
+          branchId,
+          name: "그대로 토요일반",
+          grade: "초4",
+          weekday: 6,
+          track: "논리반",
+        })
+        .returning({ id: classes.id });
+
+      const rows = [
+        row({
+          name: "원래있던학생",
+          guardianPhoneRaw: "010-0000-0097",
+          guardianPhone: "01000000097",
+        }),
+      ];
+      const firstImportId = await createImport(staffId, rows, {
+        kind: "existing",
+        classId: classSat!.id,
+      });
+      await applyRoster(scope, firstImportId, db, { 0: "2026-01-01" });
+
+      const secondImportId = await createImport(staffId, rows, {
+        kind: "existing",
+        classId: classSat!.id,
+      });
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-03-05T04:00:00Z"));
+      try {
+        const summary = await applyRoster(scope, secondImportId, db);
+        expect(summary).toEqual({ added: 0, same: 1 });
+      } finally {
+        vi.useRealTimers();
+      }
+
+      const [added] = await db
+        .select()
+        .from(students)
+        .where(eq(students.name, "원래있던학생"));
+      const [enrollment] = await db
+        .select()
+        .from(enrollments)
+        .where(eq(enrollments.studentId, added!.id));
+      expect(enrollment!.startDate).toBe("2026-01-01"); // 바뀌지 않음
     });
   });
 });

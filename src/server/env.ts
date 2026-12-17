@@ -23,3 +23,9 @@ export const env =
   process.env.SKIP_ENV_VALIDATION === "1"
     ? (process.env as unknown as z.infer<typeof envSchema>)
     : envSchema.parse(process.env);
+
+export function reportLinkBase(): string {
+  return env.REPORT_BASE_URL.endsWith("/")
+    ? env.REPORT_BASE_URL
+    : `${env.REPORT_BASE_URL}/`;
+}
