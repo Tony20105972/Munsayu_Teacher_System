@@ -22,6 +22,7 @@ import {
   extractRows,
   type ColumnDetectionResult,
   type ExtractedRow,
+  type PhoneDiagnostic,
   type RowClassification,
   type StudentExisting,
 } from "./roster";
@@ -48,15 +49,22 @@ export type PendingColumnSheet = {
   sheetName: string;
   nameOptions: ColumnOption[];
   phoneOptions: ColumnOption[];
+  phoneDiagnostic: PhoneDiagnostic | null;
 };
 
-// PendingSheetData: columns 단계 동안 DB에 보관하는 최소 데이터. 후보로 뽑힌 열의
-// 값·머리글만 담는다 — 메모, 학교처럼 후보가 되지 않은 다른 열은 애초에 들어오지 않는다.
+// PendingSheetData: columns 단계 동안 DB에 보관하는 최소 데이터. 후보로 뽑힌 열과
+// 이미 자동으로 정해진 이름/전화 열의 값·머리글만 담는다 — 메모, 학교처럼 후보도
+// 아니고 자동으로 정해지지도 않은 열은 애초에 들어오지 않는다. 자동으로 정해진
+// 열도 담아 두는 이유: 전화만(또는 이름만) 모호해도 사람이 고른 적 없는 다른 쪽
+// 열의 값을 confirmColumns에서 그대로 쓸 수 있어야 한다.
 type PendingSheetData = {
   sheetIndex: number;
   sheetName: string;
+  nameColumn: number;
+  phoneColumn: number | null;
   nameCandidates: number[];
   phoneCandidates: number[];
+  phoneDiagnostic: PhoneDiagnostic | null;
   headers: Record<string, string>; // key: column index
   columnValues: Record<string, string[]>; // key: column index, 데이터 행 값 전체
 };
@@ -127,7 +135,14 @@ function buildPendingSheets(
     if (d.status !== "ambiguous") return;
     const grid = grids[i]!;
     const indexes = Array.from(
-      new Set([...d.nameCandidates, ...d.phoneCandidates]),
+      new Set(
+        [
+          ...d.nameCandidates,
+          ...d.phoneCandidates,
+          d.nameColumn,
+          d.phoneColumn,
+        ].filter((index): index is number => index !== null),
+      ),
     );
     const headers: Record<string, string> = {};
     const columnValues: Record<string, string[]> = {};
@@ -142,8 +157,11 @@ function buildPendingSheets(
     pending.push({
       sheetIndex: d.sheetIndex,
       sheetName: d.sheetName,
+      nameColumn: d.nameColumn!,
+      phoneColumn: d.phoneColumn,
       nameCandidates: d.nameCandidates,
       phoneCandidates: d.phoneCandidates,
+      phoneDiagnostic: d.phoneDiagnostic,
       headers,
       columnValues,
     });
@@ -161,12 +179,25 @@ function toOptions(sheet: PendingSheetData, indexes: number[]): ColumnOption[] {
   }));
 }
 
+// 어느 한쪽만 모호해도 시트 전체가 columns 단계로 온다. 모호하지 않은 쪽은
+// 고를 후보가 없으니, 이미 자동으로 정한 열을 그대로 선택지 하나로 보여 준다.
 function toPendingColumnSheet(sheet: PendingSheetData): PendingColumnSheet {
+  const nameOptions =
+    sheet.nameCandidates.length > 0
+      ? toOptions(sheet, sheet.nameCandidates)
+      : toOptions(sheet, [sheet.nameColumn]);
+  const phoneOptions =
+    sheet.phoneCandidates.length > 0
+      ? toOptions(sheet, sheet.phoneCandidates)
+      : sheet.phoneColumn !== null
+        ? toOptions(sheet, [sheet.phoneColumn])
+        : [];
   return {
     sheetIndex: sheet.sheetIndex,
     sheetName: sheet.sheetName,
-    nameOptions: toOptions(sheet, sheet.nameCandidates),
-    phoneOptions: toOptions(sheet, sheet.phoneCandidates),
+    nameOptions,
+    phoneOptions,
+    phoneDiagnostic: sheet.phoneDiagnostic,
   };
 }
 

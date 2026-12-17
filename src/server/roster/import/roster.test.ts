@@ -172,6 +172,64 @@ describe("detectColumns", () => {
     expect(result!.status).toBe("auto");
     expect(result!.phoneColumn).toBe(1);
   });
+
+  it("보호자 HP 열이 가려진 값뿐이면 모든 열을 고를 수 있게 하고 가림 안내를 담는다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["이름", "보호자 HP"],
+          ["김철수", "010-****-0011"],
+          ["박영희", "010-****-0022"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("ambiguous");
+    expect(result!.phoneColumn).toBeNull();
+    expect(result!.phoneCandidates).toEqual([0, 1]); // 자동 후보가 없어 모든 열
+    expect(result!.phoneDiagnostic).toEqual({
+      masked: true,
+      message:
+        "이 파일은 전화번호가 가려져 있습니다. 클래스데이에서 번호 전체가 보이게 내려받아 주세요.",
+    });
+  });
+
+  it("전화 느낌 열(HP)이 있는데 못 읽으면(가림 아님) 이유를 '열 이름: 값 N개 중 M개'로 알려준다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["이름", "보호자 HP"],
+          ["김철수", "알 수 없음"],
+          ["박영희", "알 수 없음"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("ambiguous");
+    expect(result!.phoneColumn).toBeNull();
+    expect(result!.phoneCandidates).toEqual([0, 1]);
+    expect(result!.phoneDiagnostic).toEqual({
+      masked: false,
+      message: "보호자 HP 열: 값 2개 중 휴대전화로 읽힌 것 0개",
+    });
+  });
+
+  it("전화 느낌이 전혀 없는 파일은 자동 후보가 없어도 모든 열 선택을 강제하지 않는다", () => {
+    const [result] = detectColumns(
+      [
+        grid("Sheet1", [
+          ["이름", "학교"],
+          ["김철수", "대치초"],
+          ["박영희", "분당초"],
+        ]),
+      ],
+      cfg,
+    );
+    expect(result!.status).toBe("auto");
+    expect(result!.phoneColumn).toBeNull();
+    expect(result!.phoneCandidates).toEqual([]);
+    expect(result!.phoneDiagnostic).toBeNull();
+  });
 });
 
 describe("extractRows", () => {
