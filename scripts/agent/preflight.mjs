@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 // Phase 시작 전 점검. 출력은 짧은 JSON (에이전트 컨텍스트 절약)
 import { existsSync, readFileSync } from 'node:fs';
-import { parsePhaseDoc, rel, sh, statePath } from './lib.mjs';
+import { parsePhaseDoc, previousPhase, rel, sh, statePath } from './lib.mjs';
 
 const n = Number(process.argv[2]);
 const out = { phase: n, ok: true, problems: [] };
-const doc = Number.isInteger(n) ? parsePhaseDoc(n) : null;
+const doc = Number.isFinite(n) && n >= 0 ? parsePhaseDoc(n) : null;
 if (!doc) { console.log(JSON.stringify({ phase: n, ok: false, problems: ['Phase 번호가 없거나 설계 문서가 없음'] })); process.exit(1); }
 
 out.title = doc.title; out.doc = doc.path; out.branch = doc.branch; out.tasks = doc.tasks.length;
 if (sh('git status --porcelain')) out.problems.push('작업 트리에 커밋 안 된 변경이 있음');
-if (n > 0) {
-  const prev = statePath(n - 1);
-  const prevDone = existsSync(rel(`docs/reports/phase-${n - 1}.md`)) || (existsSync(prev) && /^status: done$/m.test(readFileSync(prev, 'utf8')));
-  if (!prevDone) out.problems.push(`Phase ${n - 1}이 끝나지 않음 (보고서 없음)`);
+const p = previousPhase(n);
+if (p !== null) {
+  const prev = statePath(p);
+  const prevDone = existsSync(rel(`docs/reports/phase-${p}.md`)) || (existsSync(prev) && /^status: done$/m.test(readFileSync(prev, 'utf8')));
+  if (!prevDone) out.problems.push(`Phase ${p}이 끝나지 않음 (보고서 없음)`);
   if (!existsSync(rel('package.json'))) out.problems.push('package.json 없음 (Phase 0 먼저)');
 }
 out.resume = existsSync(statePath(n));

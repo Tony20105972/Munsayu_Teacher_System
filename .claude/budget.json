@@ -1,9 +1,12 @@
 {
-  "$comment": "컨텍스트 한도를 절대 토큰 수가 아니라 창 크기 비율로 정한다. warn/stop = warnRatio/stopRatio × contextWindow. 2026-12-16: 절대값(120k/155k)이 200k 창을 가정해 정해졌는데 모델이 claude-sonnet-5(창 967k)로 바뀌면서 세션이 4~6분 만에 끝나는 문제가 반복됨(Phase 2, 3에서 두 세션 연속 미완료 막힘 세 번). calibratedModel과 다른 모델이 감지되면 budget.mjs가 세션당 한 번 알린다. tasksPerSession: 토큰 한도와 별개로 한 세션에서 완료할 작업 수 상한(2026-12-16, 한 세션에 작업이 몰려 토큰이 커지는 문제로 추가). state.mjs done이 한도에 닿으면 /checkpoint를 안내한다",
+  "$comment": "세션 한도 (ADR 0014). 시간이 아니라 컨텍스트 토큰으로 끊는다: 매 차례 쌓인 컨텍스트 전체를 다시 읽으므로 비용과 품질은 컨텍스트 크기가 정한다. warn = min(warnTokens, maxWarnRatio × contextWindow): 지금 작업만 끝내고 /checkpoint, 새 작업 시작 금지. stop = min(stopTokens, maxStopRatio × contextWindow): 체크포인트 도구만 허용. 비율 상한은 창이 작은 모델로 바뀌어도 한도가 창을 넘지 않게 하는 안전장치다. stallMinutes: 커밋이나 완료(state done/progress, qa pass/fail/hold) 없이 이만큼 지나면 알린다 (빌드, 테스트, CI, 배포 대기 시간은 빼고 잰다). stallSessions: 이만큼 연속으로 진척(완료한 작업, 점검 항목, 체크포인트 외 커밋)이 없는 세션이 이어지면 막힘. 이력: 2026-12-16 절대값 120k/155k(200k 창 가정) → 창 비율 30%/40%(290k/387k) → 2026-12-17 이 정책",
   "contextWindow": 967000,
   "calibratedModel": "claude-sonnet-5",
-  "warnRatio": 0.3,
-  "stopRatio": 0.4,
+  "warnTokens": 200000,
+  "stopTokens": 300000,
+  "maxWarnRatio": 0.5,
+  "maxStopRatio": 0.7,
   "warnEvery": 25000,
-  "tasksPerSession": 3
+  "stallMinutes": 12,
+  "stallSessions": 3
 }

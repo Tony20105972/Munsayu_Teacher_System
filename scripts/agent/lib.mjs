@@ -7,6 +7,16 @@ export const ROOT = process.env.COSMO_ROOT || path.resolve(path.dirname(new URL(
 export const rel = (...p) => path.join(ROOT, ...p);
 export const sh = (cmd) => { try { return execSync(cmd, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
 
+/** 설계 문서가 있는 Phase 번호들 (오름차순). 5.5처럼 사이에 끼운 Phase도 있다 */
+export function phaseNumbers() {
+  const dir = rel('docs/plan/phases');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).map((x) => x.match(/^phase-(\d+(?:\.\d+)?)-.*\.md$/)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b);
+}
+
+/** 바로 앞 Phase 번호 (없으면 null). 5.5 앞은 5, 6 앞은 5.5 */
+export const previousPhase = (n) => phaseNumbers().filter((x) => x < Number(n)).at(-1) ?? null;
+
 export function phaseDocPath(n) {
   const dir = rel('docs/plan/phases');
   const f = existsSync(dir) && readdirSync(dir).find((x) => x.startsWith(`phase-${n}-`) && x.endsWith('.md'));
@@ -29,7 +39,7 @@ export function parsePhaseDoc(n) {
   const p = phaseDocPath(n);
   if (!p) return null;
   const md = readFileSync(p, 'utf8');
-  const slug = path.basename(p, '.md').replace(/^phase-\d+-/, '');
+  const slug = path.basename(p, '.md').replace(/^phase-\d+(?:\.\d+)?-/, '');
   const tasks = sectionTable(md, '작업 순서').map(([no, title, check]) => ({ no: Number(no), title, check }));
   const decisions = sectionTable(md, '정할 것').map(([item, def, mark]) => ({ item, def, stop: /멈춤/.test(mark || '') }));
   const title = (md.match(/^#\s+(.+)$/m) || [])[1] || `Phase ${n}`;
