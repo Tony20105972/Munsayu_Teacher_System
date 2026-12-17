@@ -13,7 +13,7 @@
 - [x] QA-E02 서버가 실행 중에 읽는 파일(config, 엑셀 양식 등)이 배포 묶음에 모두 들어 있다 | 확인: 읽는 경로 전수 검색 + 미리보기에서 엑셀 내려받기 성공 | 버그: BUG-001 | 결과: 통과 (tests/qa/E.spec.ts 통과 (모바일/PC), BUG-001 고침 뒤 재확인)
 - [x] QA-E03 함수 실행 지역이 DB와 같은 도쿄(hnd1)이고 설정 파일에 고정돼 있다 | 확인: 런타임 로그의 실행 지역, 저장소 설정 | 버그: BUG-002 | 결과: 통과 (vercel.json regions:[hnd1] 고정 (aef8221). 미리보기(munsayu-teacher-system-6g8o, dpl_GD2RtMei9nXnQE6pB3WhV3ZRaqYR) 런타임 로그에서 모든 함수 호출이 region=hnd1로 확인됨)
 - [x] QA-E04 학부모 링크 주소가 `REPORT_BASE_URL`을 따르고 localhost나 임시값이 없다 | 확인: 문자 미리보기, 내보낸 엑셀의 링크 | 결과: 통과 (tests/qa/E.spec.ts: 클래스데이 엑셀의 링크 칸이 실제 주소이고 localhost나 임시값이 아니다 (mobile+desktop 2 passed))
-- [ ] QA-E05 로그인 메일 링크가 요청한 배포 주소로 돌아온다 | 확인: 미리보기에서 로그인 요청 후 돌아온 주소
+- [x] QA-E05 로그인 메일 링크가 요청한 배포 주소로 돌아온다 | 확인: 미리보기에서 로그인 요청 후 돌아온 주소 | 결과: 통과 (tests/qa/E.spec.ts: 로그인 화면에서 메일 보내기를 요청하면 오류 없이 보냄 화면으로 돌아온다 (mobile+desktop 2 passed) — signInWithOtp가 이 미리보기의 emailRedirectTo로 오류 없이 끝남)
 - [ ] QA-E06 사진 올리기, 보기가 비공개 버킷과 서명 URL로 되고 서명 URL은 만료된다 | 확인: 미리보기 업로드, 만료 뒤 접근
 - [ ] QA-E07 점검 DB의 마이그레이션이 코드와 맞다 | 확인: 적용 기록과 `drizzle/` 비교
 

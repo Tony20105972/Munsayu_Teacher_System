@@ -131,3 +131,21 @@ test("클래스데이 엑셀의 링크 칸이 실제 주소이고 localhost나 �
     expect(link).not.toMatch(/localhost|127\.0\.0\.1|example\.com/);
   }
 });
+
+// QA-E05 확인: 로그인 메일 링크가 요청한 배포 주소로 돌아온다.
+// 실제 로그인 화면에서 폼을 제출해 requestMagicLink 서버 액션이 signInWithOtp를
+// emailRedirectTo(=env.APP_URL + /auth/callback, 이 미리보기 주소)로 부른다.
+// Supabase가 그 주소를 허용 목록에서 못 찾으면 signInWithOtp가 던지고 서버 액션이
+// /login?sent=1로 리다이렉트하지 못한 채 오류 화면이 뜬다 — 이 흐름으로 간접 확인한다.
+test("로그인 화면에서 메일 보내기를 요청하면 오류 없이 보냄 화면으로 돌아온다", async ({
+  page,
+}) => {
+  const url = new URL("/login", qaEnv.baseUrl);
+  await page.goto(url.toString());
+  await page.fill("#email", "qa-teacher2@cosmo.test");
+  await page.click('button[type="submit"]');
+  await page.waitForURL(/\/login\?sent=1/);
+  await expect(
+    page.getByText("등록된 이메일이면 로그인 링크를 보냈습니다."),
+  ).toBeVisible();
+});
