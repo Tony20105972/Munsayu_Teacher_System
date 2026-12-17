@@ -16,6 +16,7 @@ import {
   staffClassAssignments,
   students,
 } from "@/server/db/schema";
+import { time } from "@/server/perf/timing";
 import type { Scope, Staff } from "./types";
 
 type Db = PgDatabase<PgQueryResultHKT>;
@@ -33,16 +34,18 @@ export async function scopeFor(
   if (staff.role === "branch_manager") {
     return { kind: "branch", staffId: staff.id, branchId: staff.branchId };
   }
-  const assigned = await db
-    .select({ classId: staffClassAssignments.classId })
-    .from(staffClassAssignments)
-    .innerJoin(classes, eq(classes.id, staffClassAssignments.classId))
-    .where(
-      and(
-        eq(staffClassAssignments.staffId, staff.id),
-        eq(classes.active, true),
+  const assigned = await time("db:scopeForAssignedClasses", () =>
+    db
+      .select({ classId: staffClassAssignments.classId })
+      .from(staffClassAssignments)
+      .innerJoin(classes, eq(classes.id, staffClassAssignments.classId))
+      .where(
+        and(
+          eq(staffClassAssignments.staffId, staff.id),
+          eq(classes.active, true),
+        ),
       ),
-    );
+  );
   return {
     kind: "teacher",
     staffId: staff.id,

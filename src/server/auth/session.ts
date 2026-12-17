@@ -1,26 +1,43 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { staff } from "@/server/db/schema";
 import { createClient } from "@/server/supabase/server";
+import { time } from "@/server/perf/timing";
 import type { Role, Staff } from "./types";
 
-export const getCurrentStaff = cache(async (): Promise<Staff | null> => {
+// 미들웨어(proxy.ts)가 /t, /admin 요청에서 이미 Supabase Auth API로
+// 검증한 이메일을 헤더로 받으면 여기서 다시 getUser()를 부르지 않는다.
+// 이 헤더가 없는 요청(예: "/")에서는 그대로 직접 검증한다
+export async function getVerifiedEmail(): Promise<string | null> {
+  const verified = (await headers()).get("x-verified-staff-email");
+  if (verified !== null) {
+    return verified || null;
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) {
+  } = await time("auth:getUser", () => supabase.auth.getUser());
+  return user?.email ?? null;
+}
+
+export const getCurrentStaff = cache(async (): Promise<Staff | null> => {
+  const email = await getVerifiedEmail();
+  if (!email) {
     return null;
   }
 
-  const [row] = await db
-    .select()
-    .from(staff)
-    .where(eq(staff.email, user.email.toLowerCase()))
-    .limit(1);
+  const [row] = await time("db:staffByEmail", () =>
+    db
+      .select()
+      .from(staff)
+      .where(eq(staff.email, email.toLowerCase()))
+      .limit(1),
+  );
 
   if (!row || !row.active) {
     return null;

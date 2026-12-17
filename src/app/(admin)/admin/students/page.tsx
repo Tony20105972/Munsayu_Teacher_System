@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { listClasses, listStudents } from "@/server/roster/queries";
 import { formatPhone } from "@/lib/phone";
+import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import styles from "@/components/admin/admin-table.module.css";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -16,13 +18,24 @@ export default async function StudentsPage({
 }: {
   searchParams: Promise<{ error?: string; classId?: string; status?: string }>;
 }) {
-  const current = await requireRole("hq_admin", "branch_manager");
-  const scope = await scopeFor(current);
+  const reqId = (await headers()).get("x-request-id") ?? newRequestId();
   const { error, classId, status } = await searchParams;
-  const [studentRows, classRows] = await Promise.all([
-    listStudents(scope, { classId, status }),
-    listClasses(scope),
-  ]);
+  const [studentRows, classRows] = await runWithTiming(
+    reqId,
+    "page:admin/students",
+    async () => {
+      const current = await time("db:requireRole", () =>
+        requireRole("hq_admin", "branch_manager"),
+      );
+      const scope = await time("db:scopeFor", () => scopeFor(current));
+      return time("db:listStudentsAndClasses", () =>
+        Promise.all([
+          listStudents(scope, { classId, status }),
+          listClasses(scope),
+        ]),
+      );
+    },
+  );
 
   return (
     <section>

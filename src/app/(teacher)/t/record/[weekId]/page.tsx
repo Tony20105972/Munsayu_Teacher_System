@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { getWeekBoard } from "@/server/lessons/queries";
+import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import { LessonInfoCard } from "@/components/teacher/LessonInfoCard";
 import { RecordFooter } from "@/components/teacher/RecordFooter";
 import { StudentCard } from "@/components/teacher/StudentCard";
@@ -11,11 +13,18 @@ export default async function TeacherRecordWeekPage({
 }: {
   params: Promise<{ weekId: string }>;
 }) {
-  const staff = await requireStaff();
-  const scope = await scopeFor(staff);
+  const reqId = (await headers()).get("x-request-id") ?? newRequestId();
   const { weekId } = await params;
 
-  const board = await getWeekBoard(scope, weekId);
+  const board = await runWithTiming(
+    reqId,
+    "page:t/record/[weekId]",
+    async () => {
+      const staff = await time("db:requireStaff", () => requireStaff());
+      const scope = await time("db:scopeFor", () => scopeFor(staff));
+      return time("db:getWeekBoard(total)", () => getWeekBoard(scope, weekId));
+    },
+  );
   const vocab = board.assessments.find((a) => a.kind === "vocab");
   const extraAssessments = board.assessments.filter(
     (a): a is typeof a & { kind: "reading" | "writing" } =>
