@@ -135,7 +135,14 @@ function buildPendingSheets(
     if (d.status !== "ambiguous") return;
     const grid = grids[i]!;
     const indexes = Array.from(
-      new Set([...d.nameCandidates, ...d.phoneCandidates]),
+      new Set(
+        [
+          ...d.nameCandidates,
+          ...d.phoneCandidates,
+          d.nameColumn,
+          d.phoneColumn,
+        ].filter((index): index is number => index !== null),
+      ),
     );
     const headers: Record<string, string> = {};
     const columnValues: Record<string, string[]> = {};
@@ -150,8 +157,11 @@ function buildPendingSheets(
     pending.push({
       sheetIndex: d.sheetIndex,
       sheetName: d.sheetName,
+      nameColumn: d.nameColumn!,
+      phoneColumn: d.phoneColumn,
       nameCandidates: d.nameCandidates,
       phoneCandidates: d.phoneCandidates,
+      phoneDiagnostic: d.phoneDiagnostic,
       headers,
       columnValues,
     });
@@ -169,12 +179,25 @@ function toOptions(sheet: PendingSheetData, indexes: number[]): ColumnOption[] {
   }));
 }
 
+// 어느 한쪽만 모호해도 시트 전체가 columns 단계로 온다. 모호하지 않은 쪽은
+// 고를 후보가 없으니, 이미 자동으로 정한 열을 그대로 선택지 하나로 보여 준다.
 function toPendingColumnSheet(sheet: PendingSheetData): PendingColumnSheet {
+  const nameOptions =
+    sheet.nameCandidates.length > 0
+      ? toOptions(sheet, sheet.nameCandidates)
+      : toOptions(sheet, [sheet.nameColumn]);
+  const phoneOptions =
+    sheet.phoneCandidates.length > 0
+      ? toOptions(sheet, sheet.phoneCandidates)
+      : sheet.phoneColumn !== null
+        ? toOptions(sheet, [sheet.phoneColumn])
+        : [];
   return {
     sheetIndex: sheet.sheetIndex,
     sheetName: sheet.sheetName,
-    nameOptions: toOptions(sheet, sheet.nameCandidates),
-    phoneOptions: toOptions(sheet, sheet.phoneCandidates),
+    nameOptions,
+    phoneOptions,
+    phoneDiagnostic: sheet.phoneDiagnostic,
   };
 }
 

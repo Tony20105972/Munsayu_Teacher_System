@@ -183,6 +183,11 @@ export default async function TeacherRosterImportPage({
                   name={`sheetIndex-${i}`}
                   value={sheet.sheetIndex}
                 />
+                {sheet.phoneDiagnostic && (
+                  <p className={styles.errorNotice} role="alert">
+                    {sheet.phoneDiagnostic.message}
+                  </p>
+                )}
                 <label className={styles.label}>
                   이름 열
                   <select

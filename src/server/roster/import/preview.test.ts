@@ -129,6 +129,49 @@ describe("previewImport 단계 흐름", () => {
     expect(row!.mapping).toBeNull();
   });
 
+  it("전화번호가 가려져 있어 이름은 자동으로 정하고 전화 열만 고르게 한다", async () => {
+    const buffer = xlsxBuffer([
+      ["이름", "보호자 HP"],
+      ["김철수", "010-****-0011"],
+      ["박영희", "010-****-0022"],
+    ]);
+    const started = await previewImport(
+      scope,
+      { fileName: "masked.xlsx", buffer },
+      db,
+    );
+    expect(started.stage).toBe("columns");
+    if (started.stage !== "columns") throw new Error("columns여야 한다");
+    const sheet = started.sheets[0]!;
+    expect(sheet.nameOptions.map((o) => o.index)).toEqual([0]);
+    expect(sheet.phoneOptions.map((o) => o.index).sort()).toEqual([0, 1]);
+    expect(sheet.phoneDiagnostic).toEqual({
+      masked: true,
+      message:
+        "이 파일은 전화번호가 가려져 있습니다. 클래스데이에서 번호 전체가 보이게 내려받아 주세요.",
+    });
+
+    const afterColumns = await confirmColumns(
+      scope,
+      started.importId,
+      [{ sheetIndex: 0, nameColumn: 0, phoneColumn: 1 }],
+      db,
+    );
+    expect(afterColumns.stage).toBe("class");
+
+    const [row] = await db
+      .select()
+      .from(rosterImports)
+      .where(eq(rosterImports.id, started.importId));
+    expect(row!.mapping).toBeNull();
+    const rows = row!.rows as Array<{
+      name: string;
+      guardianPhone: string | null;
+    }>;
+    expect(rows.map((r) => r.name)).toEqual(["김철수", "박영희"]);
+    expect(rows.every((r) => r.guardianPhone === null)).toBe(true);
+  });
+
   it("반 선택 단계에서 반영 결과를 보면 추가/그대로/확인 필요로 나온다", async () => {
     const [classA] = await db
       .insert(classes)
