@@ -11,16 +11,17 @@
 
 ## 하지 않는 것
 - 새 기능, 화면 개편, 버그 원인이 아닌 리팩토링 (떠오르면 `docs/plan/backlog.md`에 한 줄)
-- **운영 주소와 운영 DB에서 점검하지 않는다.** 점검 데이터는 미리보기가 쓰는 개발용 DB(가짜 데이터만)에만 넣는다
+- **운영 주소에서 점검하지 않는다.** 점검은 미리보기 주소에서만 한다
+- DB는 운영 시작 전이라 운영과 미리보기가 같은 Supabase 프로젝트를 쓴다 (실제 학생 데이터 없음, 2026-12-17 사용자 확인). 점검 데이터는 가짜만 넣고 Phase 끝에 전부 비운다. **점검 지점 밖에 학생이 보이면(실제 데이터가 들어왔다는 신호) 멈추고 묻는다**
 - 실제 학생 명단, 실제 휴대폰 번호를 쓰지 않는다 (`fixtures/`와 점검 데이터는 가짜 이름과 `010-0000-00xx`)
 
 ## 1. 점검 환경
 | 항목 | 정한 것 |
 |---|---|
 | 점검 대상 | 이 Phase 브랜치(`phase-5.5/qa`)의 Vercel 미리보기 배포. 브랜치 고정 주소를 `QA_BASE_URL`로 쓴다. 고칠 때마다 푸시하면 같은 주소에 새로 배포된다 |
-| DB | 미리보기가 쓰는 개발용 Supabase 프로젝트 (가짜 데이터만) |
+| DB | 운영과 같은 Supabase 프로젝트 (운영 시작 전, 실제 데이터 없음). Vercel Preview는 Supabase 변수 3개를 운영과 같은 값으로 쓰고 `APP_URL`, `REPORT_BASE_URL`만 미리보기 주소로 따로 둔다 |
 | 비밀값 | 사람이 저장소 밖 로컬 파일 `.env.qa.local`에 넣는다: `QA_BASE_URL`, `QA_DATABASE_URL`, `QA_SUPABASE_URL`, `QA_SUPABASE_SERVICE_ROLE_KEY`, `QA_PROJECT_REF`, `VERCEL_AUTOMATION_BYPASS_SECRET`. 에이전트는 이 파일을 열지 않는다. 스크립트와 Playwright 설정만 dotenv로 읽는다 |
-| 운영 차단 | 점검 스크립트는 DB 주소에 `QA_PROJECT_REF`가 없으면 시작하지 않는다. `QA_BASE_URL`이 운영 주소와 같으면 시작하지 않는다 |
+| 안전장치 | 점검 스크립트는 DB 주소에 `QA_PROJECT_REF`가 없거나, `QA_BASE_URL`이 운영 주소와 같거나, `점검 지점` 밖에 학생이 있으면 시작하지 않는다 |
 | 로그인 | 메일함 없이 로그인한다: 서비스 키로 `auth.admin.generateLink`(magiclink)를 만들어 받은 `hashed_token`으로 `/auth/callback?token_hash=…&type=magiclink`에 들어간다 (작업 1에서 콜백이 `token_hash`를 받게 고친다) |
 | Vercel 보호 | 미리보기 보호를 우회하는 자동화용 비밀값을 Playwright 요청 머리글(`x-vercel-protection-bypass`, `x-vercel-set-bypass-cookie: true`)에 넣는다 |
 
@@ -29,6 +30,7 @@
 2. `scripts/qa/wait-deploy.mjs`: `QA_BASE_URL/api/version`의 sha가 `git rev-parse HEAD`와 같아질 때까지 기다린다 (15초 간격, 최대 10분). 고친 뒤 재확인 전에 항상 돌린다
 3. 콜백 `src/app/auth/callback/route.ts`: `code`(지금)와 함께 `token_hash` + `type`이면 `supabase.auth.verifyOtp`로 세션을 만든다. 단위 테스트. 이것은 메일 링크를 다른 브라우저에서 열 때 실패하던 문제(QA-A02)를 고치는 길이기도 하다. 실제 메일 양식을 바꾸는 것은 사람 일이다 (Supabase 대시보드, 보고서에 적는다)
 4. `scripts/qa/seed.ts`: 점검 데이터를 지우고 다시 넣는다 (여러 번 돌려도 같은 결과)
+   - 모든 점검 데이터는 지점 `점검 지점` 아래와 `@cosmo.test` 계정에만 만든다 (비울 때 기준)
    - 지점 `점검 지점` 1, 반 2, 학생 15: 형제(같은 보호자 번호) 1쌍, 같은 이름 2명, 보호자 번호 없음 1, 결석 1, 휴원 1
    - 계정 `qa-hq`, `qa-manager`, `qa-teacher`, `qa-teacher2`(다른 반), `qa-empty`(반 없음) `@cosmo.test`. auth 사용자가 없으면 `admin.createUser`(이메일 확인됨)로 만든다
    - 점검 명단 파일 `fixtures/qa/*.xlsx|csv`: QA-D01, D02의 모양별 가짜 파일 (만드는 스크립트를 같이 둔다)
@@ -81,20 +83,27 @@
 | 6 | 관점 F 개인정보 | `qa.mjs show F` 끝 |
 | 7 | 관점 C 화면 | `qa.mjs show C` 끝 |
 | 8 | 관점 G 속도 | `qa.mjs show G` 끝 |
-| 9 | 마무리: 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 회귀 e2e를 CI용 로컬 사양에도 반영 | `/phase-close` |
+| 9 | 마무리: 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 회귀 e2e를 CI용 로컬 사양에도 반영, DB 비우기(아래) | `/phase-close` |
+
+## DB 비우기 (작업 9, 사용자 확인 한 번)
+- `scripts/qa/reset.ts`: 먼저 지울 개수(테이블별 행, 저장소 파일, 로그인 계정)만 보여 주고(`--dry-run`이 기본), 사용자가 확인하면 지운다
+- 지우는 것: `app` 스키마의 모든 업무 데이터, 저장소 버킷의 모든 파일, `@cosmo.test` 로그인 계정. **남기는 것: 본사 계정(사람이 `admin:create`로 만든 것)과 마이그레이션 기록**
+- 지운 뒤 `점검 지점` 밖 학생 0, 공유 링크 0을 확인해 보고서에 적는다
+- 실제 운영을 시작할 때는 운영용 Supabase 프로젝트를 서울에 새로 만든다 (`docs/plan/backlog.md`)
 
 ## 완료 기준
 - `docs/qa/checklist.md`의 E, A, B, D, F, C, G에 남은 항목과 실패가 0 (보류는 `answers.md`에 사용자 답이 있는 것만)
 - 높음 등급 열린 버그 0, 고친 버그마다 재발 방지 테스트가 있음 (`docs/qa/bugs.md`)
 - 미리보기에서 `pnpm qa:e2e` 전체 통과, 로컬 `pnpm verify` 통과
 - H 항목은 사용자 결과가 기록됐거나 보고서에 '미확인'으로 적힘
+- DB를 비웠고 그 결과(남은 행 수)가 보고서에 있음
 - 보고서 `docs/reports/phase-5.5.md`에 관점별 통과 수, 버그 수(등급별), 보류와 질문, 사람이 할 일(메일 양식 등)
 
 ## 정할 것
 | 항목 | 기본값 | 표시 |
 |---|---|---|
-| 미리보기 준비 (`.env.qa.local`, Vercel Preview 환경 변수, 자동화 우회 비밀값, Supabase Redirect URL에 미리보기 주소) | 사람이 넣는다. 에이전트는 이름과 넣는 곳만 안내한다 | **멈춤** (없으면 작업 1을 시작하지 못함) |
-| 점검 DB | 미리보기가 쓰는 개발용 Supabase 프로젝트, 가짜 데이터만 | 확정 |
+| 미리보기 준비 (`.env.qa.local`, Vercel Preview 환경 변수 5개, 자동화 우회 비밀값, Supabase Redirect URL에 미리보기 주소) | 사람이 넣는다. 에이전트는 이름과 넣는 곳만 안내한다 | **멈춤** (없으면 작업 1을 시작하지 못함) |
+| 점검 DB | 운영과 같은 프로젝트 (운영 시작 전, 실제 데이터 없음). 가짜만 넣고 끝에 비움 | 확정 (2026-12-17) |
 | 점검 계정 메일 | `qa-*@cosmo.test` (받지 않는 주소, 관리자 링크 생성으로 로그인) | 기본값 |
 | 높음 버그 중간 병합 | 관점이 끝날 때 한 번 묻는다 | 기본값 |
 | 사람 확인(H) | 사용자가 결과를 알려 주면 기록, 없으면 보고서에 미확인 | 기본값 |
