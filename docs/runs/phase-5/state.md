@@ -5,7 +5,7 @@ branch: phase-5/report-export
 doc: docs/plan/phases/phase-5-report-export.md
 session: 6
 started: 2026-12-16 07:59
-updated: 2026-12-17 06:20
+updated: 2026-12-17 07:14
 ---
 # Phase 5 실행 상태
 
@@ -23,7 +23,7 @@ updated: 2026-12-17 06:20
 - [x] 11. Vercel 미리보기 배포, 수동 확인 | **생략 (사용자 결정 2026-12-16)** — 카카오톡 인앱 등 실기기 확인, Vercel 미리보기 수동 확인 모두 안 함
 
 ## 지금 하던 일
-- PR #26 병합 완료(main, 8e0df28). docs/perf/savings-report.md 미추적 파일은 사용자 확인 후 삭제.
+- fix/phone-detect-2 브랜치 WIP(2b6bf0c): extractMobile 정규식화+looksMaskedPhone 완료, roster.ts phoneFailureDiagnostic 완료(테스트 통과). preview.ts의 PendingSheetData 타입 확장만 해두고 buildPendingSheets/toOptions/toPendingColumnSheet/confirmColumns는 아직 안 고침 — 타입 에러 가능성 있음, typecheck부터 다시 해볼 것. 이어서 위 5단계 마무리 후 PR, CI, 병합 확인. 그 다음 사용자가 추가 요청한 fix/export-bundle(엑셀 템플릿 번들 누락, 주차 라벨 불일치)은 아직 시작 안 함.
 
 ## 막힌 것
 - 없음
