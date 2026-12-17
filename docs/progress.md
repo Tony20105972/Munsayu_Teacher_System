@@ -15,6 +15,14 @@
 
 ## 기록
 
+### 2026-12-17 phone-detect-2 이어받아 마무리 후 병합 (PR #28, Phase 6 밖)
+
+- 이전 세션이 체크포인트로 남긴 WIP(전화번호 가림 진단 `phoneDiagnostic`을 roster.ts에 추가)를 이어받음. `preview.ts`가 타입 확장만 해 두고 `buildPendingSheets`/`toPendingColumnSheet`에 새 필드(`nameColumn`/`phoneColumn`/`phoneDiagnostic`)를 연결하지 않아 나던 타입 에러를 고침
+- 그 과정에서 실제 버그를 하나 발견: 전화 열만 모호하고 이름 열은 자동으로 정해진 시트는 `nameOptions`가 빈 배열로 내려가 강사가 확인을 누르면 "이름 열을 다시 골라 주세요" 오류가 났음 → 모호하지 않은 쪽은 자동으로 정한 열을 선택지 하나로 보여주도록 고침(`toPendingColumnSheet`), `buildPendingSheets`가 그 열의 머리글·값도 함께 담도록 수정
+- 강사 화면(`import/page.tsx`)에 `phoneDiagnostic.message`(가려진 번호 안내)를 보여주는 문구 추가
+- 가림 시나리오 통합 테스트 추가(`preview.test.ts`), `pnpm verify`(build·e2e 포함) 통과 후 PR #28 생성, CI(`결과 모음`) 통과 확인. Vercel 미리보기 배포 실패는 기존 `APP_URL`/`REPORT_BASE_URL` 미설정 문제로 이 PR과 무관(로그로 확인, 과거 PR들과 동일) → 넘어가고 사용자 확인 후 병합
+- 남은 일: 사용자가 추가 요청한 `fix/export-bundle`(엑셀 템플릿 번들 누락, 주차 라벨 불일치)은 아직 시작 안 함
+
 ### 2026-12-17 roster-import-simple 이어받아 마무리 (Phase 6 밖, 사용자가 직접 커밋한 단순화 작업)
 
 - 사용자가 직전 세션에서 `feat/roster-import-simple` 브랜치에 "명단 올리기를 클래스데이 양식 의존 없이 단순화"(과정 현황 가져오기·파일명 시간대 인식·`classday-import.json` 열 매핑을 걷어내고, 어떤 xlsx/xls/csv든 머리글 키워드나 한글 2~4자/전화 형식 비율로 이름·전화 열을 추정하는 columns→class→ready 3단계로 대체) 커밋을 이미 올려 둔 상태에서 `이어서`로 이어받음
