@@ -3,7 +3,7 @@
 ## 현재 Phase: 6
 
 - 다음 할 일: Phase 6 설계 문서(`docs/plan/phases/phase-6-admin.md`) 확인부터
-- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건은 운영 전/Phase 5 배포 전까지 — `docs/reports/phase-2.md` 7절; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010; **Phase 5는 사용자 결정(2026-12-16)으로 작업 10·11(e2e, 점검 에이전트, 수동 확인) 생략하고 병합 — e2e·pii/scope/copy/spec 점검·실기기/카카오톡 인앱 확인이 모두 안 된 채로 main에 들어감, `docs/reports/phase-5.md` 7절**)
+- 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건 중 1건(slot 확인 전 `mapping`에 메모·전화번호 원본이 그대로 저장되던 것)은 roster-import-v2(PR #23)에서 고침, 나머지 1건(방치된 preview를 자동으로 `cancelled` 처리하는 정리 작업)은 아직 — `docs/reports/phase-2.md` 7절, `docs/plan/backlog.md`; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010; **Phase 5는 사용자 결정(2026-12-16)으로 작업 10·11(e2e, 점검 에이전트, 수동 확인) 생략하고 병합 — e2e·pii/scope/copy/spec 점검·실기기/카카오톡 인앱 확인이 모두 안 된 채로 main에 들어감, `docs/reports/phase-5.md` 7절**)
 
 ## 임시 결정
 
@@ -14,6 +14,15 @@
 | 2026-12-16 | 주간 문자 미리보기의 `{링크}`/`{기한}`은 공유 링크(Phase 5)가 없어 `config/cosmo/share.json`의 `reportBaseUrl` + 자리수만 맞춘 더미 토큰, 만료일은 주차 날짜 + `expiresInDays`로 계산한 값을 쓴다. 과제 부분 완료 문구(`n/총n개 완료`)는 `message-format.json`에 템플릿이 없어 직접 정함 | Phase 5에서 실제 토큰 생성 시 `src/server/feedback/board.ts`의 `previewLink`만 교체 |
 
 ## 기록
+
+### 2026-12-16 roster-import-v2 병합 (PR #23, Phase 5 작업 10·11 생략분 중 일부 뒤늦게 수행)
+
+- 명단 올리기 개편(머리글 기반 파일 종류 판별, 학생명부 반 선택/생성, 강사 화면 업로드, ADR 0013) 브랜치를 병합 전 점검 에이전트(scope-auditor, pii-auditor)로 점검
+- **고쳐서 커밋한 것 4건**: (높음) `applyRoster`가 목적지 반만 확인하고 이름+보호자 연락처로 매칭된 기존 학생의 **원래 반**은 확인하지 않아, 강사가 다른 강사 반 학생을 자기 파일에 끼워 넣어 반을 옮기고 학교/상태를 덮어쓸 수 있었음 → 원래 반도 `assertCanWriteClass`로 확인; (중간) 강사가 자신이 올리지 않은 가져오기(importId만 알면)를 이어받아 진행·취소·반영할 수 있었음 → `rosterImports.createdBy`로 본인 것만 허용; (중간) slot 확인 전 `mapping`에 학생 본인 전화번호·메모 열 원본이 설정에 없는데도 그대로 저장됨(`docs/plan/backlog.md`에 있던 Phase 2 백로그 중 1건) → 설정에 정의된 열만 남기도록 고침; (중간) 강사 시야에서 다른 반 소속 학생과의 매칭이 "변경/그대로"로 보여 존재·상태를 알아내는 오라클이 됨 → "다른 반 소속 학생" 오류로만 보이게 함
+- 위 각각에 단위 테스트 추가(`apply.test.ts`, `preview.test.ts`), `tests/e2e/roster.spec.ts`를 새 단일 업로드+시간대 확인 흐름에 맞춰 고침
+- `pnpm verify`(typecheck, lint, test 264, guards, check:copy, build, e2e 12) 통과 후 PR 생성, CI(`결과 모음`) 통과 확인. Vercel 미리보기 배포 실패는 이 PR과 무관한 기존 환경변수(`APP_URL`/`REPORT_BASE_URL`) 미설정 문제로 확인(직전 PR #20에서도 동일하게 실패)하고 넘어감. 사용자 확인 후 `main`에 병합
+- 남은 일: roster_imports preview 자동 정리(방치된 가져오기를 시간 지나면 `cancelled` 처리) 1건은 여전히 백로그(`docs/plan/backlog.md`)
+- `/ui-check`, Vercel 미리보기 수동 확인(카카오톡 인앱 등)은 이번에도 하지 않음
 
 ### 2026-12-16 Phase 5 닫기 (작업 10·11 생략)
 
