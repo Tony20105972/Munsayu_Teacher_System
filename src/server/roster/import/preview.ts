@@ -248,6 +248,7 @@ async function buildReadyStage(
   branchId: string,
   rows: ExtractedRow[],
   classChoice: ClassChoice,
+  scope: Scope,
   db: Db,
 ): Promise<ImportPreview> {
   const existing = await loadExistingStudents(branchId, db);
@@ -259,7 +260,7 @@ async function buildReadyStage(
     importId,
     fileName,
     stage: "ready",
-    rows: classifyRows(existing, rows, classId),
+    rows: classifyRows(existing, rows, classId, scope),
   };
 }
 
@@ -325,7 +326,7 @@ export async function confirmColumns(
   for (const sheet of mapping.sheets) {
     const choice = choices.find((c) => c.sheetIndex === sheet.sheetIndex);
     if (!choice) {
-      throw new Error(`'${sheet.sheetName}' 시트의 열을 골라 주세요.`);
+      throw new Error(`${sheet.sheetIndex + 1}번째 시트의 열을 골라 주세요.`);
     }
     const nameValues = sheet.columnValues[String(choice.nameColumn)];
     if (!nameValues) {
@@ -392,6 +393,7 @@ export async function confirmClass(
     importRow.branchId,
     rows,
     choice,
+    scope,
     db,
   );
 }
@@ -443,6 +445,7 @@ export async function getImportPreview(
     importRow.branchId,
     rows,
     choice,
+    scope,
     db,
   );
 }

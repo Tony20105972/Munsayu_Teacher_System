@@ -15,6 +15,17 @@
 
 ## 기록
 
+### 2026-12-17 roster-import-simple 이어받아 마무리 (Phase 6 밖, 사용자가 직접 커밋한 단순화 작업)
+
+- 사용자가 직전 세션에서 `feat/roster-import-simple` 브랜치에 "명단 올리기를 클래스데이 양식 의존 없이 단순화"(과정 현황 가져오기·파일명 시간대 인식·`classday-import.json` 열 매핑을 걷어내고, 어떤 xlsx/xls/csv든 머리글 키워드나 한글 2~4자/전화 형식 비율로 이름·전화 열을 추정하는 columns→class→ready 3단계로 대체) 커밋을 이미 올려 둔 상태에서 `이어서`로 이어받음
+- scope-auditor 점검: PR #23(2026-12-16)에서 고쳤던 높음 등급 문제 2건이 이번 리팩토링으로 **재발**한 것을 확인 — (1) `applyRoster`가 목적지 반만 확인하고 이름+보호자 전화로 매칭된 기존 학생의 원래 반은 확인하지 않아 강사가 다른 강사 반 학생을 자기 반에 끼워 넣을 수 있었음 (2) 미리보기에서도 scope 밖 매칭이 "추가"로 그대로 보여 존재를 알아내는 오라클이 됨. 원인은 새 `classifyRows`/`loadExistingStudents`가 `scope`를 아예 모르게 설계된 것 하나로 수렴 → `RowClassification`에 `"blocked"` kind를 추가하고 `classifyRows`가 `scope`를 받아 teacher scope의 담당 밖 매칭을 `preview.ts`(미리보기)·`apply.ts`(반영) 양쪽에서 가리도록 복원. `roster.test.ts`(단위)·`apply.test.ts`·`preview.test.ts`(통합)에 회귀 테스트 추가
+- pii-auditor 점검: `maskExample`이 2글자 이름의 첫 글자를 그대로 보여주던 것(성씨 노출)을 전부 가리게 고치고 `mask.test.ts` 추가, `confirmColumns` 에러 메시지가 사용자가 지정한 시트 이름을 그대로 노출하던 것을 시트 순번으로 바꿈. `rosterImports.mapping` 방치 PII 정리(기존 백로그)는 새 구조에도 그대로 적용되는 걸 확인하고 백로그 문구만 갱신
+- `pnpm audit`에서 새로 추가된 `xlsx`(SheetJS) npm 패키지(0.18.5)에 패치 없는 high 등급 취약점 2건(prototype pollution GHSA-4r6h-8v6p-xvw6, ReDoS GHSA-5pgg-2g8v-p4x9) 확인 — SheetJS가 npm에는 더 이상 패치를 안 올리고 자체 CDN으로만 배포해서 생긴 문제. `cdn.sheetjs.com`의 패치된 0.20.3 tarball로 교체해 `pnpm audit --prod` 통과 확인(남은 3건은 기존 `exceljs` 의존성 문제로 이 작업과 무관)
+- `tests/e2e/roster.spec.ts`를 과정 현황/학생명부(classday 형식) 의존 옛 흐름에서 새 columns→class→ready 흐름으로 전부 다시 씀: 자동 열 인식으로 새 반을 만들고 재업로드 시 "그대로"가 뜨는지, 모호한 열을 사람이 고르는 화면이 뜨는지, 강사가 자기 명단을 올려 자기 반만 보는지(+ 다른 반 학생 상세 주소는 역할상 막히는지)
+- `docs/plan/backlog.md` 정리: 이번에 사라진 기능(`classifyCourses`/`courseWarnings`)을 가리키던 백로그 항목 삭제, "강사가 다른 반 학생 주소로 들어가면 404" e2e가 실제로는 역할 차단만 증명한다던 항목은 이번 재작성으로 설명을 정직하게 고쳐서 해소(실제 scope 경계는 위 `apply.test.ts`/`preview.test.ts`의 `blocked` 테스트가 봄), 명단 양식/가짜 데이터 가드 항목은 새 구조에 맞게 문구만 갱신
+- `pnpm verify`(typecheck, lint, test 278, guards 13+2 skip, check:copy, build, e2e 12) 통과
+- 남은 일: PR 생성 → CI 확인 → 사용자 확인 후 병합. `docs/perf/savings-report.md`(이미 병합된 PR #25 관련 문서)가 커밋 안 된 채 작업 디렉터리에 남아 있는 것을 발견 — 이 브랜치와 무관해 손대지 않음, 사용자에게 별도로 알림
+
 ### 2026-12-16 roster-import-v2 병합 (PR #23, Phase 5 작업 10·11 생략분 중 일부 뒤늦게 수행)
 
 - 명단 올리기 개편(머리글 기반 파일 종류 판별, 학생명부 반 선택/생성, 강사 화면 업로드, ADR 0013) 브랜치를 병합 전 점검 에이전트(scope-auditor, pii-auditor)로 점검

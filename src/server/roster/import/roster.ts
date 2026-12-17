@@ -1,6 +1,7 @@
 import { normalizePhone } from "@/lib/phone";
 import { maskExample } from "@/lib/mask";
 import { config } from "@/server/config";
+import type { Scope } from "@/server/auth/types";
 import type { SheetGrid } from "./parse";
 
 type RosterImportConfig = typeof config.rosterImport;
@@ -229,15 +230,20 @@ export type StudentExisting = {
 export type RowClassification =
   | { kind: "confirm"; row: ExtractedRow }
   | { kind: "add"; row: ExtractedRow; existingStudentId: string | null }
-  | { kind: "same"; row: ExtractedRow; existingStudentId: string };
+  | { kind: "same"; row: ExtractedRow; existingStudentId: string }
+  | { kind: "blocked"; row: ExtractedRow };
 
 // classifyRows: 전화번호가 없거나 형식이 틀리면 항상 confirm("확인 필요", 이름만으로
 // 추가 가능). 유효한 전화번호는 지점+이름+보호자 전화로 기존 학생을 찾아, 고른 반에
-// 이미 수강 중이면 same, 아니면 add(기존 학생이면 수강만 새로 만듦)
+// 이미 수강 중이면 same, 아니면 add(기존 학생이면 수강만 새로 만듦).
+// 강사가 올린 파일이면, 매칭된 기존 학생이 강사의 담당 반이 아닌 다른 반에도 있으면
+// blocked로 가린다 — 아니면 강사가 다른 강사 반 학생을 자기 파일에 끼워 넣어 반을
+// 옮기거나, "추가/그대로" 표시만으로 그 학생이 존재한다는 사실을 알아낼 수 있다.
 export function classifyRows(
   existing: StudentExisting[],
   rows: ExtractedRow[],
   classId: string,
+  scope: Scope,
 ): RowClassification[] {
   return rows.map((row) => {
     if (!row.guardianPhone) {
@@ -248,6 +254,17 @@ export function classifyRows(
     );
     if (matches.length === 0) {
       return { kind: "add", row, existingStudentId: null };
+    }
+    if (
+      scope.kind === "teacher" &&
+      matches.some(
+        (m) =>
+          m.classId &&
+          m.classId !== classId &&
+          !scope.classIds.includes(m.classId),
+      )
+    ) {
+      return { kind: "blocked", row };
     }
     const alreadyEnrolled = matches.some((m) => m.classId === classId);
     return alreadyEnrolled

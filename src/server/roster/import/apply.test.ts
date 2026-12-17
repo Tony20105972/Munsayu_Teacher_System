@@ -244,6 +244,80 @@ describe("applyRoster", () => {
       expect(enrollmentRows.every((e) => e.endDate === null)).toBe(true);
     });
 
+    it("강사는 다른 강사 반 소속 학생을 자기 반에 끼워 넣을 수 없다(blocked, 추가되지 않음)", async () => {
+      const [classD] = await db
+        .insert(classes)
+        .values({
+          branchId,
+          name: "다른 강사 반",
+          grade: "초3",
+          weekday: 2,
+          track: "논리반",
+        })
+        .returning({ id: classes.id });
+      const [otherStudent] = await db
+        .insert(students)
+        .values({
+          branchId,
+          name: "타강사학생",
+          givenName: "학생",
+          grade: "초3",
+          status: "enrolled",
+        })
+        .returning({ id: students.id });
+      await db.insert(guardians).values({
+        studentId: otherStudent!.id,
+        phone: "01000000070",
+        isPrimary: true,
+      });
+      await db.insert(enrollments).values({
+        studentId: otherStudent!.id,
+        classId: classD!.id,
+        startDate: "2026-01-01",
+      });
+
+      const [teacherStaff] = await db
+        .insert(staff)
+        .values({
+          email: "teacher-blocked@test.com",
+          name: "강사",
+          role: "teacher",
+          branchId,
+        })
+        .returning({ id: staff.id });
+      await db.insert(staffClassAssignments).values({
+        staffId: teacherStaff!.id,
+        classId: classAId,
+      });
+      const teacherScope: Scope = {
+        kind: "teacher",
+        staffId: teacherStaff!.id,
+        branchId,
+        classIds: [classAId],
+      };
+
+      const rows = [
+        row({
+          name: "타강사학생",
+          guardianPhoneRaw: "010-0000-0070",
+          guardianPhone: "01000000070",
+        }),
+      ];
+      const importId = await createImport(teacherStaff!.id, rows, {
+        kind: "existing",
+        classId: classAId,
+      });
+      const summary = await applyRoster(teacherScope, importId, db);
+      expect(summary).toEqual({ added: 0, same: 0 });
+
+      const enrollmentRows = await db
+        .select()
+        .from(enrollments)
+        .where(eq(enrollments.studentId, otherStudent!.id));
+      expect(enrollmentRows).toHaveLength(1);
+      expect(enrollmentRows[0]!.classId).toBe(classD!.id);
+    });
+
     it("강사는 담당이 아닌 기존 반에 반영할 수 없다", async () => {
       const [teacherStaff] = await db
         .insert(staff)

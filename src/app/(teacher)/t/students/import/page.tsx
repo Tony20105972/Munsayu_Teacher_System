@@ -21,6 +21,7 @@ const KIND_LABELS: Record<string, string> = {
   add: "추가",
   same: "그대로",
   confirm: "확인 필요",
+  blocked: "다른 반 소속 학생",
 };
 
 function RosterReadyTable({
@@ -57,7 +58,8 @@ function RosterReadyTable({
         </table>
       </div>
       <p className={styles.hint}>
-        확인 필요 행도 반영을 누르면 이름만으로 추가됩니다.
+        확인 필요 행도 반영을 누르면 이름만으로 추가됩니다. 다른 반 소속 학생
+        행은 반영해도 추가되지 않습니다.
       </p>
       <div className={styles.actions}>
         <form action={applyImportAction}>

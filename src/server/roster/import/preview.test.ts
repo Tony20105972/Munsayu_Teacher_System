@@ -6,9 +6,12 @@ import { createTestDb } from "@/server/db/test-db";
 import {
   branches,
   classes,
+  enrollments,
+  guardians,
   rosterImports,
   staff,
   staffClassAssignments,
+  students,
 } from "@/server/db/schema";
 import type { Scope } from "@/server/auth/types";
 import {
@@ -244,6 +247,91 @@ describe("previewImport 단계 흐름", () => {
       expect(started.stage).toBe("class");
       if (started.stage !== "class") throw new Error("class여야 한다");
       expect(started.candidates.map((c) => c.id)).toEqual([assignedClass!.id]);
+    });
+
+    it("강사 미리보기에서 다른 강사 반 소속 학생 매칭은 blocked로 가려진다", async () => {
+      const [myClass] = await db
+        .insert(classes)
+        .values({
+          branchId,
+          name: "강사 담당반",
+          grade: "초4",
+          weekday: 3,
+          track: "논리반",
+        })
+        .returning({ id: classes.id });
+      const [otherClass] = await db
+        .insert(classes)
+        .values({
+          branchId,
+          name: "다른 강사반",
+          grade: "초4",
+          weekday: 3,
+          track: "논리반",
+        })
+        .returning({ id: classes.id });
+      const [otherStudent] = await db
+        .insert(students)
+        .values({
+          branchId,
+          name: "타반학생",
+          givenName: "학생",
+          grade: "초4",
+          status: "enrolled",
+        })
+        .returning({ id: students.id });
+      await db.insert(guardians).values({
+        studentId: otherStudent!.id,
+        phone: "01000000071",
+        isPrimary: true,
+      });
+      await db.insert(enrollments).values({
+        studentId: otherStudent!.id,
+        classId: otherClass!.id,
+        startDate: "2026-01-01",
+      });
+
+      const [teacherStaff] = await db
+        .insert(staff)
+        .values({
+          email: "teacher-preview-blocked@test.com",
+          name: "강사",
+          role: "teacher",
+          branchId,
+        })
+        .returning({ id: staff.id });
+      await db.insert(staffClassAssignments).values({
+        staffId: teacherStaff!.id,
+        classId: myClass!.id,
+      });
+      const teacherScope: Scope = {
+        kind: "teacher",
+        staffId: teacherStaff!.id,
+        branchId,
+        classIds: [myClass!.id],
+      };
+
+      const buffer = xlsxBuffer([
+        ["이름", "전화번호"],
+        ["타반학생", "010-0000-0071"],
+      ]);
+      const started = await previewImport(
+        teacherScope,
+        { fileName: "명단.xlsx", buffer },
+        db,
+      );
+      expect(started.stage).toBe("class");
+      if (started.stage !== "class") throw new Error("class여야 한다");
+
+      const ready = await confirmClass(
+        teacherScope,
+        started.importId,
+        { kind: "existing", classId: myClass!.id },
+        db,
+      );
+      expect(ready.stage).toBe("ready");
+      if (ready.stage !== "ready") throw new Error("ready여야 한다");
+      expect(ready.rows.map((r) => r.kind)).toEqual(["blocked"]);
     });
 
     it("강사는 다른 강사가 올린 가져오기를 이어받을 수 없다", async () => {

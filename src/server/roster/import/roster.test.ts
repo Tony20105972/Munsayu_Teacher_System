@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { config } from "@/server/config";
-import { detectColumns, extractRows } from "./roster";
+import type { Scope } from "@/server/auth/types";
+import { classifyRows, detectColumns, extractRows } from "./roster";
+import type { ExtractedRow, StudentExisting } from "./roster";
 import type { SheetGrid } from "./parse";
 
 const cfg = config.rosterImport;
@@ -170,5 +172,100 @@ describe("extractRows", () => {
     const rows = extractRows(grids, detections);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.sheetName).toBe("명단");
+  });
+});
+
+describe("classifyRows", () => {
+  function row(overrides: Partial<ExtractedRow>): ExtractedRow {
+    return {
+      sheetName: "Sheet1",
+      name: "",
+      guardianPhoneRaw: "",
+      guardianPhone: null,
+      ...overrides,
+    };
+  }
+
+  const branchScope: Scope = {
+    kind: "branch",
+    staffId: "staff-1",
+    branchId: "branch-1",
+  };
+
+  it("강사가 담당 반이 아닌 반 소속 기존 학생과 매칭되면 blocked로 가린다", () => {
+    const existing: StudentExisting[] = [
+      {
+        id: "student-1",
+        name: "김철수",
+        guardianPhone: "01000000011",
+        classId: "other-class",
+      },
+    ];
+    const teacherScope: Scope = {
+      kind: "teacher",
+      staffId: "staff-1",
+      branchId: "branch-1",
+      classIds: ["my-class"],
+    };
+    const [result] = classifyRows(
+      existing,
+      [row({ name: "김철수", guardianPhone: "01000000011" })],
+      "my-class",
+      teacherScope,
+    );
+    expect(result).toEqual({
+      kind: "blocked",
+      row: row({ name: "김철수", guardianPhone: "01000000011" }),
+    });
+  });
+
+  it("강사가 담당하는 다른 반 소속 기존 학생과 매칭되면 그대로 add로 본다", () => {
+    const existing: StudentExisting[] = [
+      {
+        id: "student-1",
+        name: "김철수",
+        guardianPhone: "01000000011",
+        classId: "my-other-class",
+      },
+    ];
+    const teacherScope: Scope = {
+      kind: "teacher",
+      staffId: "staff-1",
+      branchId: "branch-1",
+      classIds: ["my-class", "my-other-class"],
+    };
+    const [result] = classifyRows(
+      existing,
+      [row({ name: "김철수", guardianPhone: "01000000011" })],
+      "my-class",
+      teacherScope,
+    );
+    expect(result).toEqual({
+      kind: "add",
+      row: row({ name: "김철수", guardianPhone: "01000000011" }),
+      existingStudentId: "student-1",
+    });
+  });
+
+  it("지점/본사 scope는 다른 반 소속이어도 blocked로 가리지 않는다", () => {
+    const existing: StudentExisting[] = [
+      {
+        id: "student-1",
+        name: "김철수",
+        guardianPhone: "01000000011",
+        classId: "other-class",
+      },
+    ];
+    const [result] = classifyRows(
+      existing,
+      [row({ name: "김철수", guardianPhone: "01000000011" })],
+      "my-class",
+      branchScope,
+    );
+    expect(result).toEqual({
+      kind: "add",
+      row: row({ name: "김철수", guardianPhone: "01000000011" }),
+      existingStudentId: "student-1",
+    });
   });
 });

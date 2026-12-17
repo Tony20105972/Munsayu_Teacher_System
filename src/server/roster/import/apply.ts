@@ -142,7 +142,7 @@ export async function applyRoster(
     const classGrade = classRow?.grade ?? "";
 
     const existing = await loadExistingStudents(importRow.branchId, tx);
-    const classification = classifyRows(existing, rows, classId);
+    const classification = classifyRows(existing, rows, classId, scope);
     const today = todayString();
 
     let added = 0;
@@ -150,6 +150,10 @@ export async function applyRoster(
     for (const entry of classification) {
       if (entry.kind === "same") {
         same++;
+        continue;
+      }
+      // blocked: 담당이 아닌 다른 반 소속 학생과 매칭됨 — 반영하지 않고 건너뛴다
+      if (entry.kind === "blocked") {
         continue;
       }
 
