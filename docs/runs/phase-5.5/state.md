@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 3
 started: 2026-12-17 10:14
-updated: 2026-12-17 11:04
+updated: 2026-12-17 11:16
 sessionHead: 9e318ff7024d7addc859701b73c3f1bb5ae06e31
 ---
 # Phase 5.5 실행 상태
@@ -22,7 +22,7 @@ sessionHead: 9e318ff7024d7addc859701b73c3f1bb5ae06e31
 - [ ] 9. 마무리: 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 회귀 e2e를 CI용 로컬 사양에도 반영, DB 비우기(아래) | 확인: `/phase-close`
 
 ## 지금 하던 일
-- 작업 2(관점 E) 진행 중: QA-E01, QA-E02 통과 (BUG-001: 클래스데이 엑셀 양식 파일 배포 묶음 누락, next.config.ts의 outputFileTracingIncludes로 고침, 커밋 08a6705). 다음: qa.mjs show E → QA-E03(함수 실행 지역 hnd1 고정 확인)부터. tests/qa/E.spec.ts에 흐름 테스트가 쌓이는 구조이니 이어서 추가. 주의: 이번에 쓴 패턴(QA_DATABASE_URL로 직접 drizzle 조회 + loginAsQa + page.request)을 E03~E07에도 재사용 가능
+- 작업 2(관점 E) 진행 중: QA-E01~E03 통과 (BUG-002: 함수 실행 지역 고정 설정 파일 없음 → vercel.json regions:[hnd1] 추가, 커밋 aef8221. 런타임 로그로 region=hnd1 확인함). 확인 중 Vercel에 중복 프로젝트 2개(munsayu-teacher-system, munsayu-teacher-system-6g8o)가 있는 것을 발견 — 사용자가 -6g8o가 진짜 프로젝트라고 확인함(memory: vercel_project_identity.md). 다음: qa.mjs show E → QA-E04(학부모 링크가 REPORT_BASE_URL을 따르고 localhost/임시값이 없다). 조사 결과: config/cosmo 문서상 주간 SMS 수신자 엑셀의 L열(링크)이 reportLinkBase()+토큰. tests/qa/E.spec.ts에 /t/send/<weekId>/export 내려받아 exceljs로 L열 파싱 후 https:// 시작 + localhost/127.0.0.1/example.com 미포함 검사하는 흐름 테스트 추가부터 시작. 점검반2 주차(weekId)는 BUG-001 테스트에서 쓴 조회 패턴 재사용 가능
 
 ## 막힌 것
 - 없음
@@ -32,4 +32,4 @@ sessionHead: 9e318ff7024d7addc859701b73c3f1bb5ae06e31
 |---|---|---|---|---|---|---|
 | 1 | 2026-12-17 10:14 | 2026-12-17 10:26 | 한도 | 1 | 2 | 215k |
 | 2 | 2026-12-17 10:27 | 2026-12-17 10:57 | 한도 | QA-E01, QA-E02, BUG-001, QA-E02 | 3 | 203k |
-| 3 | 2026-12-17 11:01 |  |  | QA-E03 |  |  |
+| 3 | 2026-12-17 11:01 | 2026-12-17 11:16 | 한도 | QA-E03, BUG-002, QA-E03 | 1 | 206k |
