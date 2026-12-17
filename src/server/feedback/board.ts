@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { formatKoreanDate, weekLabel } from "@/lib/date";
@@ -175,12 +175,30 @@ export async function getFeedbackDraftByRecordId(recordId: string, db: Db) {
   return row ?? null;
 }
 
-export async function getFeedbackBoard(
+async function getFeedbackDraftsByRecordIds(recordIds: string[], db: Db) {
+  const rows = recordIds.length
+    ? await db
+        .select()
+        .from(feedbackDrafts)
+        .where(inArray(feedbackDrafts.lessonRecordId, recordIds))
+    : [];
+  return new Map(rows.map((row) => [row.lessonRecordId, row]));
+}
+
+type FeedbackBoardBase = {
+  weekBoard: Awaited<ReturnType<typeof getWeekBoard>>;
+  students: FeedbackStudentSummary[];
+  recordIdByStudent: Map<string, string>;
+  draftByRecordId: Awaited<ReturnType<typeof getFeedbackDraftsByRecordIds>>;
+};
+
+// /t/review/[weekId]가 기본 선택 학생을 고르기 위해 먼저 부르고, 고른 뒤
+// getFeedbackBoard에 다시 넘기면 이 조회를 반복하지 않는다
+export async function getFeedbackBoardBase(
   scope: Scope,
   weekId: string,
-  selectedStudentId?: string,
   db: Db = defaultDb,
-): Promise<FeedbackBoard> {
+): Promise<FeedbackBoardBase> {
   const weekBoard = await time("db:getWeekBoard", () =>
     getWeekBoard(scope, weekId, db),
   );
@@ -199,20 +217,13 @@ export async function getFeedbackBoard(
     : [];
   const recordIdByStudent = new Map(recordRows.map((r) => [r.studentId, r.id]));
 
-  const draftByRecordId = new Map<
-    string,
-    Awaited<ReturnType<typeof getFeedbackDraftByRecordId>>
-  >();
-  await time(
-    "db:feedbackDraftLoop",
-    async () => {
-      for (const record of recordRows) {
-        draftByRecordId.set(
-          record.id,
-          await getFeedbackDraftByRecordId(record.id, db),
-        );
-      }
-    },
+  const draftByRecordId = await time(
+    "db:feedbackDraftBatch",
+    () =>
+      getFeedbackDraftsByRecordIds(
+        recordRows.map((r) => r.id),
+        db,
+      ),
     { count: recordRows.length },
   );
 
@@ -232,6 +243,19 @@ export async function getFeedbackBoard(
     givenName: s.givenName,
     status: statusFor(s),
   }));
+
+  return { weekBoard, students, recordIdByStudent, draftByRecordId };
+}
+
+export async function getFeedbackBoard(
+  scope: Scope,
+  weekId: string,
+  selectedStudentId?: string,
+  db: Db = defaultDb,
+  base?: FeedbackBoardBase,
+): Promise<FeedbackBoard> {
+  const { weekBoard, students, recordIdByStudent, draftByRecordId } =
+    base ?? (await getFeedbackBoardBase(scope, weekId, db));
 
   let selected: SelectedFeedback | null = null;
   if (selectedStudentId) {
@@ -309,7 +333,8 @@ export async function getFeedbackBoard(
       },
       draft: {
         id: draft?.id ?? null,
-        status: statusFor(student),
+        status:
+          students.find((s) => s.id === student.id)?.status ?? "not_started",
         strength: effective.strength,
         improve: effective.improve,
         comment: effective.comment,

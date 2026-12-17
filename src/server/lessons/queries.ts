@@ -136,88 +136,106 @@ export async function getWeekBoard(
 ) {
   const week = await time("db:getWeek", () => getWeek(scope, weekId, db));
 
-  const enrolledStudents = await time("db:enrolledStudents", () =>
-    db
-      .select({
-        id: students.id,
-        name: students.name,
-        givenName: students.givenName,
-      })
-      .from(students)
-      .innerJoin(enrollments, eq(enrollments.studentId, students.id))
-      .where(
-        and(
-          eq(enrollments.classId, week.classId),
-          lte(enrollments.startDate, week.date),
-          or(isNull(enrollments.endDate), gte(enrollments.endDate, week.date)),
-        ),
-      ),
-  );
-  const studentIds = enrolledStudents.map((s) => s.id);
-
-  const records = studentIds.length
-    ? await time("db:lessonRecords", () =>
+  // 서로 의존하지 않는 세 조회(수강생, 평가, 과제)를 동시에 보낸다
+  const [enrolledStudents, assessmentRowsInitial, dueAssignments] =
+    await Promise.all([
+      time("db:enrolledStudents", () =>
         db
-          .select()
-          .from(lessonRecords)
+          .select({
+            id: students.id,
+            name: students.name,
+            givenName: students.givenName,
+          })
+          .from(students)
+          .innerJoin(enrollments, eq(enrollments.studentId, students.id))
           .where(
             and(
-              eq(lessonRecords.classWeekId, weekId),
-              inArray(lessonRecords.studentId, studentIds),
+              eq(enrollments.classId, week.classId),
+              lte(enrollments.startDate, week.date),
+              or(
+                isNull(enrollments.endDate),
+                gte(enrollments.endDate, week.date),
+              ),
             ),
           ),
-      )
-    : [];
-
-  let assessmentRows = await time("db:assessments", () =>
-    db.select().from(assessments).where(eq(assessments.classWeekId, weekId)),
-  );
-  if (!assessmentRows.some((a) => a.kind === "vocab")) {
-    await time("db:ensureVocabAssessment", () =>
-      db
-        .insert(assessments)
-        .values({
-          classWeekId: weekId,
-          kind: "vocab",
-          maxScore: String(DEFAULT_VOCAB_MAX_SCORE),
-        })
-        .onConflictDoNothing(),
-    );
-    assessmentRows = await time("db:assessmentsRefetch", () =>
-      db.select().from(assessments).where(eq(assessments.classWeekId, weekId)),
-    );
-  }
-  const assessmentIds = assessmentRows.map((a) => a.id);
-  const results = assessmentIds.length
-    ? await time("db:assessmentResults", () =>
-        db
-          .select()
-          .from(assessmentResults)
-          .where(inArray(assessmentResults.assessmentId, assessmentIds)),
-      )
-    : [];
-
-  const dueAssignments = await time("db:dueAssignments", () =>
-    db
-      .select()
-      .from(assignments)
-      .where(
-        and(
-          eq(assignments.classId, week.classId),
-          eq(assignments.dueDate, week.date),
-          isNull(assignments.archivedAt),
-        ),
       ),
-  );
-  const assignmentIds = dueAssignments.map((a) => a.id);
-  const statuses = assignmentIds.length
-    ? await time("db:assignmentStatuses", () =>
+      time("db:assessments", () =>
         db
           .select()
-          .from(assignmentStatus)
-          .where(inArray(assignmentStatus.assignmentId, assignmentIds)),
-      )
-    : [];
+          .from(assessments)
+          .where(eq(assessments.classWeekId, weekId)),
+      ),
+      time("db:dueAssignments", () =>
+        db
+          .select()
+          .from(assignments)
+          .where(
+            and(
+              eq(assignments.classId, week.classId),
+              eq(assignments.dueDate, week.date),
+              isNull(assignments.archivedAt),
+            ),
+          ),
+      ),
+    ]);
+  const studentIds = enrolledStudents.map((s) => s.id);
+  const assignmentIds = dueAssignments.map((a) => a.id);
+
+  // 수강생 기록, 평가 결과(필요하면 어휘 평가를 먼저 만든 뒤), 과제 상태도 서로 의존하지 않는다
+  const [records, { assessmentRows, results }, statuses] = await Promise.all([
+    studentIds.length
+      ? time("db:lessonRecords", () =>
+          db
+            .select()
+            .from(lessonRecords)
+            .where(
+              and(
+                eq(lessonRecords.classWeekId, weekId),
+                inArray(lessonRecords.studentId, studentIds),
+              ),
+            ),
+        )
+      : Promise.resolve([]),
+    (async () => {
+      let assessmentRows = assessmentRowsInitial;
+      if (!assessmentRows.some((a) => a.kind === "vocab")) {
+        await time("db:ensureVocabAssessment", () =>
+          db
+            .insert(assessments)
+            .values({
+              classWeekId: weekId,
+              kind: "vocab",
+              maxScore: String(DEFAULT_VOCAB_MAX_SCORE),
+            })
+            .onConflictDoNothing(),
+        );
+        assessmentRows = await time("db:assessmentsRefetch", () =>
+          db
+            .select()
+            .from(assessments)
+            .where(eq(assessments.classWeekId, weekId)),
+        );
+      }
+      const assessmentIds = assessmentRows.map((a) => a.id);
+      const results = assessmentIds.length
+        ? await time("db:assessmentResults", () =>
+            db
+              .select()
+              .from(assessmentResults)
+              .where(inArray(assessmentResults.assessmentId, assessmentIds)),
+          )
+        : [];
+      return { assessmentRows, results };
+    })(),
+    assignmentIds.length
+      ? time("db:assignmentStatuses", () =>
+          db
+            .select()
+            .from(assignmentStatus)
+            .where(inArray(assignmentStatus.assignmentId, assignmentIds)),
+        )
+      : Promise.resolve([]),
+  ]);
 
   const studentBoards = enrolledStudents.map((student) => {
     const record = records.find((r) => r.studentId === student.id) ?? null;

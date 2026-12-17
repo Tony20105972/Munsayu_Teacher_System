@@ -2,7 +2,10 @@ import { headers } from "next/headers";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { config } from "@/server/config";
-import { getFeedbackBoard } from "@/server/feedback/board";
+import {
+  getFeedbackBoard,
+  getFeedbackBoardBase,
+} from "@/server/feedback/board";
 import { listReportMedia } from "@/server/report/media-selection";
 import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import { FeedbackReviewScreen } from "@/components/teacher/FeedbackReviewScreen";
@@ -25,22 +28,19 @@ export default async function TeacherReviewWeekPage({
       const staff = await time("db:requireStaff", () => requireStaff());
       const scope = await time("db:scopeFor", () => scopeFor(staff));
 
-      const boardWithoutSelection = await time(
-        "db:getFeedbackBoard(noSelection)",
-        () => getFeedbackBoard(scope, weekId),
+      const base = await time("db:getFeedbackBoardBase", () =>
+        getFeedbackBoardBase(scope, weekId),
       );
       const selectedStudentId =
         student ??
-        boardWithoutSelection.students.find(
+        base.students.find(
           (s) => s.status !== "approved" && s.status !== "absent",
         )?.id ??
-        boardWithoutSelection.students[0]?.id;
+        base.students[0]?.id;
 
-      const board = selectedStudentId
-        ? await time("db:getFeedbackBoard(selected)", () =>
-            getFeedbackBoard(scope, weekId, selectedStudentId),
-          )
-        : boardWithoutSelection;
+      const board = await time("db:getFeedbackBoard(selected)", () =>
+        getFeedbackBoard(scope, weekId, selectedStudentId, undefined, base),
+      );
 
       const reportMedia = board.selected?.draft.id
         ? await time("db:listReportMedia", () =>
