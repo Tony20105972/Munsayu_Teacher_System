@@ -16,9 +16,9 @@ for (const f of mdFiles) {
     if (!existsSync(p.replace(/\/$/, ''))) problems.push(`${f}: 없는 경로 \`${p}\``);
   }
 }
-const phaseFiles = existsSync('docs/plan/phases') ? readdirSync('docs/plan/phases').filter((x) => /^phase-\d+-/.test(x)) : [];
+const phaseFiles = existsSync('docs/plan/phases') ? readdirSync('docs/plan/phases').filter((x) => /^phase-\d+(\.\d+)?-.*\.md$/.test(x)) : [];
 for (const f of phaseFiles) {
-  const n = Number(f.match(/^phase-(\d+)-/)[1]);
+  const n = Number(f.match(/^phase-(\d+(?:\.\d+)?)-/)[1]);
   const d = parsePhaseDoc(n);
   if (!d.tasks.length) problems.push(`${f}: '작업 순서' 표를 읽지 못함`);
   if (d.tasks.some((t, i) => t.no !== i + 1)) problems.push(`${f}: 작업 번호가 1부터 이어지지 않음`);

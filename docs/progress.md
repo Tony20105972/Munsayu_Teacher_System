@@ -1,8 +1,8 @@
 # 진행표
 
-## 현재 Phase: 6
+## 현재 Phase: 5.5
 
-- 다음 할 일: Phase 6 설계 문서(`docs/plan/phases/phase-6-admin.md`) 확인부터
+- 다음 할 일: 사람이 미리보기 준비(`docs/plan/phases/phase-5.5-qa.md` '정할 것'의 멈춤 항목)를 마치면 `Phase 5.5 시작`. Phase 6은 5.5가 끝난 뒤 (ADR 0014)
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건 중 1건(slot 확인 전 `mapping`에 메모·전화번호 원본이 그대로 저장되던 것)은 roster-import-v2(PR #23)에서 고침, 나머지 1건(방치된 preview를 자동으로 `cancelled` 처리하는 정리 작업)은 아직 — `docs/reports/phase-2.md` 7절, `docs/plan/backlog.md`; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010; **Phase 5는 사용자 결정(2026-12-16)으로 작업 10·11(e2e, 점검 에이전트, 수동 확인) 생략하고 병합 — e2e·pii/scope/copy/spec 점검·실기기/카카오톡 인앱 확인이 모두 안 된 채로 main에 들어감, `docs/reports/phase-5.md` 7절**)
 
 ## 임시 결정
@@ -14,6 +14,13 @@
 | 2026-12-16 | 주간 문자 미리보기의 `{링크}`/`{기한}`은 공유 링크(Phase 5)가 없어 `config/cosmo/share.json`의 `reportBaseUrl` + 자리수만 맞춘 더미 토큰, 만료일은 주차 날짜 + `expiresInDays`로 계산한 값을 쓴다. 과제 부분 완료 문구(`n/총n개 완료`)는 `message-format.json`에 템플릿이 없어 직접 정함 | Phase 5에서 실제 토큰 생성 시 `src/server/feedback/board.ts`의 `previewLink`만 교체 |
 
 ## 기록
+
+### 2026-12-17 하네스: 세션 한도 정책 교체, 점검 Phase 5.5 추가 (ADR 0014)
+
+- 세션 한도를 창 비율(30%/40%) + 세션당 작업 3개에서 **토큰 상한 + 진척 감시**로 바꿈: 마무리 `min(200k, 창 50%)`, 정지 `min(300k, 창 70%)`, 커밋이나 완료 없이 12분이면 알림(빌드, 테스트, CI, 배포 대기 제외), 막힘은 3세션 연속 진척 없음. 세션 기록에 커밋 수와 끝 토큰 열을 더하고 `state.mjs stats` 추가
+- Phase 6 앞에 **Phase 5.5 전 과정 점검**을 끼움: 미리보기 배포에서 점검 목록(`docs/qa/checklist.md`, 관점 E A B D F C G + 사람 확인 H)을 하나씩 실행하고 실패는 같은 세션에서 재현 테스트 → 수정 → 기록(`docs/qa/bugs.md`) → 재확인. `scripts/agent/qa.mjs`가 목록과 기록을 관리하고 재발 방지 테스트 없는 버그는 닫지 못하게 함
+- 하네스가 5.5 같은 사이 번호를 읽게 고침(preflight는 바로 앞 번호 Phase 완료 확인, 6은 5.5 다음), 문서 점검도 같은 규칙
+- 하네스 테스트(`node --test`) 통과
 
 ### 2026-12-17 roster-import-simple 이어받아 마무리 (Phase 6 밖, 사용자가 직접 커밋한 단순화 작업)
 

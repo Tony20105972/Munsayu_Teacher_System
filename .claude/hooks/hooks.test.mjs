@@ -150,117 +150,164 @@ test("병합: 대화형은 통과, --admin과 자동 실행은 막음", () => {
   );
 });
 
-test("budget: 경고 → 정지 → 체크포인트 도구만 → 새 세션은 자유", () => {
-  const d = root();
+// 대화 기록 파일과 훅 호출 도우미. now는 HARNESS_NOW(밀리초)로 넘긴다
+function budgetRig(d) {
   const t = path.join(d, "t.jsonl");
-  const at = (n) =>
+  const at = (n, model = "claude-sonnet-5") =>
     writeFileSync(
       t,
-      `{"type":"assistant","message":{"usage":{"input_tokens":1000,"cache_read_input_tokens":${n},"output_tokens":100}}}\n`,
+      `{"type":"assistant","message":{"model":"${model}","usage":{"input_tokens":1000,"cache_read_input_tokens":${n - 1000},"output_tokens":100}}}\n`,
     );
-  const post = (sid) =>
-    hook(d, "budget.mjs", {
-      hook_event_name: "PostToolUse",
-      session_id: sid,
-      transcript_path: t,
-    });
-  const pre = (sid, tool_name, tool_input) =>
-    hook(d, "budget.mjs", {
-      hook_event_name: "PreToolUse",
-      session_id: sid,
-      tool_name,
-      tool_input,
-    })?.permissionDecision ?? "allow";
-  const { contextWindow, warnRatio, stopRatio } = JSON.parse(
+  const post = (sid, extra = {}, now = 0) =>
+    hook(
+      d,
+      "budget.mjs",
+      {
+        hook_event_name: "PostToolUse",
+        session_id: sid,
+        transcript_path: t,
+        ...extra,
+      },
+      now ? { HARNESS_NOW: String(now) } : {},
+    );
+  const pre = (sid, tool_name, tool_input, now = 0) =>
+    hook(
+      d,
+      "budget.mjs",
+      { hook_event_name: "PreToolUse", session_id: sid, tool_name, tool_input },
+      now ? { HARNESS_NOW: String(now) } : {},
+    )?.permissionDecision ?? "allow";
+  return { at, post, pre };
+}
+const BASE = {
+  contextWindow: 967000,
+  calibratedModel: "claude-sonnet-5",
+  warnTokens: 200000,
+  stopTokens: 300000,
+  maxWarnRatio: 0.5,
+  maxStopRatio: 0.7,
+  warnEvery: 25000,
+  stallMinutes: 12,
+};
+
+test("budget: 마무리 → 정지 → 체크포인트 도구만 → 새 세션은 자유", () => {
+  const d = root();
+  const { at, post, pre } = budgetRig(d);
+  const cfg = JSON.parse(
     readFileSync(path.join(d, ".claude", "budget.json"), "utf8"),
   );
-  const W = Math.round(contextWindow * warnRatio);
-  const S = Math.round(contextWindow * stopRatio);
+  const W = Math.min(cfg.warnTokens, cfg.contextWindow * cfg.maxWarnRatio);
+  const S = Math.min(cfg.stopTokens, cfg.contextWindow * cfg.maxStopRatio);
   at(50000);
   assert.equal(post("s1"), null);
   at(W + 5000);
-  assert.match(post("s1").additionalContext, /컨텍스트 경고/);
+  assert.match(post("s1").additionalContext, /컨텍스트 마무리 구간/);
   at(W + 8000);
-  assert.equal(post("s1"), null);
+  assert.equal(post("s1"), null); // warnEvery 미달
   assert.equal(pre("s1", "Bash", { command: "pnpm test" }), "allow");
   at(S + 1000);
   assert.match(post("s1").additionalContext, /한도 초과/);
   assert.equal(pre("s1", "Bash", { command: "pnpm test" }), "deny");
   assert.equal(pre("s1", "Edit", { file_path: "src/x.ts" }), "deny");
-  assert.equal(
-    pre("s1", "Edit", { file_path: "docs/runs/phase-0/state.md" }),
-    "allow",
-  );
-  assert.equal(
-    pre("s1", "Bash", { command: 'node scripts/agent/state.mjs note "x"' }),
-    "allow",
-  );
-  assert.equal(pre("s1", "Bash", { command: "git commit -m x" }), "allow");
+  for (const f of ["docs/runs/phase-0/state.md", "docs/qa/checklist.md"])
+    assert.equal(pre("s1", "Edit", { file_path: f }), "allow", f);
+  for (const c of [
+    'node scripts/agent/state.mjs note "x"',
+    'node scripts/agent/qa.mjs hold QA-A01 "x"',
+    "git commit -m x",
+  ])
+    assert.equal(pre("s1", "Bash", { command: c }), "allow", c);
   assert.equal(pre("s1", "Skill", { skill: "checkpoint" }), "allow");
   assert.equal(pre("s1", "Skill", { skill: "phase-close" }), "deny");
   assert.equal(pre("s2", "Bash", { command: "pnpm test" }), "allow");
 });
 
-test("budget: 한도는 contextWindow × warnRatio/stopRatio로 계산된다", () => {
-  const d = root({
-    contextWindow: 100000,
-    calibratedModel: "claude-sonnet-5",
-    warnRatio: 0.3,
-    stopRatio: 0.4,
-    warnEvery: 5000,
-  });
-  const t = path.join(d, "t.jsonl");
-  const at = (n) =>
-    writeFileSync(
-      t,
-      `{"type":"assistant","message":{"model":"claude-sonnet-5","usage":{"input_tokens":${n},"output_tokens":100}}}\n`,
-    );
-  const post = (sid) =>
-    hook(d, "budget.mjs", {
-      hook_event_name: "PostToolUse",
-      session_id: sid,
-      transcript_path: t,
-    });
-  at(29999);
-  assert.equal(post("s1"), null); // warn 경계(30000) 아래
-  at(30000);
-  assert.match(post("s1").additionalContext, /컨텍스트 경고/); // warn = 100000 * 0.3
-  at(34999);
-  assert.equal(post("s1"), null); // stop 경계(40000) 아래, warnEvery(5000) 미달
-  at(40000);
-  assert.match(post("s1").additionalContext, /한도 초과/); // stop = 100000 * 0.4
+test("budget: 절대값과 창 비율 상한 중 작은 쪽이 한도", () => {
+  // 큰 창: 절대값(200k/300k)이 한도
+  let d = root(BASE);
+  let r = budgetRig(d);
+  r.at(199999);
+  assert.equal(r.post("s1"), null);
+  r.at(200000);
+  assert.match(r.post("s1").additionalContext, /마무리 200k, 정지 300k/);
+  r.at(300000);
+  assert.match(r.post("s1").additionalContext, /한도 초과/);
+  // 작은 창(200k): 50%/70%가 한도
+  d = root({ ...BASE, contextWindow: 200000 });
+  r = budgetRig(d);
+  r.at(99999);
+  assert.equal(r.post("s1"), null);
+  r.at(100000);
+  assert.match(r.post("s1").additionalContext, /마무리 100k, 정지 140k/);
+  r.at(140000);
+  assert.match(r.post("s1").additionalContext, /한도 초과/);
+});
+
+test("budget: 진척 감시는 느린 명령 시간을 빼고, 커밋하면 다시 잰다", () => {
+  const d = root(BASE);
+  const { at, post, pre } = budgetRig(d);
+  const min = 60000;
+  const T = 1_000_000_000_000;
+  at(60000);
+  assert.equal(post("s1", { tool_name: "Read" }, T), null); // 세션 시작
+  // 10분 동안 테스트 대기: 진척 시간에서 뺀다
+  pre("s1", "Bash", { command: "pnpm verify" }, T + 1 * min);
+  const bash = (command) => ({ tool_name: "Bash", tool_input: { command } });
+  assert.equal(post("s1", bash("pnpm verify"), T + 11 * min), null);
+  assert.equal(post("s1", { tool_name: "Read" }, T + 20 * min), null); // 실제 일한 시간 10분
+  assert.match(
+    post("s1", { tool_name: "Read" }, T + 23 * min).additionalContext,
+    /진척 감시: 약 13분째/,
+  );
+  assert.equal(post("s1", { tool_name: "Read" }, T + 25 * min), null); // 한 번 알리면 stallMinutes 동안 조용
+  // 커밋하면 시계가 다시 시작
+  assert.equal(post("s1", bash('git commit -m "fix(x): y"'), T + 26 * min), null);
+  assert.equal(post("s1", { tool_name: "Read" }, T + 37 * min), null);
+  assert.match(
+    post("s1", { tool_name: "Read" }, T + 38 * min).additionalContext,
+    /진척 감시: 약 12분째/,
+  );
+  // 체크포인트 커밋은 진척이 아니다
+  assert.equal(
+    post("s1", bash('git commit -m "chore(phase-5.5): 체크포인트"'), T + 39 * min),
+    null,
+  );
+  assert.match(
+    post("s1", { tool_name: "Read" }, T + 50 * min).additionalContext,
+    /진척 감시/,
+  );
+  // 점검 항목 기록도 진척
+  assert.equal(
+    post("s1", bash('node scripts/agent/qa.mjs pass QA-A01 "e2e"'), T + 51 * min),
+    null,
+  );
+  assert.equal(post("s1", { tool_name: "Read" }, T + 62 * min), null);
 });
 
 test("budget: 모델이 바뀌면 세션당 한 번만 알리고 막지 않는다", () => {
-  const d = root({
-    contextWindow: 967000,
-    calibratedModel: "claude-sonnet-5",
-    warnRatio: 0.3,
-    stopRatio: 0.4,
-    warnEvery: 25000,
-  });
-  const t = path.join(d, "t.jsonl");
-  const withModel = (model) =>
-    writeFileSync(
-      t,
-      `{"type":"assistant","message":{"model":"${model}","usage":{"input_tokens":1000,"output_tokens":100}}}\n`,
-    );
-  const post = (sid) =>
-    hook(d, "budget.mjs", {
-      hook_event_name: "PostToolUse",
-      session_id: sid,
-      transcript_path: t,
-    });
-  withModel("claude-sonnet-5");
+  const d = root(BASE);
+  const { at, post } = budgetRig(d);
+  at(1000);
   assert.equal(post("s1"), null); // 맞춘 모델과 같으면 알림 없음
-  withModel("claude-opus-5");
+  at(1000, "claude-opus-5");
   assert.match(post("s1").additionalContext, /모델이 바뀜/);
   assert.equal(post("s1"), null); // 같은 세션 두 번째부터는 조용함
   assert.match(post("s2").additionalContext, /모델이 바뀜/); // 새 세션은 다시 알림
 });
 
+test("budget: 세션 끝 기록용 토큰을 남긴다", () => {
+  const d = root(BASE);
+  const { at, post } = budgetRig(d);
+  at(123000);
+  post("s1");
+  const f = JSON.parse(
+    readFileSync(path.join(d, ".claude", ".budget-state.json"), "utf8"),
+  );
+  assert.equal(f.lastTokens, 123000);
+});
+
 test("budget: contextWindow가 없으면 분명한 오류", () => {
-  const d = root({ warnRatio: 0.3, stopRatio: 0.4 });
+  const d = root({ warnTokens: 1, stopTokens: 2 });
   const t = path.join(d, "t.jsonl");
   writeFileSync(
     t,
