@@ -19,9 +19,14 @@ export async function saveFeedbackAction(
   studentId: string,
   input: FeedbackInput,
 ): Promise<void> {
-  const staff = await requireStaff();
-  const scope = await scopeFor(staff);
-  await saveFeedback(scope, weekId, studentId, input);
+  const reqId = (await headers()).get("x-request-id") ?? newRequestId();
+  await runWithTiming(reqId, "action:saveFeedback", async () => {
+    const staff = await time("db:requireStaff", () => requireStaff());
+    const scope = await time("db:scopeFor", () => scopeFor(staff));
+    await time("db:saveFeedback", () =>
+      saveFeedback(scope, weekId, studentId, input),
+    );
+  });
 }
 
 export async function approveAction(draftId: string): Promise<void> {
