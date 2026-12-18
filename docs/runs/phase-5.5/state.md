@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 11
 started: 2026-12-17 10:14
-updated: 2026-12-18 05:15
+updated: 2026-12-18 05:32
 sessionHead: 5fa700e42e0de49bf3e736064eda74f2be6b2854
 ---
 # Phase 5.5 실행 상태
@@ -20,7 +20,7 @@ sessionHead: 5fa700e42e0de49bf3e736064eda74f2be6b2854
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- 작업3 계속: QA-S01에서 진짜 앱 결함(BUG-S01-001) 찾아 고침 — /auth/callback이 verifyOtp 오류를 버려, 브라우저에 다른 계정 세션이 남아 있으면 새 로그인 실패가 그 계정 화면으로 조용히 들어갔다. qa:dev+qa:local로 맥 재현(curl 쿠키잭 테스트로 확정) 후 route.ts에 오류 확인 추가, 커밋 6064a31 푸시함. 같이 발견한 테스트 자체 문제 3개도 고침: 저장 버튼 선택자가 두 개에 걸림, 명단 올리기로 만든 반은 학년이 비어 저장 막힘, 반 수정 저장은 목록이 아니라 같은 수정 화면으로 돌아감(테스트가 틀린 URL을 기대). 다음 세션: QA-S01이 아직 안 끝남 — 반 이름을 고친 뒤 /admin/classes 목록에서 새 이름 셀을 못 찾음(최신 실패: test-results/artifacts의 S01 desktop 디렉터리). 리허설 반복으로 쌓인 옛 반 데이터 때문에 목록이 페이지네이션됐거나 다른 정렬로 안 보이는 것으로 의심됨 — 목록 쿼리/페이지 UI를 먼저 보고, 필요하면 이름으로 찾아가거나 정렬을 명시. qa:dev 로컬 서버(localhost:3100, pid는 세션 종료 시 끊김)와 qa:local 실행 로그는 /tmp/s01-run*.log. qa.mjs fail/hold는 이번에도 아직 안 남김(원인 조사 중이라).
+- 2026-12-18 5분 루프로 바꿈 (설계 3절): S01을 단계 테스트 8개로 나눔(tests/qa/S01-new-semester.spec.ts, 화면 조작은 세션 11 그대로, 1초 대기는 hydrated로). 5단계는 반 목록 대신 수정 화면을 다시 열어 이름을 확인하고 목록은 soft. 다음 순서: (1) BUG-007 재발 방지 테스트(콜백 라우트: 다른 세션 쿠키가 있는데 검증이 실패하면 로그아웃하고 /login?error=inactive) 쓰고 qa.mjs fixed BUG-007 6064a31 "테스트 이름" (2) pnpm qa:try "QA-S01 \[1/"부터 한 단계씩, 통과마다 커밋 (3) 8단계 모두 맥에서 통과하면 한 번 푸시 → wait-deploy → pnpm qa:e2e -- -g "QA-S01" → qa.mjs sync
 
 ## 막힌 것
 - 없음

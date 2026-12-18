@@ -1,5 +1,5 @@
 {
-  "$comment": "세션 한도 (ADR 0014). 시간이 아니라 컨텍스트 토큰으로 끊는다: 매 차례 쌓인 컨텍스트 전체를 다시 읽으므로 비용과 품질은 컨텍스트 크기가 정한다. warn = min(warnTokens, maxWarnRatio × contextWindow): 지금 작업만 끝내고 /checkpoint, 새 작업 시작 금지. stop = min(stopTokens, maxStopRatio × contextWindow): 체크포인트 도구만 허용. 비율 상한은 창이 작은 모델로 바뀌어도 한도가 창을 넘지 않게 하는 안전장치다. stallMinutes: 커밋이나 완료(state done/progress, qa pass/fail/hold) 없이 이만큼 지나면 알린다 (빌드, 테스트, CI, 배포 대기 시간은 빼고 잰다). stallSessions: 이만큼 연속으로 진척(완료한 작업, 점검 항목, 체크포인트 외 커밋)이 없는 세션이 이어지면 막힘. 이력: 2026-12-16 절대값 120k/155k(200k 창 가정) → 창 비율 30%/40%(290k/387k) → 2026-12-17 이 정책",
+  "$comment": "세션 한도 (ADR 0014). 시간이 아니라 컨텍스트 토큰으로 끊는다: 매 차례 쌓인 컨텍스트 전체를 다시 읽으므로 비용과 품질은 컨텍스트 크기가 정한다. warn = min(warnTokens, maxWarnRatio × contextWindow): 지금 작업만 끝내고 /checkpoint, 새 작업 시작 금지. stop = min(stopTokens, maxStopRatio × contextWindow): 체크포인트 도구만 허용. 비율 상한은 창이 작은 모델로 바뀌어도 한도가 창을 넘지 않게 하는 안전장치다. stallMinutes: 커밋이나 완료(state done/progress, qa pass/fail/hold) 없이 이만큼 지나면 알린다 (빌드, 테스트, CI, 배포 대기 시간은 빼고 잰다). stallSessions: 이만큼 연속으로 진척(완료한 작업, 점검 항목, 체크포인트 외 커밋)이 없는 세션이 이어지면 막힘. 이력: 2026-12-16 절대값 120k/155k(200k 창 가정) → 창 비율 30%/40%(290k/387k) → 2026-12-17 이 정책. startWarnTokens: 새 대화의 첫 차례가 이보다 크면(기본 30k 안팎) 이전 대화가 남은 것이니 /clear를 권한다 (2026-12-18 세션 10이 87k에서 시작).",
   "contextWindow": 967000,
   "calibratedModel": "claude-sonnet-5",
   "warnTokens": 200000,
@@ -7,6 +7,7 @@
   "maxWarnRatio": 0.5,
   "maxStopRatio": 0.7,
   "warnEvery": 25000,
+  "startWarnTokens": 50000,
   "stallMinutes": 12,
   "stallSessions": 3
 }

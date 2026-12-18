@@ -81,14 +81,14 @@
 - 멈춤 항목 질문은 자동 실행에서는 `blocked`가 된다. 답을 `answers.md`에 적고 다시 실행
 
 ## 6. 리허설 루프 (점검 Phase, `/qa`)
-점검 Phase의 작업은 **시나리오 단위**로 돈다. 실제 사용 흐름(예: 한 주 리포트 만들어 보내기)을 미리보기에서 처음부터 끝까지 돌리고, 도중에 안 되는 곳을 작게 고친 뒤 같은 시나리오를 다시 돌린다. 원본은 `docs/plan/phases/phase-5.5-qa.md` 3절. 옛 관점별 목록은 `docs/qa/legacy/`에 보관만 한다.
-0. 세션 시작: `pnpm qa:doctor`(0 정상, 2 에이전트 일, 1 사람 일 → `block "환경: …"`) → `qa.mjs brief` 한 번. 문서를 다시 읽지 않는다
-1. 쓰기(`/qa-write`): 시나리오 하나 = 테스트 파일 하나 (제목 `QA-S0N`, 단계 `test.step`, 확인 `expect.soft`). 화면 이름은 `pnpm qa:snap`, 이름은 `uniq()`, 측정은 `timed`/`measure`
-2. 돌리기: 배포 반영 확인(wait-deploy, 앱 코드 기준) → `pnpm qa:e2e -- -g "QA-S0N"` → `qa.mjs sync` (두 번 연속 통과해야 통과, 실패는 단계와 화면 경로)
-3. 가르기(`/qa-triage`): 화면부터 보고 테스트, 데이터, 앱, 환경 중 하나로 가른다. 3번 연속 실패면 `hold`하고 다른 시나리오로
-4. 작게 고치기: 앱 결함은 `qa.mjs fail` → 맥에서 재현(`pnpm qa:dev`, `pnpm qa:local`) → 수정, `pnpm verify:fast`, 커밋, `qa.mjs fixed` → 한 번만 푸시하고 2로. 큰 것은 `qa.mjs hold` + `answers.md`
-5. 닫기: 두 번 연속 통과하면 `state.mjs done`, 끝낸 시나리오 전체를 한 번 회귀
+점검 Phase의 작업은 **시나리오 단위**다. 시나리오를 단계 테스트로 쓰고, **맥에서 한 단계씩 실험하고 고치는 5분 루프**를 돌고, 미리보기에서 시나리오 전체로 닫는다. 원본은 `docs/plan/phases/phase-5.5-qa.md` 3절. 옛 관점별 목록은 `docs/qa/legacy/`에 보관만 한다.
+0. 세션 시작: 50k 넘게 시작했다는 훅 알림이면 `/clear` 부탁 → `pnpm qa:doctor`(0 정상, 2 에이전트 일, 1 사람 일 → `block "환경: …"`) → `qa.mjs brief` 한 번. 문서를 다시 읽지 않는다
+1. 쓰기(`/qa-write`): `test.describe.serial` 안에 단계 테스트(`QA-S0N [k/n] …`). 앞 단계 값은 `scenarioState`, 로그인은 `loginAs`, 폼은 `hydrated`, 화면 이름은 `pnpm qa:snap`. 만든 것은 주소나 검색으로 찾아간다. `waitForTimeout` 금지
+2. 안쪽 루프(목표 5분): `pnpm qa:try "QA-S0N \[k/"`(맥 개발 서버, 짧은 출력) → 가르기(`/qa-triage`) → 고치기 → 같은 `qa:try` → 통과하면 커밋, 다음 단계. 앱 결함은 먼저 `qa.mjs fail`로 번호를 받고 재발 방지 테스트와 함께 고친 뒤 `qa.mjs fixed`
+3. 5분 규칙: `qa:try`가 같은 단계 3번째 실패나 10분을 알리면 `qa.mjs hold`, 그 단계 `test.fixme`, 다음으로
+4. 바깥 루프: 모든 단계가 맥에서 통과하면 한 번만 푸시 → wait-deploy → `pnpm qa:e2e -- -g "QA-S0N"` → `qa.mjs sync` (모든 단계가 돈 실행만, 두 번 연속 통과해야 통과)
+5. 닫기: `state.mjs done`, 끝낸 시나리오 전체를 한 번 회귀
 
-미리보기 자체가 깨지는 버그만 바로 고친다. 임시 로그 커밋으로 미리보기에서 실험하지 않는다. 세션 여러 개를 동시에 돌리지 않는다.
+미리보기 자체가 깨지는 버그만 바로 고친다. 임시 로그 커밋으로 미리보기에서 실험하지 않는다. 세션 여러 개를 동시에 돌리지 않는다. 커밋의 버그 번호는 `docs/qa/bugs.md`에 있어야 한다(doc-check가 CI에서 확인).
 
 막힘 종류: `환경:`(진단 통과 시 `loop.sh`, `/resume`이 자동 해제), `결정:`(남은 시나리오가 모두 보류일 때만), `진척:`(3세션 연속 진척 없음, 자동). 사람 결정 하나, 고치기 힘든 결함 하나는 막힘이 아니라 `hold`.

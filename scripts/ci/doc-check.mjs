@@ -2,7 +2,7 @@
 // 문서 점검: 문서 속 경로가 실제로 있는지, Phase 설계 문서가 실행 스크립트가 읽을 수 있는 모양인지, CLAUDE.md의 스킬이 있는지
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { parsePhaseDoc } from '../agent/lib.mjs';
+import { parsePhaseDoc, qaTestViolations, unrecordedBugIds } from '../agent/lib.mjs';
 
 const problems = [];
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = path.join(d, n); return statSync(p).isDirectory() ? (n === 'node_modules' || n.startsWith('.git') ? [] : walk(p)) : n.endsWith('.md') ? [p] : []; });
@@ -25,6 +25,10 @@ for (const f of phaseFiles) {
   if (!/^## 완료 기준/m.test(readFileSync(path.join('docs/plan/phases', f), 'utf8'))) problems.push(`${f}: '완료 기준' 절 없음`);
 }
 for (const [, s] of readFileSync('CLAUDE.md', 'utf8').matchAll(/\| `\/([\w-]+)`/g)) if (!existsSync(`.claude/skills/${s}/SKILL.md`)) problems.push(`CLAUDE.md: 스킬 /${s} 없음`);
+
+// 점검 기록: 커밋에 적은 버그 번호는 docs/qa/bugs.md에 있어야 한다 (qa.mjs fail로 기록). 점검 테스트에 고정 대기 금지
+for (const id of unrecordedBugIds()) problems.push(`커밋에 ${id}가 있는데 docs/qa/bugs.md에 기록이 없음: qa.mjs fail로 기록하고 본문에 이 번호를 적을 것`);
+problems.push(...qaTestViolations());
 
 const md = `### 문서 점검\n${problems.length ? problems.map((p) => `- ❌ ${p}`).join('\n') : `- ✅ 경로, Phase 설계 ${phaseFiles.length}개, 스킬 목록 모두 정상`}\n`;
 console.log(md);

@@ -12,13 +12,14 @@
 //                                    테스트 제목에 항목 ID(QA-A04)를 넣는다. 미리보기가 지금 커밋을 반영한 뒤(wait-deploy) 돈 결과만 받는다
 //                                    같은 항목이 서로 다른 실행에서 3번 연속 실패하면 hold하라고 알린다 (고치기 2번 실패 = 이 세션에서 붙잡지 않는다)
 //                                    요약은 test-results/qa-last-sync.txt에도 남는다 (brief가 읽음)
+//                                    단계로 나눈 시나리오(제목 "QA-S01 [3/8] …")는 1~8단계가 모두 돈 실행만 센다 (qa:try로 한 단계만 돌린 결과는 기록 안 함)
 //   brief                            세션 시작용 한 화면 요약: 지금 작업, 시나리오 현황, 직전 sync, 진단, 열린 버그, 보류. 문서를 다시 읽지 않는다
 //   measure                          지나가며 잰 결과(test-results/qa-measure.jsonl) 요약: 느린 화면, 넘치는 화면만
 // 바꿀 때마다 진행 중인 Phase의 세션 기록에 진척으로 남긴다 (state.mjs progress).
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { rel, sameApp, sh } from './lib.mjs';
+import { rel, sameApp, sh, unrecordedBugIds } from './lib.mjs';
 
 const [cmd, a, b, c] = process.argv.slice(2);
 const LIST = rel('docs/qa/checklist.md');
@@ -160,6 +161,7 @@ function sync(only) {
   const lines = [];
   const say = (m) => { lines.push(m); console.log(m); };
   const stuck = [];
+  const partial = [];
   const passed = [];
   const once = [];
   const failed = [];
@@ -170,6 +172,13 @@ function sync(only) {
     if (!rs) continue;
     const bad = rs.filter((r) => r.status === 'unexpected');
     if (rs.every((r) => r.status === 'skipped')) continue;
+    // 단계 시나리오: 실패가 없는데 일부 단계만 돌았으면(한 단계만 골라 돌림) 통과로 세지 않는다
+    const steps = rs.map((r) => String(r.title).match(/\[(\d+)\/(\d+)\]/)).filter(Boolean);
+    if (!bad.length && steps.length) {
+      const total = Math.max(...steps.map((m) => Number(m[2])));
+      const ran = new Set(rs.filter((r) => r.status !== 'skipped').map((r) => (String(r.title).match(/\[(\d+)\//) || [])[1]));
+      if (ran.size < total) { partial.push(`${it.id}(${ran.size}/${total}단계)`); continue; }
+    }
     if (bad.length) {
       failed.push({ it, bad });
       let rest = it.rest;
@@ -216,6 +225,7 @@ function sync(only) {
   if (blocked.length) say(`테스트는 통과했지만 열린 버그가 있어 보류: ${blocked.join(', ')} → fixed로 닫으면 다음 sync에서 통과`);
   if (pending.length) say(`e2e 확인인데 테스트가 아직 없음: ${pending.join(', ')}`);
   if (failed.length) say(`실패 ${failed.length}개: 먼저 '화면'(error-context.md, 캡처)으로 테스트가 맞는지 가른다. 앱 결함이면 qa.mjs fail로 기록하고 한꺼번에 고친다`);
+  if (partial.length) say(`일부 단계만 돈 결과라 세지 않음: ${partial.join(', ')} → 시나리오 전체로 돌린다 (pnpm qa:e2e -- -g "QA-S0N")`);
   if (stuck.length) say(`연속 실패: ${stuck.join(', ')} → 이 세션에서 더 붙잡지 않는다. qa.mjs hold ID "시도한 것과 남은 의심"으로 넘기고 다른 시나리오로 (막힘 아님)`);
   mkdirSync(rel('test-results'), { recursive: true });
   writeFileSync(rel('test-results/qa-last-sync.txt'), `${new Date().toISOString().slice(0, 16)} 배포 ${head.slice(0, 7)}\n${lines.join('\n')}\n`);
@@ -252,6 +262,8 @@ function brief() {
     const issues = d.results.filter((r) => !r.ok || r.msg.startsWith('주의'));
     console.log(`직전 진단 ${d.at.slice(0, 16)}: ${d.code === 0 ? '정상' : '문제 있음'}${issues.length ? ` (${issues.map((r) => r.msg).join(' / ')})` : ''}`);
   } else console.log('진단 기록 없음: pnpm qa:doctor');
+  const unrec = unrecordedBugIds();
+  if (unrec.length) console.log(`기록 안 된 버그 번호: ${unrec.join(', ')} → qa.mjs fail로 기록하고 본문에 커밋 표기를 적는다 (CI가 막음)`);
 }
 
 function measureSummary() {
@@ -299,8 +311,10 @@ switch (cmd) {
     const level = c || '중간';
     if (!LEVELS.includes(level)) fail(`등급은 ${LEVELS.join(', ')} 중 하나`);
     const L = readList(); const it = findItem(L, a);
-    const { md, bugs } = readBugs();
-    const id = `BUG-${String((bugs.at(-1)?.no || 0) + 1).padStart(3, '0')}`;
+    const { md } = readBugs();
+    // 파일 순서가 아니라 가장 큰 번호 다음 (기록 순서가 뒤섞여 있어도 겹치지 않게)
+    const top = Math.max(0, ...[...md.matchAll(/^## BUG-(\d{3})\b/gm)].map((m) => Number(m[1])));
+    const id = `BUG-${String(top + 1).padStart(3, '0')}`;
     writeFileSync(BUGS, `${md.trimEnd()}\n\n## ${id} ${level} 열림 | ${a}\n- 증상: ${b}\n- 재현: \n- 원인: \n- 수정: \n- 재발 방지 테스트: \n`);
     const linked = [getField(it.rest, '버그'), id].filter(Boolean).join(', ');
     update(L, it, '!', setField(setField(it.rest, '버그', linked), '결과', '실패')); writeList(L); progress(a);

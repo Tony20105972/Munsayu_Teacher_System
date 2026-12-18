@@ -67,3 +67,10 @@
 - 원인: `ClassWeekBar`가 현재 경로에서 주차 ID를 꺼낼 때 `/t/record/`로 시작하는지만 보고, 주차를 바꾸는 링크도 항상 `/t/record/${weekId}`로 만들었다. `/t/review`, `/t/send` 화면에서는 주소의 주차를 못 읽어 오늘 기준 주차를 보여 주고, 주차를 바꾸면 지금 보던 화면과 무관하게 `/t/record`로 튕겼다
 - 수정: 7d0ce41 — `record|review|send` 세 구간을 모두 인식해 지금 구간 안에서 주차를 옮기도록 고침
 - 재발 방지 테스트: tests/qa/A.spec.ts: QA-A13 주간 피드백, 내보내기 화면에서 주차를 바꿔도 같은 화면에 머문다
+
+## BUG-007 높음 열림 | QA-S01
+- 증상: 로그인 링크 검증이 실패해도 브라우저에 남은 다른 계정 세션으로 들어감 (커밋 표기 BUG-S01-001)
+- 재현: 본사 계정으로 로그인된 브라우저에서 막 초대된 강사의 첫 로그인 링크를 열면 검증이 조용히 실패하고 본사 화면(/admin)에 머문다. 맥에서 qa:dev와 curl 쿠키 파일로 확인 (2026-12-18 세션 11)
+- 원인: `src/app/auth/callback/route.ts`가 verifyOtp, exchangeCodeForSession의 오류를 버리고 그대로 getUser()를 불러, 남아 있던 다른 사람의 세션을 로그인 성공처럼 썼다
+- 수정: 6064a31 (검증 오류면 로그아웃하고 /login?error=inactive)
+- 재발 방지 테스트: (아직 없음) 콜백 라우트 테스트: 다른 세션 쿠키가 있는 상태에서 검증이 실패하면 로그아웃하고 /login?error=inactive로 보낸다. 쓰고 나서 qa.mjs fixed BUG-007 6064a31 "테스트 이름"

@@ -171,3 +171,42 @@ test('qa measure: 느린 화면(중앙값)과 가로 넘침만 보여 준다', (
   assert.doesNotMatch(out, /기록 \[desktop\]/);
   assert.match(out, /화면 3개 잼, 문제 2개/);
 });
+
+test('qa fail: 버그 번호는 파일 순서가 아니라 가장 큰 번호 다음 (기록 순서가 뒤섞여도 겹치지 않음)', () => {
+  const d = repo();
+  writeFileSync(path.join(d, 'docs/qa/bugs.md'), '# 버그 기록\n\n## BUG-006 낮음 고침 | QA-A01\n- 증상: x\n\n## BUG-005 높음 고침 | QA-A02\n- 증상: y\n');
+  assert.match(qa(d, 'fail', 'QA-A01', '새 증상'), /BUG-007/);
+});
+
+test('qa sync: 단계 시나리오는 모든 단계가 돈 실행만 통과로 센다', () => {
+  const d = repo();
+  mkdirSync(path.join(d, 'test-results'), { recursive: true });
+  const head = execSync('git rev-parse HEAD', { cwd: d, encoding: 'utf8' }).trim();
+  const step = (k, status = 'expected') => ({ title: `QA-A01 [${k}/3] 단계`, tests: [{ status, projectName: 'desktop', results: [{ status: 'passed', steps: [] }] }] });
+  let bump = 0;
+  const write = (specs) => {
+    writeFileSync(path.join(d, 'test-results/qa-deployed.json'), JSON.stringify({ sha: head }));
+    const t = Date.now() / 1000 + 5 + (bump += 1);
+    writeFileSync(path.join(d, 'test-results/qa-report.json'), JSON.stringify({ suites: [{ file: 'S.spec.ts', specs }] }));
+    utimesSync(path.join(d, 'test-results/qa-report.json'), t, t);
+  };
+  write([step(2)]);
+  assert.match(qa(d, 'sync'), /일부 단계만 돈 결과라 세지 않음: QA-A01\(1\/3단계\)/);
+  write([step(1), step(2), step(3)]);
+  assert.match(qa(d, 'sync'), /1회 통과 \(한 번 더 돌려야 통과\): QA-A01/);
+});
+
+test('qa brief와 doc-check: 커밋에 적힌 버그 번호가 bugs.md에 없으면 알리고, 점검 테스트의 고정 대기를 찾는다', async () => {
+  const d = repo();
+  execSync('git -c user.email=t@t -c user.name=t commit -q --allow-empty -m "fix(auth): x (BUG-S01-001)"', { cwd: d });
+  assert.match(qa(d, 'brief'), /기록 안 된 버그 번호: BUG-S01-001/);
+  writeFileSync(path.join(d, 'docs/qa/bugs.md'), '# 버그 기록\n\n## BUG-007 높음 열림 | QA-A01\n- 증상: x (커밋 표기 BUG-S01-001)\n');
+  assert.doesNotMatch(qa(d, 'brief'), /기록 안 된 버그 번호/);
+  mkdirSync(path.join(d, 'tests/qa/helpers'), { recursive: true });
+  writeFileSync(path.join(d, 'tests/qa/S01-x.spec.ts'), 'await page.waitForTimeout(1000);\n// page.waitForTimeout(1) 주석은 괜찮다\n');
+  writeFileSync(path.join(d, 'tests/qa/helpers/login.ts'), 'await page.waitForTimeout(1500);\n');
+  process.env.COSMO_ROOT = d;
+  const { qaTestViolations } = await import(`./lib.mjs?root=${Date.now()}`);
+  delete process.env.COSMO_ROOT;
+  assert.deepEqual(qaTestViolations().map((x) => x.split(' ')[0]), ['tests/qa/S01-x.spec.ts:1']);
+});

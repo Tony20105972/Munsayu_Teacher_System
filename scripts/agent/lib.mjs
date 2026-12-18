@@ -62,3 +62,28 @@ export const currentPhase = () => {
   const f = rel('docs/runs/current');
   return existsSync(f) ? readFileSync(f, 'utf8').trim() : null;
 };
+
+/** 커밋 메시지에 나온 버그 번호(BUG-001, BUG-S01-001 등) 가운데 docs/qa/bugs.md에 없는 것.
+ * 버그는 qa.mjs fail로 기록하고 그 번호를 커밋에 쓴다. 기록 없이 고치면 재발 방지 테스트 요구가 빠진다 */
+export function unrecordedBugIds(limit = 300) {
+  const bugs = rel('docs/qa/bugs.md');
+  if (!existsSync(bugs)) return [];
+  const md = readFileSync(bugs, 'utf8');
+  const ids = new Set(sh(`git log -${limit} --format=%B`).match(/\bBUG-[A-Z0-9]+(?:-[A-Z0-9]+)*/g) || []);
+  return [...ids].filter((id) => /\d$/.test(id) && !md.includes(id));
+}
+
+/** 점검 테스트(tests/qa, 레거시 제외)에서 금지한 것: 고정 대기 waitForTimeout. 도우미의 재시도 간격(helpers/)은 예외 */
+export function qaTestViolations() {
+  const dir = rel('tests/qa');
+  if (!existsSync(dir)) return [];
+  const out = [];
+  for (const f of readdirSync(dir, { recursive: true })) {
+    const p = String(f);
+    if (!/\.spec\.ts$/.test(p) || /^(legacy|helpers)\//.test(p)) continue;
+    readFileSync(path.join(dir, p), 'utf8').split('\n').forEach((l, i) => {
+      if (/\bwaitForTimeout\s*\(/.test(l) && !/^\s*\/\//.test(l)) out.push(`tests/qa/${p}:${i + 1} waitForTimeout 금지 (expect 자동 대기나 hydrated() 사용)`);
+    });
+  }
+  return out;
+}

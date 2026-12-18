@@ -198,7 +198,7 @@ test("budget: 마무리 → 정지 → 체크포인트 도구만 → 새 세션�
   );
   const W = Math.min(cfg.warnTokens, cfg.contextWindow * cfg.maxWarnRatio);
   const S = Math.min(cfg.stopTokens, cfg.contextWindow * cfg.maxStopRatio);
-  at(50000);
+  at(30000); // 새 대화 크기: 시작 경고 없음
   assert.equal(post("s1"), null);
   at(W + 5000);
   assert.match(post("s1").additionalContext, /컨텍스트 마무리 구간/);
@@ -261,7 +261,10 @@ test("budget: 진척 감시는 느린 명령 시간을 빼고, 커밋하면 다�
   );
   assert.equal(post("s1", { tool_name: "Read" }, T + 25 * min), null); // 한 번 알리면 stallMinutes 동안 조용
   // 커밋하면 시계가 다시 시작
-  assert.equal(post("s1", bash('git commit -m "fix(x): y"'), T + 26 * min), null);
+  assert.equal(
+    post("s1", bash('git commit -m "fix(x): y"'), T + 26 * min),
+    null,
+  );
   assert.equal(post("s1", { tool_name: "Read" }, T + 37 * min), null);
   assert.match(
     post("s1", { tool_name: "Read" }, T + 38 * min).additionalContext,
@@ -269,7 +272,11 @@ test("budget: 진척 감시는 느린 명령 시간을 빼고, 커밋하면 다�
   );
   // 체크포인트 커밋은 진척이 아니다
   assert.equal(
-    post("s1", bash('git commit -m "chore(phase-5.5): 체크포인트"'), T + 39 * min),
+    post(
+      "s1",
+      bash('git commit -m "chore(phase-5.5): 체크포인트"'),
+      T + 39 * min,
+    ),
     null,
   );
   assert.match(
@@ -278,7 +285,11 @@ test("budget: 진척 감시는 느린 명령 시간을 빼고, 커밋하면 다�
   );
   // 점검 항목 기록도 진척
   assert.equal(
-    post("s1", bash('node scripts/agent/qa.mjs pass QA-A01 "e2e"'), T + 51 * min),
+    post(
+      "s1",
+      bash('node scripts/agent/qa.mjs pass QA-A01 "e2e"'),
+      T + 51 * min,
+    ),
     null,
   );
   assert.equal(post("s1", { tool_name: "Read" }, T + 62 * min), null);
@@ -339,7 +350,11 @@ test("budget: 같은 대화에서 세션을 끝낸 뒤에는 체크포인트 도
   assert.equal(denied.permissionDecision, "deny");
   assert.match(denied.permissionDecisionReason, /\/clear 후 이어서/);
   // 새 대화(/clear)는 session-start 훅이 표시를 비운다
-  hook(d, "session-start.mjs", { hook_event_name: "SessionStart", source: "clear", session_id: "s1" });
+  hook(d, "session-start.mjs", {
+    hook_event_name: "SessionStart",
+    source: "clear",
+    session_id: "s1",
+  });
   assert.equal(pre("s1", "Bash", { command: "pnpm qa:e2e" }), "allow");
 });
 
@@ -348,6 +363,22 @@ test("budget: 시작 토큰을 남기고, 이미 마무리 구간으로 시작�
   const { at, post } = budgetRig(d);
   at(230000);
   assert.match(post("s9").additionalContext, /이미 약 230k 토큰으로 시작/);
-  const f = JSON.parse(readFileSync(path.join(d, ".claude", ".budget-state.json"), "utf8"));
+  const f = JSON.parse(
+    readFileSync(path.join(d, ".claude", ".budget-state.json"), "utf8"),
+  );
   assert.equal(f.startTokens, 230000);
+});
+
+test("budget: startWarnTokens(50k)를 넘겨 시작하면 /clear를 권하고, 새 대화 크기(30k 안팎)면 조용하다", () => {
+  const d = root({ ...BASE, startWarnTokens: 50000 });
+  const { at, post } = budgetRig(d);
+  at(87000);
+  assert.match(
+    post("s1").additionalContext,
+    /이미 약 87k 토큰으로 시작.*\/clear/,
+  );
+  const d2 = root({ ...BASE, startWarnTokens: 50000 });
+  const r2 = budgetRig(d2);
+  r2.at(31000);
+  assert.equal(r2.post("s1"), null);
 });

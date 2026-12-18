@@ -38,7 +38,18 @@ export default defineConfig({
   // line은 실패만 길게 보여 준다. json은 qa.mjs sync가 읽어 점검 목록에 기록한다
   reporter: isTool
     ? [["line"]]
-    : [["line"], ["json", { outputFile: "test-results/qa-report.json" }]],
+    : [
+        ["line"],
+        [
+          "json",
+          {
+            // 맥 실행(pnpm qa:local) 결과는 따로 둬서 qa.mjs sync가 미리보기 결과로 착각하지 않게 한다
+            outputFile: isLocalQa
+              ? "test-results/qa-report-local.json"
+              : "test-results/qa-report.json",
+          },
+        ],
+      ],
   use: {
     baseURL: qaEnv.baseUrl,
     extraHTTPHeaders: qaBypassHeaders(),
