@@ -1,0 +1,303 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import ExcelJS from "exceljs";
+import postgres from "postgres";
+import { expect, test, type Page } from "@playwright/test";
+import { qaBypassHeaders, qaEnv } from "../../scripts/qa/env.mjs";
+import { loginAs } from "./helpers/steps";
+import { timed } from "./helpers/measure";
+import { saveArtifact } from "./helpers/rehearsal";
+import { scenarioState } from "./helpers/steps";
+
+const fixture = (name: string) =>
+  path.join(process.cwd(), "fixtures", "qa", name);
+const TEACHER = "qa-teacher@cosmo.test";
+const STUDENTS = [
+  "김하준",
+  "이서윤",
+  "박지호",
+  "최수아",
+  "최수빈",
+  "정유진",
+  "강민서",
+  "신아린",
+];
+const FOCUS = STUDENTS[0]!;
+
+const MEMO = "수업에 적극적으로 참여했습니다.";
+const STRENGTH = "책에서 근거를 찾아 설명했습니다.";
+const IMPROVE = "답을 쓸 때 문장을 조금 더 길게 씁니다.";
+const COMMENT =
+  "이번 주 수업에서 집중해서 참여했습니다. 다음 주도 이어가면 좋겠습니다.";
+const COMMON_ASSIGNMENT = "다음 주까지 1장 읽어오기";
+
+// 서버 액션(디바운스 자동저장)이 끝날 때까지 고정 대기 없이 그 경로로 오는 POST 응답을 기다린다
+async function autosave(page: Page, action: () => Promise<void>) {
+  const pathname = new URL(page.url()).pathname;
+  const waitResponse = page.waitForResponse(
+    (res) =>
+      res.request().method() === "POST" &&
+      new URL(res.url()).pathname === pathname,
+    { timeout: 10_000 },
+  );
+  await action();
+  await waitResponse;
+}
+
+// QA-S02 한 주 리포트 만들어 보내기 + 결과물 묶음. 덮음: A04~A11, A13, D05, D06, D09, D10, C05, E02, E04, E06, F02, F05.
+// qa-teacher@cosmo.test(class1, 점검반1 독해반, 학생 8명, 전원 보호자번호 있음)로
+// 수업 기록(출결/메모) → 어휘 시험 설정 → 반 공통 과제 → 첨삭본/판서 사진 → 주간 피드백 작성과 승인
+// (문자 미리보기는 피드백 화면 안에 이미 보여 별도 단계가 아니다) → 클래스데이 엑셀 내려받기 →
+// 엑셀 링크로 학부모 리포트를 로그인 없이 연다 → 발송 완료로 표시 → 열람률 확인까지 돈다.
+// 단계 테스트로 나눴다: 고친 뒤에는 pnpm qa:try "QA-S02 \[3/"처럼 실패한 단계만 다시 돌린다.
+// weekId는 1단계에서 얻어(record/homework/photos/review/send 모두 같은 날짜로 같은 주를 가리킨다) 저장해 두고,
+// 뒤 단계는 직접 DB로 저장 여부를 확인한다(화면 재방문 없이 고정 대기 없이).
+test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
+  test("QA-S02 [1/8] 강사: 수업 기록 - 전체 학생 메모 저장 + 어휘 시험 만점 입력", async ({
+    page,
+  }, testInfo) => {
+    const state = scenarioState("S02", testInfo);
+    state.reset({});
+    await loginAs(page, TEACHER, "/t");
+    await timed(page, testInfo, "수업 기록", () => page.goto("/t/record"));
+    await page.waitForURL(/\/t\/record\/[0-9a-f-]{36}$/);
+    const weekId = new URL(page.url()).pathname.split("/").pop()!;
+    state.save({ weekId });
+
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector("h1");
+        return !!el && Object.keys(el).some((k) => k.startsWith("__react"));
+      },
+      undefined,
+      { timeout: 15_000 },
+    );
+
+    // 어휘 시험 만점: 값을 바꿔야 주(week) 단위 vocab 평가가 생긴다(안 바꾸면 학생 칸에 점수 입력란이 안 뜸)
+    await autosave(page, () =>
+      page
+        .getByText("어휘 시험 만점")
+        .locator("xpath=following::input[1]")
+        .fill("20"),
+    );
+
+    for (const name of STUDENTS) {
+      await autosave(page, () =>
+        page
+          .getByText(name, { exact: true })
+          .locator("xpath=following::textarea[1]")
+          .fill(MEMO),
+      );
+    }
+
+    const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
+    const rows = await sql<{ name: string; memo: string }[]>`
+      select s.name, lr.memo from app.lesson_records lr
+      join app.students s on s.id = lr.student_id
+      where lr.class_week_id = ${weekId}
+    `;
+    await sql.end();
+    expect(rows.length).toBe(STUDENTS.length);
+    for (const row of rows) expect(row.memo).toBe(MEMO);
+  });
+
+  test("QA-S02 [2/8] 강사: 과제 - 반 공통 과제를 추가한다", async ({
+    page,
+  }, testInfo) => {
+    scenarioState("S02", testInfo).need("weekId");
+    await loginAs(page, TEACHER, "/t");
+    await timed(page, testInfo, "과제 관리", () => page.goto("/t/homework"));
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector("h1");
+        return !!el && Object.keys(el).some((k) => k.startsWith("__react"));
+      },
+      undefined,
+      { timeout: 15_000 },
+    );
+    const input = page.getByPlaceholder(/과제 추가/);
+    await input.fill(COMMON_ASSIGNMENT);
+    await input.press("Enter");
+    await expect(page.getByText(COMMON_ASSIGNMENT)).toBeVisible();
+  });
+
+  test("QA-S02 [3/8] 강사: 사진 - 첨삭본(학생 지정)과 판서(반 전체)를 올린다", async ({
+    page,
+  }, testInfo) => {
+    scenarioState("S02", testInfo).need("weekId");
+    await loginAs(page, TEACHER, "/t");
+    await timed(page, testInfo, "원고와 사진", () => page.goto("/t/photos"));
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector("h1");
+        return !!el && Object.keys(el).some((k) => k.startsWith("__react"));
+      },
+      undefined,
+      { timeout: 15_000 },
+    );
+
+    // 첨삭본: 기본 종류(첨삭본)/단계(2 첨삭)를 그대로 쓰고 학생만 지정한다
+    await page.getByRole("button", { name: "첨삭본" }).click();
+    await page.getByRole("button", { name: "2 첨삭" }).click();
+    await page
+      .getByLabel("학생 (반 전체 자료는 비워 두기)")
+      .selectOption({ label: FOCUS });
+    await page
+      .getByLabel("파일 선택 (여러 장)")
+      .setInputFiles(fixture("photo-correction.sample.jpg"));
+    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible();
+
+    // 판서: 반 전체 자료라 학생 칸이 비워진다
+    await page.getByRole("button", { name: "판서" }).click();
+    await page
+      .getByLabel("파일 선택 (여러 장)")
+      .setInputFiles(fixture("photo-board.sample.jpg"));
+    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible();
+  });
+
+  test("QA-S02 [4/8] 강사: 주간 피드백 - 문장을 쓰고 검사를 통과한 학생을 모두 승인한다", async ({
+    page,
+  }, testInfo) => {
+    scenarioState("S02", testInfo).need("weekId");
+    await loginAs(page, TEACHER, "/t");
+    await timed(page, testInfo, "주간 피드백", () => page.goto("/t/review"));
+    await page.waitForURL(/\/t\/review\/[0-9a-f-]{36}/);
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector("h1");
+        return !!el && Object.keys(el).some((k) => k.startsWith("__react"));
+      },
+      undefined,
+      { timeout: 15_000 },
+    );
+
+    for (const name of STUDENTS) {
+      await page.locator("a", { hasText: name }).click();
+      await page.waitForURL(/[?&]student=/);
+      await autosave(page, () =>
+        page.locator("#feedback-strength").fill(STRENGTH),
+      );
+      await autosave(page, () =>
+        page.locator("#feedback-improve").fill(IMPROVE),
+      );
+      await autosave(page, () =>
+        page.locator("#feedback-comment").fill(COMMENT),
+      );
+      await expect(page.getByText("검사를 모두 통과했습니다")).toBeVisible();
+      if (name === FOCUS) {
+        // 문자 미리보기는 같은 화면 우측에 바로 보인다 (별도 화면 없음)
+        const smsText = await page
+          .getByText("학부모 휴대폰 미리보기 (클래스데이 LMS)")
+          .locator("xpath=following::pre[1]")
+          .innerText();
+        expect(smsText).toContain(STRENGTH);
+        saveArtifact("S02", "sms-preview.txt", smsText);
+      }
+    }
+
+    await page.getByRole("button", { name: "검사 통과 모두 승인" }).click();
+    for (const name of STUDENTS) {
+      await expect(page.locator("a", { hasText: name })).toContainText(
+        "승인됨",
+      );
+    }
+  });
+
+  test("QA-S02 [5/8] 강사: 클래스데이용 엑셀을 내려받아 수신자와 링크를 확인한다", async ({
+    page,
+  }, testInfo) => {
+    const state = scenarioState("S02", testInfo);
+    state.need("weekId");
+    await loginAs(page, TEACHER, "/t");
+    await timed(page, testInfo, "내보내기와 발송", () => page.goto("/t/send"));
+    await page.waitForURL(/\/t\/send\/[0-9a-f-]{36}$/);
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("link", { name: "클래스데이용 엑셀 내려받기" }).click(),
+    ]);
+    const savedPath = testInfo.outputPath("classday-weekly.xlsx");
+    await download.saveAs(savedPath);
+    saveArtifact("S02", "classday-weekly.xlsx", readFileSync(savedPath));
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(savedPath);
+    const sheet = workbook.getWorksheet("SMS수신자");
+    if (!sheet) throw new Error("SMS수신자 시트가 없습니다");
+
+    let focusRow: ExcelJS.Row | undefined;
+    for (let r = 5; r <= sheet.rowCount; r++) {
+      const row = sheet.getRow(r);
+      if (row.getCell("D").text === FOCUS) {
+        focusRow = row;
+        break;
+      }
+    }
+    if (!focusRow) throw new Error(`엑셀에서 ${FOCUS} 행을 못 찾음`);
+    expect(focusRow.getCell("A").text).toBe(`${FOCUS} 보호자`);
+    expect(String(focusRow.getCell("B").text)).toMatch(/010-?\d{4}-?\d{4}/);
+    expect(focusRow.getCell("C").text).toContain(STRENGTH);
+
+    const link = focusRow.getCell("L").text;
+    const token = new URL(link).pathname.split("/").pop();
+    if (!token) throw new Error(`링크에서 토큰을 못 찾음: ${link}`);
+    state.save({ token });
+  });
+
+  test("QA-S02 [6/8] 학부모: 엑셀 링크로 리포트를 로그인 없이 연다", async ({
+    browser,
+  }, testInfo) => {
+    const s = scenarioState("S02", testInfo).need("token");
+    const anonContext = await browser.newContext({
+      baseURL: qaEnv.baseUrl,
+      extraHTTPHeaders: qaBypassHeaders(),
+    });
+    const page = await anonContext.newPage();
+    await page.goto(`/r/${s.token}`);
+    await expect(page.getByText("열람 기간이 지난 리포트입니다")).toHaveCount(
+      0,
+    );
+    await expect(page.getByText(STRENGTH)).toBeVisible();
+    const shot = await page.screenshot({ fullPage: true });
+    saveArtifact("S02", "parent-report.png", shot);
+    await anonContext.close();
+  });
+
+  test("QA-S02 [7/8] 강사: 체크리스트를 확인하고 발송 완료로 표시한다", async ({
+    page,
+  }, testInfo) => {
+    const s = scenarioState("S02", testInfo).need("weekId", "token");
+    await loginAs(page, TEACHER, "/t");
+    await timed(page, testInfo, "내보내기와 발송(재방문)", () =>
+      page.goto(`/t/send/${s.weekId}`),
+    );
+
+    for (const label of [
+      "클래스데이 '개별 문자 일괄 발송'에 엑셀 올리기",
+      "'주간 학습 리포트' 문안 선택, 변수 칸 맞는지 확인",
+      "내 휴대폰으로 테스트 1건 보내고 링크 열어 보기",
+      "전체 발송",
+    ]) {
+      await page.getByLabel(label).check();
+    }
+    await page.getByRole("button", { name: "발송 완료로 표시" }).click();
+    await expect(
+      page.getByText("발송 완료로 기록했습니다. 열람 현황이 홈에 표시됩니다."),
+    ).toBeVisible();
+  });
+
+  test("QA-S02 [8/8] 강사: 새로고침해 열람 표시(열람률)를 확인한다", async ({
+    page,
+  }, testInfo) => {
+    scenarioState("S02", testInfo).need("weekId");
+    await loginAs(page, TEACHER, "/t");
+    await page.goto(`/t/send/${s.weekId}`);
+    const row = page.locator("tr", { hasText: "발송 완료" });
+    await expect(row).toContainText(`${STUDENTS.length}명`);
+    await expect(row).toContainText(/\d+%/);
+    const text = await row.innerText();
+    const match = text.match(/(\d+)%/);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBeGreaterThan(0);
+  });
+});
