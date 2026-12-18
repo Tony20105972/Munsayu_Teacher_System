@@ -8,10 +8,22 @@ import {
 
 assertQaSafe();
 
+// 한 번의 실행(모든 작업자)이 같은 이름 접미사를 쓰게 한다 (tests/qa/helpers/rehearsal.ts uniq)
+process.env.QA_RUN_ID ||= new Date()
+  .toISOString()
+  .slice(5, 16)
+  .replace(/[-T:]/g, "");
+// 도구 실행(pnpm qa:snap)은 점검 결과 파일(qa-report.json)을 건드리지 않는다
+const isTool = !!process.env.QA_TOOL;
+
 export default defineConfig({
   testDir: "tests/qa",
   // 레거시 관점 테스트(2026-12-18 중단)는 기본 실행에서 뺀다. 필요하면 QA_LEGACY=1
-  testIgnore: process.env.QA_LEGACY ? [] : ["legacy/**"],
+  // 화면 구조 도구(tools/)는 pnpm qa:snap으로만 돈다
+  testIgnore: [
+    ...(process.env.QA_LEGACY ? [] : ["legacy/**"]),
+    ...(isTool ? [] : ["tools/**"]),
+  ],
   // Playwright가 시작할 때 outputDir을 통째로 지운다. test-results 바로 아래에
   // qa-deployed.json(wait-deploy.mjs)과 qa-report.json(아래 reporter)을 두므로,
   // outputDir을 한 단계 안쪽으로 둬 그 둘이 실행마다 지워지지 않게 한다.
@@ -24,7 +36,9 @@ export default defineConfig({
   // 한 번 재시도: 네트워크 흔들림과 진짜 실패를 가른다 (재시도 후 통과는 qa.mjs sync가 '재시도 후 통과'로 적는다)
   retries: 1,
   // line은 실패만 길게 보여 준다. json은 qa.mjs sync가 읽어 점검 목록에 기록한다
-  reporter: [["line"], ["json", { outputFile: "test-results/qa-report.json" }]],
+  reporter: isTool
+    ? [["line"]]
+    : [["line"], ["json", { outputFile: "test-results/qa-report.json" }]],
   use: {
     baseURL: qaEnv.baseUrl,
     extraHTTPHeaders: qaBypassHeaders(),

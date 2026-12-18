@@ -119,7 +119,10 @@ switch (cmd) {
   // 작업보다 작은 진척(점검 항목 하나 등)을 세션 기록에 남긴다. 막힘 판정에서 진척으로 친다
   case 'progress': if (!a) throw new Error('라벨 필요'); addToSession(a); break;
   case 'note': s.doing = `- ${a}`; break;
-  case 'block': s.fm.status = 'blocked'; s.blocked = `- ${a}`; break;
+  case 'block':
+    // 막힘 종류: 환경:(비밀값, 배포, DB. 사람이 고치면 qa:doctor 통과로 자동 해제) | 결정:(사람 판단. 점검 항목은 block 대신 qa.mjs hold) | 진척:(맴돎)
+    if (!/^(환경|결정|진척):/.test(a || '')) console.error('알림: 막힘 이유 앞에 종류를 붙이세요 (환경: / 결정: / 진척:). 환경: 막힘은 진단이 통과하면 자동으로 풀립니다');
+    s.fm.status = 'blocked'; s.blocked = `- ${a}`; break;
   case 'unblock': s.fm.status = 'running'; s.blocked = ''; break;
   case 'session-end': {
     ensureSession(s);
@@ -138,7 +141,7 @@ switch (cmd) {
     if (s.fm.status === 'running' && lastK.length === k && lastK.every(idle)) {
       const cur = s.tasks.find((t) => t.mark !== 'x');
       s.fm.status = 'blocked';
-      s.blocked = `- ${k}세션 연속 진척 없음${cur ? ` (작업 ${cur.no})` : ''}: 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 \`state.mjs unblock\``;
+      s.blocked = `- 진척: ${k}세션 연속 진척 없음${cur ? ` (작업 ${cur.no})` : ''}: 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 \`state.mjs unblock\``;
     }
     break;
   }

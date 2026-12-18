@@ -52,6 +52,7 @@
 | `pnpm verify` | verify:fast + build + e2e | Phase 닫기 전 필수 |
 | `pnpm screens` | 화면 캡처 (`artifacts/screens/`) | 시안과 비교할 때 |
 | `pnpm qa:e2e` / `pnpm qa:dev` / `pnpm qa:local` | 점검: 미리보기에서 실행 / 맥에서 점검 DB로 개발 서버 / 그 서버에 점검 테스트 | 점검 Phase만. `docs/plan/phases/phase-5.5-qa.md` 3절 |
+| `pnpm qa:doctor` / `pnpm qa:snap <경로> [계정]` | 점검: 세션 전 환경 진단(0 정상, 1 사람 일, 2 에이전트 일) / 화면의 버튼, 입력칸 이름 보기 | 점검 Phase 세션 시작마다, 시나리오 쓰기 전 |
 | `pnpm db:seed` | 가짜 데이터 넣기 (`fixtures/`) | 로컬 DB만 |
 | `pnpm db:generate` | 마이그레이션 생성 | |
 | `pnpm db:migrate` / `pnpm db:rollback` | 적용, 되돌리기 | **실행 전 확인** |

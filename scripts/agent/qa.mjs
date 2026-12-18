@@ -10,8 +10,12 @@
 //   sync [관점]                      Playwright 결과(test-results/qa-report.json)로 통과 항목을 자동 기록, 실패만 짧게 보여 줌
 //                                    서로 다른 실행에서 두 번 연속 통과해야 통과 (한 번은 '연속: 1')
 //                                    테스트 제목에 항목 ID(QA-A04)를 넣는다. 미리보기가 지금 커밋을 반영한 뒤(wait-deploy) 돈 결과만 받는다
+//                                    같은 항목이 서로 다른 실행에서 3번 연속 실패하면 hold하라고 알린다 (고치기 2번 실패 = 이 세션에서 붙잡지 않는다)
+//                                    요약은 test-results/qa-last-sync.txt에도 남는다 (brief가 읽음)
+//   brief                            세션 시작용 한 화면 요약: 지금 작업, 시나리오 현황, 직전 sync, 진단, 열린 버그, 보류. 문서를 다시 읽지 않는다
+//   measure                          지나가며 잰 결과(test-results/qa-measure.jsonl) 요약: 느린 화면, 넘치는 화면만
 // 바꿀 때마다 진행 중인 Phase의 세션 기록에 진척으로 남긴다 (state.mjs progress).
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { rel, sameApp, sh } from './lib.mjs';
@@ -99,6 +103,7 @@ function show(only) {
 }
 
 const PASSES_NEEDED = 2; // 우연한 통과를 거르려고 서로 다른 실행에서 연속 두 번
+const FAILS_TO_HOLD = 3; // 서로 다른 실행에서 연속 세 번 실패(= 고치기 두 번이 안 통함)면 붙잡지 말고 보류
 
 // 실패한 가장 안쪽 단계(test.step)의 제목: 시나리오 어디서 깨졌는지
 function failedStep(steps) {
@@ -152,6 +157,9 @@ function sync(only) {
   const L = readList();
   const { bugs } = readBugs();
   const runId = String(Math.round(statSync(reportPath).mtimeMs));
+  const lines = [];
+  const say = (m) => { lines.push(m); console.log(m); };
+  const stuck = [];
   const passed = [];
   const once = [];
   const failed = [];
@@ -164,10 +172,20 @@ function sync(only) {
     if (rs.every((r) => r.status === 'skipped')) continue;
     if (bad.length) {
       failed.push({ it, bad });
+      let rest = it.rest;
       // 통과했던 항목이 다시 깨지면(회귀) 남음으로 되돌리고 연속 횟수를 지운다
-      if (getField(it.rest, '연속') || it.mark === 'x') update(L, it, it.mark === 'x' ? ' ' : it.mark, setField(setField(it.rest, '연속', null), '결과', '다시 실패'));
+      if (getField(rest, '연속') || it.mark === 'x') rest = setField(setField(rest, '연속', null), '결과', '다시 실패');
+      // 연속 실패 세기 (같은 실행은 한 번만)
+      const [fc, fRun] = getField(rest, '실패').split('@');
+      if (fRun !== runId) {
+        const f = (Number(fc) || 0) + 1;
+        rest = setField(rest, '실패', `${f}@${runId}`);
+        if (f >= FAILS_TO_HOLD) stuck.push(`${it.id}(${f}번)`);
+      }
+      if (rest !== it.rest) update(L, it, it.mark === 'x' ? ' ' : it.mark, rest);
       continue;
     }
+    if (getField(it.rest, '실패')) update(L, it, it.mark, setField(it.rest, '실패', null));
     if (it.mark === 'x') continue;
     const linked = getField(it.rest, '버그').split(', ').filter(Boolean);
     const open = bugs.filter((b) => linked.includes(b.id) && b.status === '열림');
@@ -189,15 +207,76 @@ function sync(only) {
   writeList(L);
   if (passed.length || once.length) progress(`sync ${passed.length + once.length}`);
   const pending = L.items.filter((x) => x.mark === ' ' && x.sec !== HUMAN && (!only || x.sec === only) && /e2e/.test(getField(x.rest, '확인')) && !byId.has(x.id)).map((x) => x.id);
-  console.log(`통과 기록: ${passed.length ? passed.join(', ') : '없음'}`);
-  if (once.length) console.log(`1회 통과 (한 번 더 돌려야 통과): ${once.join(', ')}`);
+  say(`통과 기록: ${passed.length ? passed.join(', ') : '없음'}`);
+  if (once.length) say(`1회 통과 (한 번 더 돌려야 통과): ${once.join(', ')}`);
   for (const { it, bad } of failed) {
-    console.log(`실패 ${it.id} [${bad.map((b) => b.project).join(', ')}]${bad[0].step ? ` 단계 '${bad[0].step}'` : ''}: ${bad[0].err || bad[0].title}`);
-    if (bad[0].shots?.length) console.log(`  화면: ${bad[0].shots.join(', ')}`);
+    say(`실패 ${it.id} [${bad.map((b) => b.project).join(', ')}]${bad[0].step ? ` 단계 '${bad[0].step}'` : ''}: ${bad[0].err || bad[0].title}`);
+    if (bad[0].shots?.length) say(`  화면: ${bad[0].shots.join(', ')}`);
   }
-  if (blocked.length) console.log(`테스트는 통과했지만 열린 버그가 있어 보류: ${blocked.join(', ')} → fixed로 닫으면 다음 sync에서 통과`);
-  if (pending.length) console.log(`e2e 확인인데 테스트가 아직 없음: ${pending.join(', ')}`);
-  if (failed.length) console.log(`실패 ${failed.length}개: 먼저 '화면'(error-context.md, 캡처)으로 테스트가 맞는지 가른다. 앱 결함이면 qa.mjs fail로 기록하고 한꺼번에 고친다`);
+  if (blocked.length) say(`테스트는 통과했지만 열린 버그가 있어 보류: ${blocked.join(', ')} → fixed로 닫으면 다음 sync에서 통과`);
+  if (pending.length) say(`e2e 확인인데 테스트가 아직 없음: ${pending.join(', ')}`);
+  if (failed.length) say(`실패 ${failed.length}개: 먼저 '화면'(error-context.md, 캡처)으로 테스트가 맞는지 가른다. 앱 결함이면 qa.mjs fail로 기록하고 한꺼번에 고친다`);
+  if (stuck.length) say(`연속 실패: ${stuck.join(', ')} → 이 세션에서 더 붙잡지 않는다. qa.mjs hold ID "시도한 것과 남은 의심"으로 넘기고 다른 시나리오로 (막힘 아님)`);
+  mkdirSync(rel('test-results'), { recursive: true });
+  writeFileSync(rel('test-results/qa-last-sync.txt'), `${new Date().toISOString().slice(0, 16)} 배포 ${head.slice(0, 7)}\n${lines.join('\n')}\n`);
+}
+
+function brief() {
+  const cur = rel('docs/runs/current');
+  if (existsSync(cur)) {
+    const n = readFileSync(cur, 'utf8').trim();
+    const st = rel(`docs/runs/phase-${n}/state.md`);
+    if (existsSync(st)) {
+      const md = readFileSync(st, 'utf8');
+      const status = (md.match(/^status: (.*)$/m) || [])[1];
+      const sec = (name) => (md.split(`## ${name}\n`)[1] || '').split('\n## ')[0].trim();
+      const next = sec('작업').split('\n').find((l) => /^- \[( |~)\]/.test(l));
+      console.log(`Phase ${n} ${status} | 다음 작업: ${next ? next.replace(/^- \[.\] /, '').split(' | ')[0] : '없음'}`);
+      const doing = sec('지금 하던 일');
+      if (doing && doing !== '- 없음') console.log(`하던 일: ${doing.replace(/\n/g, ' ').slice(0, 300)}`);
+      const blocked = sec('막힌 것');
+      if (blocked && blocked !== '- 없음') console.log(`막힌 것: ${blocked.replace(/\n/g, ' ')}`);
+    }
+  }
+  show();
+  const L = readList();
+  const holds = L.items.filter((x) => x.mark === '~');
+  if (holds.length) console.log(`보류: ${holds.map((x) => `${x.id} ${getField(x.rest, '결과').slice(0, 60)}`).join(' / ')}`);
+  const left = L.items.filter((x) => x.sec !== HUMAN && (x.mark === ' ' || x.mark === '!'));
+  if (!left.length && holds.some((x) => x.sec !== HUMAN)) console.log('남은 시나리오가 모두 보류: 사람 결정이 필요하다. state.mjs block "결정: 보류 목록 확인" 후 멈춘다');
+  const last = rel('test-results/qa-last-sync.txt');
+  if (existsSync(last)) console.log(`직전 sync ${readFileSync(last, 'utf8').trim().split('\n').slice(0, 12).join('\n  ')}`);
+  const doc = rel('test-results/qa-doctor.json');
+  if (existsSync(doc)) {
+    const d = JSON.parse(readFileSync(doc, 'utf8'));
+    const issues = d.results.filter((r) => !r.ok || r.msg.startsWith('주의'));
+    console.log(`직전 진단 ${d.at.slice(0, 16)}: ${d.code === 0 ? '정상' : '문제 있음'}${issues.length ? ` (${issues.map((r) => r.msg).join(' / ')})` : ''}`);
+  } else console.log('진단 기록 없음: pnpm qa:doctor');
+}
+
+function measureSummary() {
+  const p = rel('test-results/qa-measure.jsonl');
+  if (!existsSync(p)) fail('잰 기록 없음: 시나리오에서 tests/qa/helpers/measure.ts의 timed/measure를 부르고 pnpm qa:e2e');
+  const rows = readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const limit = Number(process.env.QA_SCREEN_LIMIT_MS || 2500);
+  const byLabel = new Map();
+  for (const r of rows) {
+    const k = `${r.label} [${r.project}]`;
+    const v = byLabel.get(k) || { ms: [], overflow: false, path: r.path, shot: r.shot };
+    if (r.ms != null) v.ms.push(r.ms);
+    v.overflow ||= r.overflow;
+    byLabel.set(k, v);
+  }
+  const med = (a) => { const b = [...a].sort((x, y) => x - y); return b[Math.floor((b.length - 1) / 2)]; };
+  let bad = 0;
+  for (const [k, v] of byLabel) {
+    const m = v.ms.length ? med(v.ms) : null;
+    if ((m != null && m > limit) || v.overflow) {
+      bad++;
+      console.log(`${k} ${v.path}: ${m != null && m > limit ? `느림 중앙값 ${m}ms(${v.ms.length}회) ` : ''}${v.overflow ? '가로 넘침 ' : ''}→ ${v.shot}`);
+    }
+  }
+  console.log(`화면 ${byLabel.size}개 잼, 문제 ${bad}개 (기준 ${limit}ms, 가로 넘침 없음)`);
 }
 
 switch (cmd) {
@@ -267,5 +346,7 @@ switch (cmd) {
     console.log(`ok: ${id} 추가`); break;
   }
   case 'sync': sync(a); break;
-  default: fail('사용: show [관점] | pass ID "증거" | fail ID "증상" [높음|중간|낮음] | fixed BUG-NNN 커밋 "테스트" | hold ID "이유" | add 관점 "내용 | 확인: 방법" | sync [관점]');
+  case 'brief': brief(); break;
+  case 'measure': measureSummary(); break;
+  default: fail('사용: show [관점] | pass ID "증거" | fail ID "증상" [높음|중간|낮음] | fixed BUG-NNN 커밋 "테스트" | hold ID "이유" | add 관점 "내용 | 확인: 방법" | sync [관점] | brief | measure');
 }
