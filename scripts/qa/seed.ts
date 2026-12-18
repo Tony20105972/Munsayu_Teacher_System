@@ -7,6 +7,12 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { createClient } from "@supabase/supabase-js";
 import { splitGivenName } from "../../src/lib/korean-name";
+import {
+  classDatesAround,
+  defaultEnrollmentStartDate,
+  toDateOnly,
+  todayInSeoul,
+} from "../../src/lib/date";
 import { QA_ACCOUNTS } from "./accounts";
 import {
   assessmentResults,
@@ -23,6 +29,7 @@ import {
   feedbackDrafts,
   guardians,
   lessonRecords,
+  mediaAssets,
   shareLinks,
   staff,
   staffClassAssignments,
@@ -32,6 +39,9 @@ import {
 const BRANCH_NAME = "점검 지점";
 const CLASS1_NAME = "점검반1 독해반";
 const CLASS2_NAME = "점검반2 논리반";
+// 반 요일. 등록일을 반 요일에 맞춰야 수업 기록 화면의 '이번 주'에 학생이 바로 보인다
+// (명단 올리기의 defaultEnrollmentStartDate와 같은 이유, src/lib/date.ts)
+const CLASS_WEEKDAY = { class1: 1, class2: 3 } as const;
 
 // classKey: 어느 반에 넣을지. phone: 없으면 보호자 번호 없음(번호 없음 사례).
 // status: 기본 enrolled. absent: true면 결석 lesson_record를 만든다.
@@ -78,10 +88,6 @@ const QA_STUDENTS: QaStudentSpec[] = [
   { name: "신아린", classKey: "class1" as const, phone: "01000000114" },
   { name: "홍시우", classKey: "class2" as const, phone: "01000000115" },
 ];
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 async function ensureAuthUser(
   admin: ReturnType<typeof createClient>["auth"]["admin"],
@@ -190,6 +196,9 @@ async function main() {
           await db
             .delete(lessonRecords)
             .where(inArray(lessonRecords.classWeekId, weekIds));
+          await db
+            .delete(mediaAssets)
+            .where(inArray(mediaAssets.classWeekId, weekIds));
           await db.delete(classWeeks).where(inArray(classWeeks.id, weekIds));
         }
       }
@@ -221,6 +230,12 @@ async function main() {
         await db
           .delete(staffClassAssignments)
           .where(inArray(staffClassAssignments.staffId, staffIds));
+        await db
+          .delete(auditLogs)
+          .where(inArray(auditLogs.actorStaffId, staffIds));
+        // 이름 목록(QA_ACCOUNTS)에 없는 계정(수동으로 만든 점검 계정 등)도
+        // 이 지점 소속이면 지운다 — 그래야 branches 삭제가 외래 키에 막히지 않는다
+        await db.delete(staff).where(inArray(staff.id, staffIds));
       }
     }
 
@@ -278,19 +293,20 @@ async function main() {
           branchId,
           name: CLASS1_NAME,
           grade: "중1",
-          weekday: 1,
+          weekday: CLASS_WEEKDAY.class1,
           track: "독해반",
         },
         {
           branchId,
           name: CLASS2_NAME,
           grade: "중2",
-          weekday: 3,
+          weekday: CLASS_WEEKDAY.class2,
           track: "논리반",
         },
       ])
       .returning({ id: classes.id });
     const classIdByKey = { class1: class1!.id, class2: class2!.id };
+    const today = todayInSeoul();
 
     const staffIdByEmail = new Map<string, string>();
     for (const account of QA_ACCOUNTS) {
@@ -316,6 +332,7 @@ async function main() {
 
     let absentStudentId: string | null = null;
     let absentClassId: string | null = null;
+    let absentClassKey: "class1" | "class2" | null = null;
     let exportSampleStudentId: string | null = null;
     for (const spec of QA_STUDENTS) {
       const [row] = await db
@@ -331,9 +348,14 @@ async function main() {
       const studentId = row!.id;
       const classId = classIdByKey[spec.classKey];
 
-      await db
-        .insert(enrollments)
-        .values({ studentId, classId, startDate: todayIso() });
+      await db.insert(enrollments).values({
+        studentId,
+        classId,
+        startDate: defaultEnrollmentStartDate(
+          CLASS_WEEKDAY[spec.classKey],
+          today,
+        ),
+      });
 
       if (spec.phone) {
         await db.insert(guardians).values({
@@ -347,16 +369,22 @@ async function main() {
       if (spec.absent) {
         absentStudentId = studentId;
         absentClassId = classId;
+        absentClassKey = spec.classKey;
       }
       if (spec.exportSample) {
         exportSampleStudentId = studentId;
       }
     }
 
-    if (absentStudentId && absentClassId) {
+    if (absentStudentId && absentClassId && absentClassKey) {
       const [week] = await db
         .insert(classWeeks)
-        .values({ classId: absentClassId, date: todayIso() })
+        .values({
+          classId: absentClassId,
+          date: toDateOnly(
+            classDatesAround(CLASS_WEEKDAY[absentClassKey], today, 0, 0)[0]!,
+          ),
+        })
         .returning({ id: classWeeks.id });
       await db.insert(lessonRecords).values({
         classWeekId: week!.id,
