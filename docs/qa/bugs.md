@@ -33,7 +33,21 @@
 ## BUG-004 중간 열림 | QA-A01
 
 - 증상: 본사가 지점 만들기 폼을 제출하면 오류 문구도 없이 /admin/branches로 조용히 돌아가고, 지점이 DB에 실제로는 생성되지 않는다 (지점장/강사 초대도 같은 흐름이라 못 넘어감)
-- 재현: `tests/qa/A.spec.ts` (qa-hq로 로그인 → `/admin/branches`에서 지점 추가 폼 제출) → URL은 `/admin/branches`로 깨끗하게 돌아가고 화면에 오류 문구도 없지만, 새 지점이 목록에 없음. 미리보기 DB를 직접 조회(`select * from app.branches order by created_at desc`)해도 새 행이 없어 서버 액션이 실제로는 아무것도 저장하지 않은 것으로 확인됨. Vercel 런타임 로그(`get_runtime_logs`, 같은 시간대)에도 오류 기록이 없어 어딘가에서 예외가 조용히 삼켜지는 것으로 보임
-- 원인(확인 필요, 다음 세션에서 이어서): `src/app/(admin)/admin/branches/actions.ts`의 `createBranchAction`이 `try { await createBranch(...) } catch (error) { failure = errorMessage(error) }` 뒤 `if (failure) redirect(...)`로만 오류를 보여 주는데, 이 `errorMessage`는 `staff/actions.ts`와 달리 `PostgresError`의 `constraint_name`을 가로채는 처리가 없어 `error instanceof Error ? error.message : "오류가 발생했습니다."`만 쓴다. `error.message`가 빈 문자열이거나 falsy인 예외(예: Next.js `notFound()`가 던지는 제어 흐름용 예외)가 여기서 던져지면 `failure`가 `""`/`null`로 평가돼 `if (failure)` 분기를 타지 않고 그대로 성공한 것처럼 `redirect("/admin/branches")`로 빠진다 — 같은 이름 중복(`branches_name_unique`) 오류도 이 `errorMessage`가 원문 그대로 보여줄 위험이 있어 (C04와도 겹침) 함께 고쳐야 한다. 다음 세션에서 `requireHqAdmin`이 실제로 `notFound()`를 던지는지, 아니면 다른 예외(예: `audit()` 내부 오류)인지 서버 로그/디버그 출력으로 먼저 확정할 것
+- 재현: `tests/qa/A.spec.ts` (qa-hq로 로그인 → `/admin/branches`에서 지점 추가 폼 제출) → URL은 `/admin/branches`로 깨끗하게 돌아가고 화면에 오류 문구도 없지만, 새 지점이 목록에 없음.
+- 원인 조사(이번 세션, 임시 로그 2건 배포해 확인 후 되돌림 — `b91a393`, `7568545`):
+  - 처음 가설("`requireHqAdmin`의 `notFound()`가 `errorMessage`에서 빈 문자열로 삼켜짐")은 **틀렸다.** Next 16.5.1의 `notFound()`는 `new Error("NEXT_HTTP_ERROR_FALLBACK;404")`를 던져 `.message`가 비어있지 않다 (`node_modules/next/dist/client/components/not-found.js`). 이 경로를 탔다면 `?error=NEXT_HTTP_ERROR_FALLBACK;404`가 URL에 남아야 하는데 실제로는 없다
+  - Playwright로 직접 재현(`tests/qa/.debug-bug004.spec.ts`, 세션에서 삭제함)해 POST 응답을 떠 보니: 상태 200, `x-action-redirect: /login;push` — **서버 액션이 `redirect("/login")`으로 끝난다.** DB를 즉시 조회해도 `app.branches`, `app.audit_logs` 모두 새 행 없음 → 액션 코드가 실행은 됐지만 한 일이 전혀 없거나, 아예 호출되지 않은 것 중 하나
+  - `getVerifiedEmail()`(`src/server/auth/session.ts`, `requireStaff`가 맨 처음 거치는 함수)와 `getCurrentStaff()`에 콘솔 로그를 심어 확인: 같은 브라우저 세션의 **GET** 요청(`/admin/branches` 페이지 로드)에서는 매번 `{"evt":"debug-bug004-staff","found":true,"active":true,"role":"hq_admin"}`이 찍히는데, 바로 뒤 **POST**(폼 제출)에서는 이 로그가 단 한 줄도 없다 — Vercel 런타임 로그에서 그 POST 요청의 `request=` ID로 다시 찾아봐도 `proxy:auth` 한 줄 말고는 아무 기록이 없다
+  - `src/proxy.ts`(미들웨어)에도 로그를 심어 재확인: 같은 POST 요청에서 미들웨어의 `supabase.auth.getUser()`는 **`hasUser: true`**, 세션 쿠키(`sb-*-auth-token`)도 정상 전달됨. 즉 **미들웨어는 로그인 상태를 정확히 인식하고 통과시켰는데도**, 그 다음 단계인 `createBranchAction`(또는 그 안의 `requireRole`)이 전혀 실행되지 않은 채 `/login`으로 액션-리다이렉트가 나간다
+  - 결론: 이 문제는 지점 생성 로직(`src/server/org/actions.ts`)이나 `errorMessage` 처리와 무관하다. **Next.js 서버 액션 디스패치 자체가 `createBranchAction` 핸들러에 도달하기 전에 `/login` 액션-리다이렉트를 만들어내는 것으로 보인다** (미들웨어 통과 + 인증 확인 성공 이후, 우리 코드 쪽 로그가 전혀 없는 지점에서). 가능성: ① `/login`은 앱 코드에만 있는 경로라 Next 코어가 임의로 만들 수 있는 값이 아니므로 결국 `requireStaff()`의 `redirect("/login")`이 맞되, 그 함수가 "호출되긴 했지만 우리가 심은 로그 줄보다 먼저 리다이렉트가 발생하는" 어떤 경로(예: 서버 액션 전용 별도 모듈 인스턴스/번들에 대한 콜드스타트로 `getCurrentStaff`의 `cache()`가 다른 모듈 그래프를 참조) ② 이 Next 버전(16.5.1)의 서버 액션 처리와 미들웨어의 쿠키 재작성(`NextResponse.next({request})` 2단계 패턴)이 POST에서만 다르게 맞물리는 프레임워크 쪽 동작. 둘 다 더 깊은 확인이 필요해 다음 세션으로 넘긴다
+  - 다음 세션 확인 순서 제안: (1) `createBranchAction` 맨 첫 줄에 직접 로그를 심어 그마저도 안 찍히는지 확인 (지금은 `requireRole` 내부에만 심었다), (2) 같은 현상이 `inviteStaff`(스태프 초대) 같은 다른 관리자 서버 액션에서도 재현되는지 — 재현되면 지점 로직이 아니라 모든 admin 서버 액션에 공통된 프레임워크/미들웨어 문제로 범위를 넓혀야 한다, (3) `src/proxy.ts`의 쿠키 재작성 2단계 패턴(`setAll` 콜백 안에서 `response`를 다시 만드는 부분)을 Server Action 요청에서 건너뛰어 보고 재현되는지
 - 수정:
 - 재발 방지 테스트: tests/qa/A.spec.ts (현재는 재현 테스트라 실패 상태 — 고치면 통과해야 함)
+
+## BUG-005 높음 열림 | QA-A13
+
+- 증상: 주간 피드백/내보내기 화면 주차 선택 상자가 주소 주차 대신 오늘 기준 주차 표시, 바꾸면 /t/record로 튕김 (ClassWeekBar가 /t/record 하드코딩)
+- 재현:
+- 원인:
+- 수정:
+- 재발 방지 테스트:

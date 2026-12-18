@@ -26,8 +26,9 @@ export function ClassWeekBar({
     return <span className={styles.ctx}>담당 반 없음</span>;
   }
 
-  const recordMatch = /^\/t\/record\/([^/]+)/.exec(pathname);
-  const urlWeekId = recordMatch?.[1];
+  const sectionMatch = /^\/t\/(record|review|send)\/([^/]+)/.exec(pathname);
+  const section = sectionMatch?.[1] ?? "record";
+  const urlWeekId = sectionMatch?.[2];
   const byUrl = urlWeekId
     ? weeks.find((w) => w.weekId === urlWeekId)
     : undefined;
@@ -47,7 +48,9 @@ export function ClassWeekBar({
       return;
     }
     router.push(
-      week.weekId ? `/t/record/${week.weekId}` : `/t/record?date=${week.date}`,
+      week.weekId
+        ? `/t/${section}/${week.weekId}`
+        : `/t/record?date=${week.date}`,
     );
   }
 
