@@ -3,10 +3,10 @@ phase: 5.5
 status: running
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
-session: 15
+session: 16
 started: 2026-12-17 10:14
-updated: 2026-12-18 07:01
-sessionHead: bfbd2c7565defe333dc0e79518b4c4f3dfc638cd
+updated: 2026-12-18 07:18
+sessionHead: 9e5f83895f74c4fed843da6bf1e6b12cb11f350f
 ---
 # Phase 5.5 실행 상태
 
@@ -20,7 +20,7 @@ sessionHead: bfbd2c7565defe333dc0e79518b4c4f3dfc638cd
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- BUG-008 고침(원인: getWeekBoard 아니라 scripts/qa/seed.ts의 todayIso() 등록일). 그 김에 재시드/재시도하다 BUG-009(라벨 연결, 고침)와 BUG-010(사진 업로드 완료 표시 지연, 원인 미확인·열림) 추가 발견. 다음 1순위: BUG-010 원인 확정(requestUploadTargetsAction/finalizeUploadAction부터) → 고치고 QA-S02 3~8단계 끝까지
+- QA-S02 [3/8] 사진 업로드는 재시드로 재현 안 돼 제품 결함 아님으로 판명(반복 재시도로 쌓인 테스트 데이터 때문). [4/8] 진행 중 테스트 버그 2개(measure.ts 네비게이션 경쟁, SMS 미리보기 읽기 타이밍) 찾아 고침. BUG-010은 다른 증상(#feedback-improve 자동저장 POST가 10초 안에 안 옴)으로 남아 5분/3번 규칙에 걸려 보류. 다음 세션: saveFeedbackAction에 runWithTiming 심어 서버 도달 여부부터 확인 → 고치면 QA-S02 [4~8/8] 이어서
 
 ## 막힌 것
 - 없음
@@ -43,3 +43,4 @@ sessionHead: bfbd2c7565defe333dc0e79518b4c4f3dfc638cd
 | 13 | 2026-12-18 06:09 | 2026-12-18 06:22 | 한도 |  | 1 | 32k→228k |
 | 14 | 2026-12-18 06:24 | 2026-12-18 06:40 | 한도 | QA-S02, QA-S02 | 2 | 31k→212k |
 | 15 | 2026-12-18 06:42 | 2026-12-18 07:01 | 한도 | try QA-S02 [1/ 통과, QA-S02, QA-S02, BUG-008, BUG-009 | 2 | 31k→240k |
+| 16 | 2026-12-18 07:04 | 2026-12-18 07:18 | 한도 | try QA-S02 [3/ 통과, QA-S02 | 2 | 31k→205k |
