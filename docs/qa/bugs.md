@@ -30,7 +30,7 @@
 - 수정: ae49d2a
 - 재발 방지 테스트: tests/qa/E.spec.ts: 점검 DB에 적용된 마이그레이션 수가 drizzle/meta/_journal.json의 항목 수와 같다
 
-## BUG-004 중간 열림 | QA-A01
+## BUG-004 중간 고침(제품 결함 아님, 테스트 선택자 문제로 판명) | QA-A01
 
 - 증상: 본사가 지점 만들기 폼을 제출하면 오류 문구도 없이 /admin/branches로 조용히 돌아가고, 지점이 DB에 실제로는 생성되지 않는다 (지점장/강사 초대도 같은 흐름이라 못 넘어감)
 - 재현: `tests/qa/A.spec.ts` (qa-hq로 로그인 → `/admin/branches`에서 지점 추가 폼 제출) → URL은 `/admin/branches`로 깨끗하게 돌아가고 화면에 오류 문구도 없지만, 새 지점이 목록에 없음.
@@ -47,8 +47,18 @@
     - `/admin/branches/page.tsx`의 폼은 `<form action={createBranchAction}>`로 직접 연결(바인딩, 클라이언트 래퍼 없음) — 흔한 클로저 바인딩 문제(예: `.bind()`로 추가 인자를 넣어 액션 ID에 인코딩하는 경우)는 아니다
     - 결론: 유효해 보이는 액션 ID가 붙어 있는데도 그 ID에 연결된 핸들러가 전혀 실행되지 않는다 — Next.js 16.5.1(이 배포)의 서버 액션 매니페스트/디스패치 쪽 문제로 범위가 더 좁혀졌다(앱 코드, 미들웨어, `requireRole`/`requireStaff` 모두 혐의에서 벗어남). 디버그 로그 3건은 되돌렸다(커밋 예정)
   - 다음 세션 확인 순서: (1) 같은 액션 ID가 빌드 산출물의 서버 액션 매니페스트(`.next/server/server-reference-manifest.json` 등)에 실제로 등록돼 있는지 배포 번들에서 확인, (2) Next 16.5.1의 알려진 서버 액션 이슈(특히 미들웨어가 모든 경로(`matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"]`)를 가로채는 구성에서의 액션 디스패치 회귀)를 체인지로그/이슈 트래커에서 찾아보기, (3) 미들웨어 matcher에서 서버 액션 POST만 제외하거나, 미들웨어가 `NextResponse.next({request})`를 두 번 호출하는 부분(코드상 `setAll` 콜백 안 + 인증 확인 뒤)을 하나로 줄여 보고 재현되는지, (4) 안 되면 Next 버전을 한 단계 내려 같은 재현 테스트로 틀렸는지 확인(버전 회귀 여부 좁히기)
-- 수정:
-- 재발 방지 테스트: tests/qa/A.spec.ts (현재는 재현 테스트라 실패 상태 — 고치면 통과해야 함)
+  - **이번 세션, 진짜 원인을 찾았다.** 프레임워크 문제가 아니라 **테스트 코드의 선택자 문제**였다. `AdminLayout`(`src/app/(admin)/admin/layout.tsx`)의 "로그아웃" 버튼도 `<button type="submit">`이고, 이 레이아웃은 모든 `/admin/*` 페이지에서 본문보다 먼저 렌더링된다. QA-A01이 쓴 `page.click('button[type="submit"]')`는 Playwright 레거시 선택자라 엄격 모드(strict mode) 없이 DOM에서 먼저 매치되는 요소를 누르는데, 그게 매번 "로그아웃" 버튼이었다. 그래서 `signOut()`(`src/server/auth/login.ts`)이 실행돼 세션을 끊고 `redirect("/login")`으로 끝났다 — `createBranchAction`/`inviteStaffAction`은 **아예 호출되지 않았다** (그래서 그 안에 심은 로그가 한 줄도 안 찍혔다). `/admin/classes`(`createClassAction`)로도 똑같이 재현해 범위가 지점/직원에 한정되지 않고 레이아웃을 공유하는 모든 관리자 폼에 걸친 것을 확인했다. Vercel `get_runtime_errors`/`get_runtime_logs`에도 그 시간대 오류가 전혀 없었다(정상 동작이라 당연히 없었다)
+  - 고치고 나니(버튼 글자로 선택자를 짚음) 지점/직원 만들기가 실제로 동작했고, 그 과정에서 **진짜 버그**를 하나 더 찾았다 → BUG-006
+- 수정: 3c89041 (QA-A01/A13 선택자 수정 — `button[type="submit"]` → 버튼 글자로 짚기, `getByRole('alert')`가 Next의 route announcer와 겹치는 것도 `p[role="alert"]`로 좁힘)
+- 재발 방지 테스트: tests/qa/A.spec.ts: QA-A01이 실제로 지점/지점장/강사를 만들고 중복 이름을 막는다 (이제 통과)
+
+## BUG-006 낮음 고침 | QA-A01
+
+- 증상: 지점 이름이 중복되면 화면 오류 문구에 SQL 원문이 그대로 나간다 (`Failed query: insert into "app"."branches" (...)`) — 관리자만 보는 화면이지만 내부 쿼리 구조가 그대로 드러난다
+- 재현: BUG-004를 고쳐 QA-A01이 실제로 두 번째 지점 생성(중복 이름)까지 도달하자 `role="alert"` 문구가 SQL 원문이었다. `expect(alertText).not.toMatch(/constraint|duplicate key|syntax error|SQLSTATE/i)`로 재확인
+- 원인: `src/app/(admin)/admin/branches/actions.ts`의 `errorMessage()`가 `error instanceof Error ? error.message : ...`로 아무 가공 없이 DB 오류 메시지를 그대로 돌려줬다. 같은 디렉터리의 `staff/actions.ts`는 이미 `PostgresError`의 `constraint_name`을 사람이 읽을 문장으로 매핑하고 있었는데(`DB_CONSTRAINT_MESSAGES`), `branches/actions.ts`에는 이 처리가 없었다
+- 수정: 3c89041 — `staff/actions.ts`와 같은 패턴으로 `branches_name_unique` 제약을 "이미 있는 지점 이름입니다."로 매핑
+- 재발 방지 테스트: tests/qa/A.spec.ts: QA-A01이 중복 지점 이름 오류 문구에 SQL 키워드가 없는지 확인
 
 ## BUG-005 높음 고침 | QA-A13
 

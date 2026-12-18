@@ -51,10 +51,10 @@ test("QA-A01 본사가 지점을 만들고 지점장과 강사를 초대한다. 
     // 지점장 초대
     await page.goto(new URL("/admin/staff", qaEnv.baseUrl).toString());
     await page.waitForTimeout(1000);
-    await page.fill(
-      'form[action*="staff"] input[name="name"]',
-      "QA자동 지점장",
-    );
+    // 서버 액션으로 묶인 폼은 DOM의 action 속성에 함수 이름이 그대로
+    // 남지 않는다 ("staff"로 걸러지지 않는다). 이 화면의 입력 칸은
+    // 초대 폼 하나뿐이라 이름 없는 선택자로도 안전하다.
+    await page.fill('input[name="name"]', "QA자동 지점장");
     await page.fill('input[name="email"]', managerEmail);
     await page.selectOption('select[name="role"]', "branch_manager");
     await page.selectOption('select[name="branchId"]', { label: branchName });
