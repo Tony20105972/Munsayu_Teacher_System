@@ -3,10 +3,10 @@ phase: 5.5
 status: running
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
-session: 14
+session: 15
 started: 2026-12-17 10:14
-updated: 2026-12-18 06:40
-sessionHead: 5978b3728717a0891e39c82a06e7ac4e7e21fb68
+updated: 2026-12-18 07:01
+sessionHead: bfbd2c7565defe333dc0e79518b4c4f3dfc638cd
 ---
 # Phase 5.5 실행 상태
 
@@ -20,7 +20,7 @@ sessionHead: 5978b3728717a0891e39c82a06e7ac4e7e21fb68
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- QA-S02 1단계 테스트 버그 2개 고침(커밋 20fd4f0): (1) /t/record→/t/record/<weekId> 리다이렉트 전에 timed()가 측정해 context destroyed → goto+waitForURL을 timed 안으로 묶음 (2) 어휘 시험 만점 fill 값(20)이 기본값과 같아 React onChange 자체가 안 남 → 25로 바꿈. 그런데도 autosave가 안 와서 디버그 계측(console.error) 추가해 보니, 실제 원인은 전혀 다른 곳: 수업 기록 화면에 학생 카드가 아예 안 뜸(BUG-008, 커밋 1ea723a). qa-teacher 담당 '점검반1 독해반' 학생 8명의 enrollments.start_date가 모두 2026-12-17인데, 실제 현재 주(class_weeks.date=2026-12-14, 월~일 중 12/17도 포함)로 들어가면 getWeekBoard가 학생을 0명 돌려줌 — 주 중간 등록 학생이 그 주엔 전혀 안 보이는 쪽의 날짜 비교 문제로 추정. 다음 세션 1순위: src/server/lessons/queries.ts의 getWeekBoard/enrolledStudents 날짜 비교 로직을 읽고 원인 확정 → bugs.md BUG-008의 재현/원인/수정/재발방지테스트 채우기 → 고친 뒤 재발 방지 테스트 먼저 쓰고 pnpm verify:fast → qa.mjs fixed BUG-008 → QA-S02 1단계부터 다시 qa:try. 주의: seed(fixtures/qa)가 enrollment start_date를 '시드 실행일(오늘)'로 넣는 방식이라면, 실제 수정 없이도 주 경계(월요일) 비교로 바뀌면 통과할 수 있음 — seed를 건드리기 전에 쿼리 로직부터 본다. autosave() 헬퍼의 디버그 로그는 다시 제거해 둠(원상복구 완료, 커밋에 포함)
+- BUG-008 고침(원인: getWeekBoard 아니라 scripts/qa/seed.ts의 todayIso() 등록일). 그 김에 재시드/재시도하다 BUG-009(라벨 연결, 고침)와 BUG-010(사진 업로드 완료 표시 지연, 원인 미확인·열림) 추가 발견. 다음 1순위: BUG-010 원인 확정(requestUploadTargetsAction/finalizeUploadAction부터) → 고치고 QA-S02 3~8단계 끝까지
 
 ## 막힌 것
 - 없음
@@ -42,3 +42,4 @@ sessionHead: 5978b3728717a0891e39c82a06e7ac4e7e21fb68
 | 12 | 2026-12-18 05:40 | 2026-12-18 06:07 | 한도 | BUG-007, try QA-S01 [5/ 통과, try QA-S01 [7/ 통과, sync 1, sync 1, 3 | 6 | 30k→211k |
 | 13 | 2026-12-18 06:09 | 2026-12-18 06:22 | 한도 |  | 1 | 32k→228k |
 | 14 | 2026-12-18 06:24 | 2026-12-18 06:40 | 한도 | QA-S02, QA-S02 | 2 | 31k→212k |
+| 15 | 2026-12-18 06:42 | 2026-12-18 07:01 | 한도 | try QA-S02 [1/ 통과, QA-S02, QA-S02, BUG-008, BUG-009 | 2 | 31k→240k |
