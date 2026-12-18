@@ -31,6 +31,7 @@ import {
   lessonRecords,
   mediaAssets,
   shareLinks,
+  shareViews,
   staff,
   staffClassAssignments,
   students,
@@ -209,6 +210,16 @@ async function main() {
         .where(eq(students.branchId, branchId));
       const studentIds = studentRows.map((s) => s.id);
       if (studentIds.length) {
+        const shareLinkRows = await db
+          .select({ id: shareLinks.id })
+          .from(shareLinks)
+          .where(inArray(shareLinks.studentId, studentIds));
+        const shareLinkIds = shareLinkRows.map((s) => s.id);
+        if (shareLinkIds.length) {
+          await db
+            .delete(shareViews)
+            .where(inArray(shareViews.shareLinkId, shareLinkIds));
+        }
         await db
           .delete(shareLinks)
           .where(inArray(shareLinks.studentId, studentIds));

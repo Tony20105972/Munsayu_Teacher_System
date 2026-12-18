@@ -86,12 +86,14 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
     );
 
     for (const name of STUDENTS) {
-      await autosave(page, () =>
-        page
-          .getByText(name, { exact: true })
-          .locator("xpath=following::textarea[1]")
-          .fill(MEMO),
-      );
+      // 재시도 때 같은 주(weekId)를 다시 쓰면 메모가 이미 MEMO와 같을 수 있어(BUG-012와
+      // 같은 종류) 값이 안 바뀌어 autosave가 전혀 안 나간다. 먼저 비워 실제로 값이
+      // 바뀌게 한 뒤 채운다
+      const textarea = page
+        .getByText(name, { exact: true })
+        .locator("xpath=following::textarea[1]");
+      await textarea.fill("");
+      await autosave(page, () => textarea.fill(MEMO));
     }
 
     const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
@@ -195,15 +197,18 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
       await page.waitForURL(
         studentId ? new RegExp(`student=${studentId}`) : /[?&]student=/,
       );
-      await autosave(page, () =>
-        page.locator("#feedback-strength").fill(STRENGTH),
-      );
-      await autosave(page, () =>
-        page.locator("#feedback-improve").fill(IMPROVE),
-      );
-      await autosave(page, () =>
-        page.locator("#feedback-comment").fill(COMMENT),
-      );
+      // 재시도 때 같은 주(weekId)를 다시 쓰면 칸이 이미 같은 문구일 수 있어(동일 문구를
+      // 다시 채우는 case, BUG-012/QA-S03 [1/7]과 같은 종류) 값이 안 바뀌어 autosave가
+      // 전혀 안 나간다(BUG-010 재투자). 먼저 비워 실제로 값이 바뀌게 한 뒤 채운다
+      const strengthField = page.locator("#feedback-strength");
+      const improveField = page.locator("#feedback-improve");
+      const commentField = page.locator("#feedback-comment");
+      await strengthField.fill("");
+      await autosave(page, () => strengthField.fill(STRENGTH));
+      await improveField.fill("");
+      await autosave(page, () => improveField.fill(IMPROVE));
+      await commentField.fill("");
+      await autosave(page, () => commentField.fill(COMMENT));
       await expect(page.getByText("검사를 모두 통과했습니다")).toBeVisible();
       if (name === FOCUS) {
         // 문자 미리보기는 같은 화면 우측에 바로 보인다 (별도 화면 없음)
