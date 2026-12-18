@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 6
 started: 2026-12-17 10:14
-updated: 2026-12-18 02:22
+updated: 2026-12-18 02:23
 sessionHead: bdb165d1fa712344231eed1b1c723efe89c27d32
 ---
 # Phase 5.5 실행 상태
@@ -22,7 +22,7 @@ sessionHead: bdb165d1fa712344231eed1b1c723efe89c27d32
 - [ ] 9. 마무리: 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 회귀 e2e를 CI용 로컬 사양에도 반영, DB 비우기(아래) | 확인: `/phase-close`
 
 ## 지금 하던 일
-- QA-E06, QA-E07 통과로 관점 E 끝. 이번 세션 중 Vercel의 두 프로젝트가 하나로 합쳐지며(실제 프로젝트가 munsayu-teacher-system-6g8o에서 munsayu-teacher-system으로 이름만 바뀜, ID는 같음) 새 배포에 git 브랜치 별칭이 안 붙는 문제 발견 — QA_BASE_URL이 aef8221에 멈춰 있음. 다음 세션: 사람이 Vercel 대시보드에서 브랜치 별칭 설정을 확인하고 .env.qa.local의 QA_BASE_URL을 새 주소로 맞춰야 관점 A/B/D/F/C/G(미리보기 필요)를 시작할 수 있음. 자세한 내용은 state.md '막힌 것' 참고
+- QA_BASE_URL 막힘 풀림(munsayu-teacher-qa.vercel.app, assertQaSafe 패턴 고침, bdb165d) — 관점 A 시작. QA-A01(본사가 지점/지점장/강사 만들기)에서 지점 만들기 폼이 오류 없이 조용히 실패(DB에 저장 안 됨)하는 버그 발견, BUG-004(중간)로 기록, 재현 테스트 tests/qa/A.spec.ts 작성(abf4045, 지금은 실패가 정상 — 재현 테스트임). 다음 세션: branches/actions.ts의 errorMessage가 staff/actions.ts처럼 PostgresError 제약 이름을 가로채지 않는 게 원인 후보(docs/qa/bugs.md BUG-004 원인 참고) — 서버 로그/디버그로 실제 던지는 예외를 먼저 확인하고 고친 뒤 QA-A01 재확인, A02부터 계속
 
 ## 막힌 것
 - 없음
@@ -35,4 +35,4 @@ sessionHead: bdb165d1fa712344231eed1b1c723efe89c27d32
 | 3 | 2026-12-17 11:01 | 2026-12-17 11:16 | 한도 | QA-E03, BUG-002, QA-E03 | 1 | 206k |
 | 4 | 2026-12-17 11:16 | 2026-12-17 11:32 | 한도 | QA-E04, QA-E05 | 2 | 222k |
 | 5 | 2026-12-17 11:39 | 2026-12-17 13:07 | 막힘 | QA-E06, QA-E07, BUG-003, QA-E07, 2 | 4 | 224k |
-| 6 | 2026-12-18 02:22 |  |  | QA-A01 |  |  |
+| 6 | 2026-12-18 02:22 | 2026-12-18 02:23 | 한도 | QA-A01 | 1 | 220k |
