@@ -66,6 +66,16 @@ export async function proxy(request: NextRequest) {
         totalMs: authMs,
       }),
     );
+    console.log(
+      JSON.stringify({
+        evt: "debug-bug004-middleware",
+        reqId,
+        method: request.method,
+        hasUser: !!user,
+        nextAction: request.headers.get("next-action"),
+        contentType: request.headers.get("content-type"),
+      }),
+    );
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";

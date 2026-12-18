@@ -16,6 +16,12 @@ function errorMessage(error: unknown): string {
 }
 
 export async function createBranchAction(formData: FormData): Promise<void> {
+  console.log(
+    JSON.stringify({
+      evt: "debug-bug004-action-entry",
+      action: "createBranch",
+    }),
+  );
   const current = await requireRole("hq_admin");
   const scope = await scopeFor(current);
 

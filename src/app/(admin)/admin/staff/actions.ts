@@ -25,6 +25,9 @@ function errorMessage(error: unknown): string {
 }
 
 export async function inviteStaffAction(formData: FormData): Promise<void> {
+  console.log(
+    JSON.stringify({ evt: "debug-bug004-action-entry", action: "inviteStaff" }),
+  );
   const current = await requireRole("hq_admin", "branch_manager");
   const scope = await scopeFor(current);
 
