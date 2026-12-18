@@ -116,10 +116,16 @@ test("QA-S01 새 학기 시작: 지점을 만들고 명단을 올려 반을 만�
   );
   await page.waitForTimeout(1000);
   await page.fill('input[name="name"]', finalClassName);
+  // 명단 올리기로 막 만든 반은 학년이 비어 있다(NEW_CLASS_DEFAULTS). 저장에 필요하다
+  await page.fill('input[name="grade"]', "중1");
   await timed(page, testInfo, "반 이름 저장", () =>
-    page.getByRole("button", { name: "저장" }).click(),
+    page.getByRole("button", { name: "저장", exact: true }).click(),
   );
-  await page.waitForURL(/\/admin\/classes$/);
+  // 저장은 목록이 아니라 같은 수정 화면으로 돌아간다 (updateClassAction)
+  await page.waitForURL(new RegExp(`/admin/classes/${classId}$`));
+  await timed(page, testInfo, "반 목록 화면", () =>
+    page.goto(new URL("/admin/classes", qaEnv.baseUrl).toString()),
+  );
   await expect(
     page.getByRole("cell", { name: finalClassName, exact: true }),
   ).toBeVisible();

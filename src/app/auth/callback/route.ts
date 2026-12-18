@@ -11,13 +11,24 @@ export async function GET(request: NextRequest) {
   });
   const supabase = await createClient();
 
+  let verifyError: { message: string } | null = null;
   if (verification?.kind === "code") {
-    await supabase.auth.exchangeCodeForSession(verification.code);
+    ({ error: verifyError } = await supabase.auth.exchangeCodeForSession(
+      verification.code,
+    ));
   } else if (verification?.kind === "otp") {
-    await supabase.auth.verifyOtp({
+    ({ error: verifyError } = await supabase.auth.verifyOtp({
       type: verification.type,
       token_hash: verification.tokenHash,
-    });
+    }));
+  }
+
+  // 검증이 실패하면(만료된 링크, 막 만들어진 계정의 첫 검증 등) 그대로 두지 않고
+  // 로그아웃한다. 아니면 브라우저에 이미 다른 사람의 세션이 남아 있을 때 실패를
+  // 성공처럼 보이게 해 그 사람 화면으로 들어간다 (BUG-S01-001)
+  if (verifyError) {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(new URL("/login?error=inactive", request.url));
   }
 
   const {
