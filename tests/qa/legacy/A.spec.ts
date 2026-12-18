@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { qaEnv } from "../../scripts/qa/env.mjs";
-import { loginAsQa } from "./helpers/login";
+import { qaEnv } from "../../../scripts/qa/env.mjs";
+import { loginAsQa } from "../helpers/login";
 
 // QA-A01 확인: 본사가 지점을 만들고 지점장과 강사를 초대한다. 같은 이름 지점은
 // 오류 문구로 막힌다. 매번 다른 이름을 써서 반복 실행에도 안전하고, 끝나면

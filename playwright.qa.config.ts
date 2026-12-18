@@ -10,6 +10,8 @@ assertQaSafe();
 
 export default defineConfig({
   testDir: "tests/qa",
+  // 레거시 관점 테스트(2026-12-18 중단)는 기본 실행에서 뺀다. 필요하면 QA_LEGACY=1
+  testIgnore: process.env.QA_LEGACY ? [] : ["legacy/**"],
   // Playwright가 시작할 때 outputDir을 통째로 지운다. test-results 바로 아래에
   // qa-deployed.json(wait-deploy.mjs)과 qa-report.json(아래 reporter)을 두므로,
   // outputDir을 한 단계 안쪽으로 둬 그 둘이 실행마다 지워지지 않게 한다.

@@ -70,35 +70,46 @@ test('qa: 진행 중인 Phase의 세션 기록에 진척으로 남긴다', () =>
   assert.match(readFileSync(path.join(d, 'docs/runs/phase-5.5/state.md'), 'utf8'), /\| 1 \| [^|]+ \| {2}\| {2}\| QA-E01, QA-A01 \|/);
 });
 
-test('qa sync: 지금 커밋을 반영한 배포의 결과만 받아 통과를 기록하고 실패는 보여만 준다', () => {
+test('qa sync: 지금 앱 코드를 반영한 배포에서 서로 다른 실행 두 번 연속 통과해야 통과, 실패는 단계와 함께 보여만 준다', () => {
   const d = repo();
   mkdirSync(path.join(d, 'test-results'), { recursive: true });
   const head = execSync('git rev-parse HEAD', { cwd: d, encoding: 'utf8' }).trim();
-  const spec = (title, ...statuses) => ({ title, tests: statuses.map((status, i) => ({ status, projectName: ['desktop', 'mobile'][i], results: [{ status: status === 'unexpected' ? 'failed' : 'passed', error: status === 'unexpected' ? { message: '\u001b[31mError: expect(received).toBe(expected)\u001b[39m\nmore' } : undefined }] })) });
+  const spec = (title, ...statuses) => ({ title, tests: statuses.map((status, i) => ({ status, projectName: ['desktop', 'mobile'][i], results: [{ status: status === 'unexpected' ? 'failed' : 'passed', steps: status === 'unexpected' ? [{ title: '엑셀 내보내기', steps: [{ title: '링크 칸 확인', error: { message: 'x' } }] }] : [], error: status === 'unexpected' ? { message: '\u001b[31mError: expect(received).toBe(expected)\u001b[39m\nmore' } : undefined }] })) });
   const report = { suites: [{ file: 'A.spec.ts', specs: [spec('QA-A01 로그인', 'expected', 'expected'), spec('QA-A02 명단 올리기', 'expected', 'unexpected')], suites: [{ specs: [spec('QA-E01 배포', 'flaky')] }] }] };
+  let bump = 0;
   const write = (sha) => {
     writeFileSync(path.join(d, 'test-results/qa-deployed.json'), JSON.stringify({ sha }));
-    const t = Date.now() / 1000;
+    const t = Date.now() / 1000 + 5 + (bump += 1);
     writeFileSync(path.join(d, 'test-results/qa-report.json'), JSON.stringify(report));
-    utimesSync(path.join(d, 'test-results/qa-report.json'), t + 5, t + 5);
+    utimesSync(path.join(d, 'test-results/qa-report.json'), t, t);
   };
   write('0000000old');
   assert.throws(() => qa(d, 'sync'), /지금 앱 코드를 반영하기 전/); // 옛 배포 결과는 거부
   write(head);
-  const out = qa(d, 'sync');
+  let out = qa(d, 'sync');
+  assert.match(out, /1회 통과 \(한 번 더 돌려야 통과\): QA-E01, QA-A01/);
+  assert.match(out, /실패 QA-A02 \[mobile\] 단계 '링크 칸 확인': Error: expect\(received\)\.toBe\(expected\)/);
+  assert.match(qa(d, 'sync'), /통과 기록: 없음/); // 같은 실행 결과를 두 번 세지 않는다
+  write(head);
+  out = qa(d, 'sync');
   assert.match(out, /통과 기록: QA-E01, QA-A01/);
-  assert.match(out, /실패 QA-A02 \[mobile\] Error: expect\(received\)\.toBe\(expected\)/);
-  assert.match(list(d), /- \[x\] QA-A01 .* \| 결과: 통과 \(e2e A\.spec\.ts › QA-A01 로그인, 2개 실행, 배포 \w{7}\)/);
-  assert.match(list(d), /- \[x\] QA-E01 .*재시도 후 통과/);
+  assert.match(list(d), /- \[x\] QA-A01 .* \| 결과: 통과 \(e2e A\.spec\.ts › QA-A01 로그인, 2회 연속, 배포 \w{7}\)/);
+  assert.match(list(d), /- \[x\] QA-E01 .*재시도 후 통과 있음/);
   assert.match(list(d), /- \[ \] QA-A02 명단 \| 확인: e2e\n/); // 실패는 자동으로 fail 처리하지 않는다
-  // 열린 버그가 있는 항목은 테스트가 통과해도 통과 처리하지 않는다
+  // 열린 버그가 있는 항목은 테스트가 통과해도 세지 않는다
   qa(d, 'fail', 'QA-A02', '번호 못 읽음');
   report.suites[0].specs[1] = spec('QA-A02 명단 올리기', 'expected', 'expected');
   write(head);
   assert.match(qa(d, 'sync'), /열린 버그가 있어 보류: QA-A02\(BUG-001\)/);
   qa(d, 'fixed', 'BUG-001', 'abc1234567', 'A.spec.ts: QA-A02');
+  write(head); qa(d, 'sync', 'A');
   write(head);
   assert.match(qa(d, 'sync', 'A'), /통과 기록: QA-A02/);
+  // 통과했던 항목이 다시 깨지면 남음으로 돌아간다 (회귀)
+  report.suites[0].specs[0] = spec('QA-A01 로그인', 'unexpected');
+  write(head);
+  assert.match(qa(d, 'sync'), /실패 QA-A01/);
+  assert.match(list(d), /- \[ \] QA-A01 .* \| 결과: 다시 실패/);
   // 기록, 문서만 바뀐 커밋은 같은 배포로 본다. 앱 코드(src 등)가 바뀌면 다시 배포를 기다려야 한다
   const commit = (file) => { mkdirSync(path.dirname(path.join(d, file)), { recursive: true }); writeFileSync(path.join(d, file), String(Math.random())); execSync(`git -c user.email=t@t -c user.name=t add -A && git -c user.email=t@t -c user.name=t commit -qm x`, { cwd: d }); };
   commit('docs/qa/note.md');

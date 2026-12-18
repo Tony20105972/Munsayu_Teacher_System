@@ -8,6 +8,7 @@
 //   hold QA-A01 "이유나 질문"         보류 (사람 결정이 필요하거나 한 세션에 못 고침)
 //   add A "내용 | 확인: 방법"         관점에 새 항목 추가
 //   sync [관점]                      Playwright 결과(test-results/qa-report.json)로 통과 항목을 자동 기록, 실패만 짧게 보여 줌
+//                                    서로 다른 실행에서 두 번 연속 통과해야 통과 (한 번은 '연속: 1')
 //                                    테스트 제목에 항목 ID(QA-A04)를 넣는다. 미리보기가 지금 커밋을 반영한 뒤(wait-deploy) 돈 결과만 받는다
 // 바꿀 때마다 진행 중인 Phase의 세션 기록에 진척으로 남긴다 (state.mjs progress).
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -97,6 +98,18 @@ function show(only) {
   else console.log('남은 점검 항목 없음');
 }
 
+const PASSES_NEEDED = 2; // 우연한 통과를 거르려고 서로 다른 실행에서 연속 두 번
+
+// 실패한 가장 안쪽 단계(test.step)의 제목: 시나리오 어디서 깨졌는지
+function failedStep(steps) {
+  for (const st of steps || []) {
+    const inner = failedStep(st.steps);
+    if (inner) return inner;
+    if (st.error) return st.title;
+  }
+  return '';
+}
+
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'); // 터미널 색 코드
 
 // Playwright json 결과에서 항목 ID별 결과를 모은다. 한 항목에 테스트가 여럿이면(휴대폰, PC 등) 전부 통과해야 통과
@@ -110,10 +123,11 @@ function collectResults(report) {
         const last = (t.results || []).at(-1) || {};
         const err = String(last.error?.message || last.errors?.[0]?.message || '').replace(ANSI, '').split('\n').find((l) => l.trim()) || '';
         // 실패한 화면의 캡처와 페이지 구조 요약(Playwright가 남김): 앱을 의심하기 전에 테스트가 본 화면부터 본다
+        const step = failedStep(last.steps);
         const shots = (last.attachments || []).filter((x) => x.path && /screenshot|error-context/.test(x.name)).map((x) => path.relative(rel('.'), x.path));
         for (const id of ids) {
           if (!byId.has(id)) byId.set(id, []);
-          byId.get(id).push({ status: t.status, title: spec.title, file: f, project: t.projectName, err: err.trim().slice(0, 160), shots });
+          byId.get(id).push({ status: t.status, title: spec.title, file: f, project: t.projectName, err: err.trim().slice(0, 160), shots, step });
         }
       }
     }
@@ -137,7 +151,9 @@ function sync(only) {
   const byId = collectResults(JSON.parse(readFileSync(reportPath, 'utf8')));
   const L = readList();
   const { bugs } = readBugs();
+  const runId = String(Math.round(statSync(reportPath).mtimeMs));
   const passed = [];
+  const once = [];
   const failed = [];
   const blocked = [];
   for (const it of L.items) {
@@ -146,22 +162,37 @@ function sync(only) {
     if (!rs) continue;
     const bad = rs.filter((r) => r.status === 'unexpected');
     if (rs.every((r) => r.status === 'skipped')) continue;
-    if (bad.length) { failed.push({ it, bad }); continue; }
+    if (bad.length) {
+      failed.push({ it, bad });
+      // 통과했던 항목이 다시 깨지면(회귀) 남음으로 되돌리고 연속 횟수를 지운다
+      if (getField(it.rest, '연속') || it.mark === 'x') update(L, it, it.mark === 'x' ? ' ' : it.mark, setField(setField(it.rest, '연속', null), '결과', '다시 실패'));
+      continue;
+    }
     if (it.mark === 'x') continue;
     const linked = getField(it.rest, '버그').split(', ').filter(Boolean);
     const open = bugs.filter((b) => linked.includes(b.id) && b.status === '열림');
     if (open.length) { blocked.push(`${it.id}(${open.map((b) => b.id).join(', ')})`); continue; }
-    const flaky = rs.some((r) => r.status === 'flaky') ? ', 재시도 후 통과' : '';
+    // 연속 통과 세기: 같은 실행(같은 결과 파일)을 두 번 세지 않는다
+    const [cnt, lastRun] = getField(it.rest, '연속').split('@');
+    if (lastRun === runId) continue;
+    const n = (Number(cnt) || 0) + 1;
+    if (n < PASSES_NEEDED) {
+      update(L, it, ' ', setField(it.rest, '연속', `${n}@${runId}`));
+      once.push(it.id);
+      continue;
+    }
+    const flaky = rs.some((r) => r.status === 'flaky') ? ', 재시도 후 통과 있음' : '';
     const r0 = rs[0];
-    update(L, it, 'x', setField(it.rest, '결과', `통과 (e2e ${r0.file} › ${r0.title.slice(0, 60)}, ${rs.length}개 실행${flaky}, 배포 ${head.slice(0, 7)})`));
+    update(L, it, 'x', setField(setField(it.rest, '연속', null), '결과', `통과 (e2e ${r0.file} › ${r0.title.slice(0, 50)}, ${n}회 연속${flaky}, 배포 ${head.slice(0, 7)})`));
     passed.push(it.id);
   }
   writeList(L);
-  if (passed.length) progress(`sync ${passed.length}`);
+  if (passed.length || once.length) progress(`sync ${passed.length + once.length}`);
   const pending = L.items.filter((x) => x.mark === ' ' && x.sec !== HUMAN && (!only || x.sec === only) && /e2e/.test(getField(x.rest, '확인')) && !byId.has(x.id)).map((x) => x.id);
   console.log(`통과 기록: ${passed.length ? passed.join(', ') : '없음'}`);
+  if (once.length) console.log(`1회 통과 (한 번 더 돌려야 통과): ${once.join(', ')}`);
   for (const { it, bad } of failed) {
-    console.log(`실패 ${it.id} [${bad.map((b) => b.project).join(', ')}] ${bad[0].err || bad[0].title}`);
+    console.log(`실패 ${it.id} [${bad.map((b) => b.project).join(', ')}]${bad[0].step ? ` 단계 '${bad[0].step}'` : ''}: ${bad[0].err || bad[0].title}`);
     if (bad[0].shots?.length) console.log(`  화면: ${bad[0].shots.join(', ')}`);
   }
   if (blocked.length) console.log(`테스트는 통과했지만 열린 버그가 있어 보류: ${blocked.join(', ')} → fixed로 닫으면 다음 sync에서 통과`);

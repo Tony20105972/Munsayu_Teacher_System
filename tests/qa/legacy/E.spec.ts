@@ -7,10 +7,10 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import ExcelJS from "exceljs";
 import sharp from "sharp";
 import { createClient } from "@supabase/supabase-js";
-import { branches, classWeeks, classes } from "../../src/server/db/schema";
-import { qaEnv } from "../../scripts/qa/env.mjs";
-import { loginAsQa } from "./helpers/login";
-import { config } from "../../src/server/config";
+import { branches, classWeeks, classes } from "../../../src/server/db/schema";
+import { qaEnv } from "../../../scripts/qa/env.mjs";
+import { loginAsQa } from "../helpers/login";
+import { config } from "../../../src/server/config";
 
 function columnNumber(letter: string): number {
   let n = 0;
