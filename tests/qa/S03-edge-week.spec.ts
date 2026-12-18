@@ -39,14 +39,16 @@ const IMPROVE = "답을 쓸 때 문장을 조금 더 길게 씁니다.";
 const COMMENT =
   "이번 주 수업에서 집중해서 참여했습니다. 다음 주도 이어가면 좋겠습니다.";
 
-// 서버 액션(디바운스 자동저장)이 끝날 때까지 고정 대기 없이 그 경로로 오는 POST 응답을 기다린다
+// 서버 액션(디바운스 자동저장)이 끝날 때까지 고정 대기 없이 그 경로로 오는 POST 응답을 기다린다.
+// 미리보기에서 그 세션의 첫 서버 액션은 콜드스타트로 10초를 넘기는 경우가 있어(화면은 이미
+// "저장됨"으로 바뀌어 있었음) 사진 업로드 성공 문구와 같은 이유로 20초로 늘림
 async function autosave(page: Page, action: () => Promise<void>) {
   const pathname = new URL(page.url()).pathname;
   const waitResponse = page.waitForResponse(
     (res) =>
       res.request().method() === "POST" &&
       new URL(res.url()).pathname === pathname,
-    { timeout: 10_000 },
+    { timeout: 20_000 },
   );
   await action();
   await waitResponse;
@@ -91,6 +93,9 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
   }, testInfo) => {
     const state = scenarioState("S03", testInfo);
     state.reset({});
+    // 학생 7명(기록 6 + 결석 처리 1)이 autosave()를 거치는데, 세션의 첫 서버 액션이
+    // 콜드스타트로 느릴 수 있어(위 autosave 주석 참고) 기본 30초로는 빠듯하다
+    testInfo.setTimeout(60_000);
     await loginAs(page, TEACHER2, "/t");
     await timed(page, testInfo, "수업 기록(달 경계 주)", async () => {
       await page.goto(`/t/record?date=${TARGET_DATE}`);
