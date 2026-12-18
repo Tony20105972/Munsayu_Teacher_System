@@ -107,12 +107,14 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
     await expectWeekLabel(page);
 
     for (const name of FEEDBACK_STUDENTS) {
-      await autosave(page, () =>
-        page
-          .getByText(name, { exact: true })
-          .locator("xpath=following::textarea[1]")
-          .fill(MEMO),
-      );
+      // 재시도 때 같은 주(weekId)를 다시 쓰면 메모가 이미 MEMO와 같을 수 있어(동일 문구를
+      // 다시 채우는 case, BUG-012와 같은 종류) 값이 안 바뀌어 autosave가 전혀 안 나간다.
+      // 먼저 비워 실제로 값이 바뀌게 한 뒤 채운다
+      const textarea = page
+        .getByText(name, { exact: true })
+        .locator("xpath=following::textarea[1]");
+      await textarea.fill("");
+      await autosave(page, () => textarea.fill(MEMO));
     }
     // 조은우: 결석 처리 (메모 칸은 결석이면 사라진다, StudentCard.tsx)
     await autosave(page, () =>
