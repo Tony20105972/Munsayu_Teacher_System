@@ -165,10 +165,13 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
     });
   });
 
-  test.fixme("QA-S02 [4/8] 강사: 주간 피드백 - 문장을 쓰고 검사를 통과한 학생을 모두 승인한다", async ({
+  test("QA-S02 [4/8] 강사: 주간 피드백 - 문장을 쓰고 검사를 통과한 학생을 모두 승인한다", async ({
     page,
   }, testInfo) => {
     scenarioState("S02", testInfo).need("weekId");
+    // 학생 8명 × (이동 + 3칸 저장 + 3번 리프레시)라 기본 30초로는 빠듯하다
+    // (BUG-012 조사 중 QA-S03에서 확인한 것과 같은 비율). 60초로 늘림
+    testInfo.setTimeout(60_000);
     await loginAs(page, TEACHER, "/t");
     await timed(page, testInfo, "주간 피드백", () => page.goto("/t/review"));
     await page.waitForURL(/\/t\/review\/[0-9a-f-]{36}/);
@@ -182,8 +185,16 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
     );
 
     for (const name of STUDENTS) {
-      await page.locator("a", { hasText: name }).click();
-      await page.waitForURL(/[?&]student=/);
+      // BUG-012(QA-S03)와 같은 원인: 느슨한 정규식으로 기다리면 이전 학생의 URL에도
+      // 이미 "student="가 있어 전환이 끝나기 전에 통과한다. 링크의 href에서 그 학생의
+      // id를 미리 읽어 "그 학생으로 바뀔 때까지"를 기다린다
+      const link = page.locator("a", { hasText: name });
+      const href = await link.getAttribute("href");
+      const studentId = href?.match(/student=([0-9a-f-]{36})/)?.[1];
+      await link.click();
+      await page.waitForURL(
+        studentId ? new RegExp(`student=${studentId}`) : /[?&]student=/,
+      );
       await autosave(page, () =>
         page.locator("#feedback-strength").fill(STRENGTH),
       );
