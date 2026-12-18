@@ -3,10 +3,10 @@ phase: 5.5
 status: running
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
-session: 9
+session: 10
 started: 2026-12-17 10:14
-updated: 2026-12-18 03:39
-sessionHead: 4bf8dcdf5306cd2c4d15e1f6ac0bc30376a4fa0a
+updated: 2026-12-18 04:31
+sessionHead: 046ebf0903a9bdf16072879630cdc4721745151f
 ---
 # Phase 5.5 실행 상태
 
@@ -20,7 +20,7 @@ sessionHead: 4bf8dcdf5306cd2c4d15e1f6ac0bc30376a4fa0a
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- 2026-12-18 QA 구조 변경: 관점별 55개 → 시나리오 리허설(S01~S05). 옛 목록과 테스트는 docs/qa/legacy, tests/qa/legacy (실행하지 않음). 다음: 작업 3 시나리오 S01을 tests/qa/S01-*.spec.ts로 쓰고 설계 3절 루프대로. 레거시 A.spec의 지점 만들기 흐름은 S01에 가져다 써도 된다
+- 작업3: QA-S01 시나리오(tests/qa/S01-new-semester.spec.ts) 작성, 커밋/푸시함(e376a40). 첫 실행(pnpm qa:e2e -g QA-S01)에서 desktop/mobile 둘 다 같은 단계에서 실패: loginAsQa(teacherEmail) 뒤에도 /t가 아니라 /admin에 머묾(hq_admin 세션 그대로). 같은 page에서 로그아웃 없이 hq_admin -> teacher로 계정을 바꾸면 verifyOtp가 새 세션을 안 만드는 것으로 보임(테스트 설계 문제로 추정, 앱 결함 아직 미확정). 다음 세션: 계정 전환 지점마다 새 BrowserContext를 쓰도록 테스트를 고치거나(hq_admin용 page, teacher용 page 분리) signOut 후 재로그인하도록 helpers/login.ts를 보강하고 다시 QA-S01 돌리기. qa.mjs fail/hold는 원인 확정 전이라 아직 안 남김
 
 ## 막힌 것
 - 없음
@@ -37,3 +37,4 @@ sessionHead: 4bf8dcdf5306cd2c4d15e1f6ac0bc30376a4fa0a
 | 7 | 2026-12-18 02:26 | 2026-12-18 02:51 | 한도 | QA-A13, QA-A13 | 3 | 254k |
 | 8 | 2026-12-18 02:53 | 2026-12-18 03:13 | 한도 | BUG-005, sync 1 | 3 | 235k |
 | 9 | 2026-12-18 03:19 | 2026-12-18 03:39 | 한도 | sync 1 | 4 | 202k |
+| 10 | 2026-12-18 04:15 | 2026-12-18 04:31 | 한도 |  | 1 | 87k→209k |
