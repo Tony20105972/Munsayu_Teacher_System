@@ -53,8 +53,7 @@ async function autosave(page: Page, action: () => Promise<void>) {
 // weekId는 1단계에서 얻어(record/homework/photos/review/send 모두 같은 날짜로 같은 주를 가리킨다) 저장해 두고,
 // 뒤 단계는 직접 DB로 저장 여부를 확인한다(화면 재방문 없이 고정 대기 없이).
 test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
-  // 보류: 어휘 시험 만점 autosave POST가 dev 서버 콜드 스타트 지연으로 10초 안에 안 옴. qa.mjs hold QA-S02 참고
-  test.fixme("QA-S02 [1/8] 강사: 수업 기록 - 전체 학생 메모 저장 + 어휘 시험 만점 입력", async ({
+  test("QA-S02 [1/8] 강사: 수업 기록 - 전체 학생 메모 저장 + 어휘 시험 만점 입력", async ({
     page,
   }, testInfo) => {
     const state = scenarioState("S02", testInfo);

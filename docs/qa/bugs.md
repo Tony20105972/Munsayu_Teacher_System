@@ -69,8 +69,17 @@
 - 재발 방지 테스트: tests/qa/A.spec.ts: QA-A13 주간 피드백, 내보내기 화면에서 주차를 바꿔도 같은 화면에 머문다
 
 ## BUG-007 높음 고침 | QA-S01
+
 - 증상: 로그인 링크 검증이 실패해도 브라우저에 남은 다른 계정 세션으로 들어감 (커밋 표기 BUG-S01-001)
 - 재현: 본사 계정으로 로그인된 브라우저에서 막 초대된 강사의 첫 로그인 링크를 열면 검증이 조용히 실패하고 본사 화면(/admin)에 머문다. 맥에서 qa:dev와 curl 쿠키 파일로 확인 (2026-12-18 세션 11)
 - 원인: `src/app/auth/callback/route.ts`가 verifyOtp, exchangeCodeForSession의 오류를 버리고 그대로 getUser()를 불러, 남아 있던 다른 사람의 세션을 로그인 성공처럼 썼다
 - 수정: 6064a31
 - 재발 방지 테스트: /auth/callback: 검증 실패 시 남은 세션으로 넘어가지 않는다
+
+## BUG-008 높음 열림 | QA-S02
+
+- 증상: 수업 기록(/t/record/<weekId>) 화면에 학생 카드가 하나도 안 뜸(빈 화면). 원인: 점검반1 독해반 학생 8명의 enrollments.start_date가 모두 2026-12-17(수)인데, 현재 실제 주(class_weeks.date=2026-12-14, 월요일 기준 '12월 2주차')로 들어가면 getWeekBoard의 enrolledStudents가 주 시작일(월요일)과 enrollment 시작일을 비교해 그 주를 '등록 전'으로 보고 학생을 모두 빼버리는 것으로 보임(주 중간에 등록한 학생도 그 주엔 전혀 안 보임). 수업 기록, 피드백, 어휘 점수 입력 등 S02 전체 흐름이 이 때문에 막힘
+- 재현: qa-teacher@cosmo.test로 /t/record 방문 → 현재 실제 주(12월 2주차, class_weeks.date=2026-12-14)로 자동 이동 → 학생 카드 영역이 비어 있음(점검반1 독해반 학생 8명의 enrollments.start_date는 모두 2026-12-17)
+- 원인: src/server/lessons/queries.ts의 getWeekBoard → enrolledStudents 쪽 enrollment 날짜 비교 로직 확인 필요(주 시작일과 단순 비교 중인지, 주 범위(월~일) 겹침으로 봐야 하는지)
+- 수정:
+- 재발 방지 테스트:
