@@ -31,9 +31,12 @@ export function assertQaSafe() {
   if (!qaEnv.baseUrl) {
     throw new Error("QA_BASE_URL이 없습니다 (.env.qa.local).");
   }
-  if (!/-git-/.test(qaEnv.baseUrl)) {
+  // Vercel 프로젝트 합치기 이후 자동 git 브랜치 별칭(…-git-…)이 안 붙어, phase-5.5/qa
+  // 브랜치에 고정한 커스텀 별칭(예: munsayu-teacher-qa.vercel.app, Vercel 프로젝트
+  // 설정에서 gitBranch로 묶음)을 함께 인정한다. 둘 다 아니면 운영 주소로 보고 막는다.
+  if (!/-git-|-qa\./.test(qaEnv.baseUrl)) {
     throw new Error(
-      "QA_BASE_URL이 미리보기 브랜치 주소(…-git-…)로 보이지 않습니다. 운영 주소에서는 점검하지 않습니다.",
+      "QA_BASE_URL이 미리보기 브랜치 주소(…-git-… 또는 …-qa.…)로 보이지 않습니다. 운영 주소에서는 점검하지 않습니다.",
     );
   }
 }
