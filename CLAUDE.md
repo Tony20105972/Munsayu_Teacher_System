@@ -10,7 +10,7 @@
 | `/phase N` (또는 "Phase N") | 점검 → 브랜치 → 상태 파일 → 작업 반복(작업마다 커밋, 푸시) → 닫기와 보고서, PR |
 | `/resume` (또는 "이어서") | 상태 파일에서 이어받기. 새 세션의 첫 명령 |
 | `/checkpoint` | 마무리 구간 경고(훅 메시지 "컨텍스트")가 오면 저장하고 세션 끝내기 |
-| `/qa` (또는 "점검") | 점검 Phase: 점검 목록 항목 실행, 실패하면 재현 테스트, 수정, 기록, 재확인 |
+| `/qa` (또는 "점검") | 점검 Phase: 관점 단위로 테스트를 쓰고 미리보기에서 한 번에 돌려 자동 기록(`qa.mjs sync`), 실패는 모아 고치고 한 번만 푸시 |
 | `/phase-close` (또는 "병합") | 완료 기준 확인, 점검 에이전트, 보고서 `docs/reports/phase-N.md`, PR, CI 통과 후 한 번 확인받고 main 병합 |
 | `/db-change` | 스키마 → 생성 → 적용 → 되돌리기 확인 |
 | `/prompt-bump` | 프롬프트 새 버전과 eval 비교 (Phase 9) |
@@ -22,7 +22,7 @@
 - 한도는 `.claude/budget.json` (ADR 0014). 시간이 아니라 컨텍스트 토큰으로 끊는다
   - **마무리** `min(warnTokens 200k, 창의 50%)`: 지금 작업만 끝내고 커밋 → `/checkpoint`. 새 작업 시작 금지
   - **정지** `min(stopTokens 300k, 창의 70%)`: 체크포인트에 필요한 도구(상태 파일, `docs/qa/`, 커밋, 푸시)만 허용. 새 세션에서 `/resume`
-  - **진척 감시** 커밋이나 완료(`state.mjs done/progress`, `qa.mjs pass/fail/hold/fixed`) 없이 12분: 알림만. 빌드, 테스트, CI, 배포 대기 시간은 빼고 잰다
+  - **진척 감시** 커밋이나 완료(`state.mjs done/progress`, `qa.mjs pass/fail/hold/fixed/sync`) 없이 12분: 알림만. 빌드, 테스트, CI, 배포 대기 시간은 빼고 잰다
   - **막힘** 3세션 연속 진척 없음: `state.mjs session-end`가 `blocked`
 - 모델을 바꾸면 훅이 한 번 알린다. `/context`로 창 크기를 보고 `contextWindow`, `calibratedModel`을 맞춘다
 - 작업이 바뀌면 `/clear`. 넓은 검색과 점검 에이전트는 하위 에이전트에게 맡기고 결론만 받는다

@@ -7,11 +7,13 @@
 //   fixed BUG-001 <커밋> "재발 방지 테스트"  고침 → 연결된 항목을 '재확인 필요'로 되돌림
 //   hold QA-A01 "이유나 질문"         보류 (사람 결정이 필요하거나 한 세션에 못 고침)
 //   add A "내용 | 확인: 방법"         관점에 새 항목 추가
+//   sync [관점]                      Playwright 결과(test-results/qa-report.json)로 통과 항목을 자동 기록, 실패만 짧게 보여 줌
+//                                    테스트 제목에 항목 ID(QA-A04)를 넣는다. 미리보기가 지금 커밋을 반영한 뒤(wait-deploy) 돈 결과만 받는다
 // 바꿀 때마다 진행 중인 Phase의 세션 기록에 진척으로 남긴다 (state.mjs progress).
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { rel } from './lib.mjs';
+import { rel, sh } from './lib.mjs';
 
 const [cmd, a, b, c] = process.argv.slice(2);
 const LIST = rel('docs/qa/checklist.md');
@@ -95,6 +97,72 @@ function show(only) {
   else console.log('남은 점검 항목 없음');
 }
 
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'); // 터미널 색 코드
+
+// Playwright json 결과에서 항목 ID별 결과를 모은다. 한 항목에 테스트가 여럿이면(휴대폰, PC 등) 전부 통과해야 통과
+function collectResults(report) {
+  const byId = new Map();
+  const walk = (suite, file) => {
+    const f = suite.file || file;
+    for (const spec of suite.specs || []) {
+      const ids = [...new Set(String(spec.title).match(/QA-[A-Z]\d{2}/g) || [])];
+      for (const t of spec.tests || []) {
+        const last = (t.results || []).at(-1) || {};
+        const err = String(last.error?.message || last.errors?.[0]?.message || '').replace(ANSI, '').split('\n').find((l) => l.trim()) || '';
+        for (const id of ids) {
+          if (!byId.has(id)) byId.set(id, []);
+          byId.get(id).push({ status: t.status, title: spec.title, file: f, project: t.projectName, err: err.trim().slice(0, 160) });
+        }
+      }
+    }
+    for (const s of suite.suites || []) walk(s, f);
+  };
+  for (const s of report.suites || []) walk(s, s.file);
+  return byId;
+}
+
+function sync(only) {
+  const reportPath = rel('test-results/qa-report.json');
+  const deployedPath = rel('test-results/qa-deployed.json');
+  if (!existsSync(reportPath)) fail('test-results/qa-report.json 없음: pnpm qa:e2e를 먼저 돌리세요');
+  if (!existsSync(deployedPath)) fail('배포 확인 기록 없음: node scripts/qa/wait-deploy.mjs를 먼저 돌리세요');
+  // 옛 배포를 보고 통과 처리하지 않게: 확인한 배포가 지금 커밋이고, 결과는 그 확인 뒤에 만들어져야 한다
+  const deployed = JSON.parse(readFileSync(deployedPath, 'utf8'));
+  const head = sh('git rev-parse HEAD');
+  if (deployed.sha !== head) fail(`미리보기가 지금 커밋을 반영하기 전 결과입니다 (배포 ${String(deployed.sha).slice(0, 7)}, 지금 ${head.slice(0, 7)}). wait-deploy 후 다시 돌리세요.`);
+  if (statSync(reportPath).mtimeMs < statSync(deployedPath).mtimeMs) fail('결과가 배포 확인보다 먼저 만들어졌습니다. pnpm qa:e2e를 다시 돌리세요.');
+  const byId = collectResults(JSON.parse(readFileSync(reportPath, 'utf8')));
+  const L = readList();
+  const { bugs } = readBugs();
+  const passed = [];
+  const failed = [];
+  const blocked = [];
+  for (const it of L.items) {
+    if (only && it.sec !== only) continue;
+    const rs = byId.get(it.id);
+    if (!rs) continue;
+    const bad = rs.filter((r) => r.status === 'unexpected');
+    if (rs.every((r) => r.status === 'skipped')) continue;
+    if (bad.length) { failed.push({ it, bad }); continue; }
+    if (it.mark === 'x') continue;
+    const linked = getField(it.rest, '버그').split(', ').filter(Boolean);
+    const open = bugs.filter((b) => linked.includes(b.id) && b.status === '열림');
+    if (open.length) { blocked.push(`${it.id}(${open.map((b) => b.id).join(', ')})`); continue; }
+    const flaky = rs.some((r) => r.status === 'flaky') ? ', 재시도 후 통과' : '';
+    const r0 = rs[0];
+    update(L, it, 'x', setField(it.rest, '결과', `통과 (e2e ${r0.file} › ${r0.title.slice(0, 60)}, ${rs.length}개 실행${flaky}, 배포 ${head.slice(0, 7)})`));
+    passed.push(it.id);
+  }
+  writeList(L);
+  if (passed.length) progress(`sync ${passed.length}`);
+  const pending = L.items.filter((x) => x.mark === ' ' && x.sec !== HUMAN && (!only || x.sec === only) && /e2e/.test(getField(x.rest, '확인')) && !byId.has(x.id)).map((x) => x.id);
+  console.log(`통과 기록: ${passed.length ? passed.join(', ') : '없음'}`);
+  for (const { it, bad } of failed) console.log(`실패 ${it.id} [${bad.map((b) => b.project).join(', ')}] ${bad[0].err || bad[0].title}`);
+  if (blocked.length) console.log(`테스트는 통과했지만 열린 버그가 있어 보류: ${blocked.join(', ')} → fixed로 닫으면 다음 sync에서 통과`);
+  if (pending.length) console.log(`e2e 확인인데 테스트가 아직 없음: ${pending.join(', ')}`);
+  if (failed.length) console.log(`실패 ${failed.length}개: 증상을 보고 qa.mjs fail로 기록한 뒤 한꺼번에 고친다`);
+}
+
 switch (cmd) {
   case undefined:
   case 'show': show(a); break;
@@ -161,5 +229,6 @@ switch (cmd) {
     writeList(L); progress(id);
     console.log(`ok: ${id} 추가`); break;
   }
-  default: fail('사용: show [관점] | pass ID "증거" | fail ID "증상" [높음|중간|낮음] | fixed BUG-NNN 커밋 "테스트" | hold ID "이유" | add 관점 "내용 | 확인: 방법"');
+  case 'sync': sync(a); break;
+  default: fail('사용: show [관점] | pass ID "증거" | fail ID "증상" [높음|중간|낮음] | fixed BUG-NNN 커밋 "테스트" | hold ID "이유" | add 관점 "내용 | 확인: 방법" | sync [관점]');
 }

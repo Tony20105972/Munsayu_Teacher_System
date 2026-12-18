@@ -83,7 +83,7 @@ export const SLOW =
   /\b(pnpm\s+(verify|test|build|screens|db:\w+|qa\S*)|playwright|next\s+build|gh\s+(pr\s+checks|run\s+(watch|view))|scripts\/qa\/|sleep\s+\d|vercel\b)/;
 // 진척으로 치는 명령: 커밋(체크포인트 제외), 상태 파일의 완료와 점검 항목 기록
 export const PROGRESS =
-  /(\bgit\s+commit\b(?![^\n]*체크포인트)|scripts\/agent\/state\.mjs\s+(done|progress)\b|scripts\/agent\/qa\.mjs\s+(pass|fail|hold|fixed)\b)/;
+  /(\bgit\s+commit\b(?![^\n]*체크포인트)|scripts\/agent\/state\.mjs\s+(done|progress)\b|scripts\/agent\/qa\.mjs\s+(pass|fail|hold|fixed|sync)\b)/;
 
 // /context가 보여 주는 "지금 창에 들어있는 토큰"과 같은 정의: 캐시 포함 입력 토큰 합.
 // output_tokens(이번 응답이 만든 토큰)은 다음 차례 입력에 포함될 때 input/cache 쪽에 다시 잡히므로 더하지 않는다.

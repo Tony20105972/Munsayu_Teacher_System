@@ -81,9 +81,11 @@
 - 멈춤 항목 질문은 자동 실행에서는 `blocked`가 된다. 답을 `answers.md`에 적고 다시 실행
 
 ## 6. 점검 루프 (점검 Phase, `/qa`)
-점검 Phase의 관점 작업은 점검 목록(`docs/qa/checklist.md`)의 항목 단위로 돈다. 원본은 `docs/plan/phases/phase-5.5-qa.md` 3절.
-1. `node scripts/agent/qa.mjs show <관점>`: 열린 버그 먼저, 없으면 다음 항목
-2. 실행 → 통과면 `qa.mjs pass`, 실패면 `qa.mjs fail`(버그 생성)
-3. 실패는 같은 세션에서: 재현 테스트 → 수정 → `pnpm verify:fast` → 커밋, 푸시 → `qa.mjs fixed`(재발 방지 테스트 필수) → 미리보기 배포 반영을 기다려 다시 실행 → `pass`
-4. 못 고치거나 물어야 하면 `qa.mjs hold` + `answers.md` 질문, 다음 항목
-5. 관점이 '끝'이면 `state.mjs done`. 높음 버그를 고친 관점이면 PR을 열고 CI 통과 뒤 병합을 한 번 묻는다 (`--merge`, 브랜치 유지)
+점검 Phase의 관점 작업은 **관점 단위로** 돈다. 항목마다 배포를 기다리지 않는다. 원본은 `docs/plan/phases/phase-5.5-qa.md` 3절.
+1. 쓰기: 관점의 e2e 항목을 테스트로 쓴다 (제목은 항목 ID로 시작). e2e가 아닌 항목은 하위 에이전트 여러 개에 동시에 맡긴다
+2. 돌리기: 배포 반영 확인(wait-deploy) → 관점 전체를 병렬로 실행 → `qa.mjs sync`가 통과를 자동 기록하고 실패만 보여 준다
+3. 모아서 고치기: 실패마다 `qa.mjs fail` → 버그마다 재현 테스트, 수정, `pnpm verify:fast`, 커밋, `qa.mjs fixed`(재발 방지 테스트 필수) → 한 번만 푸시 → 실패했던 항목만 2를 다시
+4. 두 번 고쳐도 안 되거나 물어야 하면 `qa.mjs hold` + `answers.md` 질문
+5. 닫기: 끝낸 관점 전체를 회귀로 한 번 돌리고 `state.mjs done`. 높음 버그를 고친 관점이면 PR을 열고 CI 통과 뒤 병합을 한 번 묻는다 (`--merge`, 브랜치 유지)
+
+미리보기 자체가 깨지는 버그만 바로 고친다. 세션 여러 개를 동시에 돌리지 않는다.

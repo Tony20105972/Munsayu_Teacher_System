@@ -5,10 +5,18 @@ assertQaSafe();
 
 export default defineConfig({
   testDir: "tests/qa",
+  // 미리보기(원격) 대상이라 기다림이 대부분이다: 병렬로 돌린다.
+  // 데이터를 바꾸는 사양은 파일 안에서 test.describe.configure({ mode: "serial" })로 묶고, 자기 몫의 점검 데이터만 쓴다.
   fullyParallel: true,
+  workers: 4,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  reporter: "list",
+  // 한 번 재시도: 네트워크 흔들림과 진짜 실패를 가른다 (재시도 후 통과는 qa.mjs sync가 '재시도 후 통과'로 적는다)
+  retries: 1,
+  // line은 실패만 길게 보여 준다. json은 qa.mjs sync가 읽어 점검 목록에 기록한다
+  reporter: [
+    ["line"],
+    ["json", { outputFile: "test-results/qa-report.json" }],
+  ],
   use: {
     baseURL: qaEnv.baseUrl,
     extraHTTPHeaders: qaBypassHeaders(),
@@ -17,7 +25,9 @@ export default defineConfig({
   // 미리보기 배포를 대상으로 한다. 로컬 개발 서버를 띄우지 않는다 (webServer 없음)
   projects: [
     {
+      // 휴대폰 폭은 화면 관점(QA-C)과 @mobile 태그(학부모 리포트 등)만. 나머지 관점은 PC 한 번이면 된다
       name: "mobile",
+      grep: /QA-C\d{2}|@mobile/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 390, height: 844 },

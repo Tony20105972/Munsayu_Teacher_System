@@ -4,10 +4,12 @@
 
 | 파일 | 내용 | 고치는 법 |
 |---|---|---|
-| `docs/qa/checklist.md` | 관점별 점검 항목과 결과 | `node scripts/agent/qa.mjs` (`show`, `pass`, `fail`, `hold`, `add`) |
+| `docs/qa/checklist.md` | 관점별 점검 항목과 결과 | `node scripts/agent/qa.mjs` (`show`, `pass`, `fail`, `hold`, `add`, `sync`) |
 | `docs/qa/bugs.md` | 찾은 버그, 원인, 수정 커밋, 재발 방지 테스트 | `qa.mjs fail`이 만들고 `qa.mjs fixed`가 닫음. 재현, 원인 줄은 직접 |
 
 규칙
+- e2e 테스트 제목은 항목 ID로 시작한다 (`QA-A04 …`). `qa.mjs sync`가 Playwright 결과에서 통과 항목을 찾아 자동으로 기록한다
+- sync는 미리보기가 지금 커밋을 반영한 뒤(`wait-deploy`) 돈 결과만 받는다. 옛 배포를 보고 통과 처리하지 않는다
 - 버그는 재발 방지 테스트가 있어야 닫힌다 (`qa.mjs fixed`가 강제)
 - 열린 버그가 있는 항목은 통과로 표시할 수 없다
 - 공개 저장소다. 학생 이름, 전화번호, 메모 원문, 운영 토큰을 적지 않는다 (`qa.mjs`가 실제처럼 보이는 번호를 거부)
