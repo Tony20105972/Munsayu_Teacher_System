@@ -13,7 +13,15 @@ import type { Role, Staff } from "./types";
 // 검증한 이메일을 헤더로 받으면 여기서 다시 getUser()를 부르지 않는다.
 // 이 헤더가 없는 요청(예: "/")에서는 그대로 직접 검증한다
 export async function getVerifiedEmail(): Promise<string | null> {
-  const verified = (await headers()).get("x-verified-staff-email");
+  const h = await headers();
+  const verified = h.get("x-verified-staff-email");
+  console.log(
+    JSON.stringify({
+      evt: "debug-bug004",
+      hasHeader: verified !== null,
+      headerEmpty: verified === "",
+    }),
+  );
   if (verified !== null) {
     return verified || null;
   }
@@ -22,6 +30,9 @@ export async function getVerifiedEmail(): Promise<string | null> {
   const {
     data: { user },
   } = await time("auth:getUser", () => supabase.auth.getUser());
+  console.log(
+    JSON.stringify({ evt: "debug-bug004-fallback", hasUser: !!user }),
+  );
   return user?.email ?? null;
 }
 
@@ -39,6 +50,14 @@ export const getCurrentStaff = cache(async (): Promise<Staff | null> => {
       .limit(1),
   );
 
+  console.log(
+    JSON.stringify({
+      evt: "debug-bug004-staff",
+      found: !!row,
+      active: row?.active ?? null,
+      role: row?.role ?? null,
+    }),
+  );
   if (!row || !row.active) {
     return null;
   }
