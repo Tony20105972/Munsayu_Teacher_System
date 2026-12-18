@@ -29,3 +29,11 @@
 - 원인: 2026-12-16 커밋 6ca4f8f(강사 초대 지점 선택 제외)와 a66eebe(되돌림)에서 마이그레이션 0005, 0006을 만들고 저장소에 커밋했지만, 점검 DB(운영과 같은 프로젝트, 아직 실제 데이터 없음)에는 `pnpm db:migrate`를 돌리지 않고 Phase 5.5 점검으로 넘어갔다
 - 수정: ae49d2a
 - 재발 방지 테스트: tests/qa/E.spec.ts: 점검 DB에 적용된 마이그레이션 수가 drizzle/meta/_journal.json의 항목 수와 같다
+
+## BUG-004 중간 열림 | QA-A01
+
+- 증상: 본사가 지점 만들기 폼을 제출하면 오류 문구도 없이 /admin/branches로 조용히 돌아가고, 지점이 DB에 실제로는 생성되지 않는다 (지점장/강사 초대도 같은 흐름이라 못 넘어감)
+- 재현: `tests/qa/A.spec.ts` (qa-hq로 로그인 → `/admin/branches`에서 지점 추가 폼 제출) → URL은 `/admin/branches`로 깨끗하게 돌아가고 화면에 오류 문구도 없지만, 새 지점이 목록에 없음. 미리보기 DB를 직접 조회(`select * from app.branches order by created_at desc`)해도 새 행이 없어 서버 액션이 실제로는 아무것도 저장하지 않은 것으로 확인됨. Vercel 런타임 로그(`get_runtime_logs`, 같은 시간대)에도 오류 기록이 없어 어딘가에서 예외가 조용히 삼켜지는 것으로 보임
+- 원인(확인 필요, 다음 세션에서 이어서): `src/app/(admin)/admin/branches/actions.ts`의 `createBranchAction`이 `try { await createBranch(...) } catch (error) { failure = errorMessage(error) }` 뒤 `if (failure) redirect(...)`로만 오류를 보여 주는데, 이 `errorMessage`는 `staff/actions.ts`와 달리 `PostgresError`의 `constraint_name`을 가로채는 처리가 없어 `error instanceof Error ? error.message : "오류가 발생했습니다."`만 쓴다. `error.message`가 빈 문자열이거나 falsy인 예외(예: Next.js `notFound()`가 던지는 제어 흐름용 예외)가 여기서 던져지면 `failure`가 `""`/`null`로 평가돼 `if (failure)` 분기를 타지 않고 그대로 성공한 것처럼 `redirect("/admin/branches")`로 빠진다 — 같은 이름 중복(`branches_name_unique`) 오류도 이 `errorMessage`가 원문 그대로 보여줄 위험이 있어 (C04와도 겹침) 함께 고쳐야 한다. 다음 세션에서 `requireHqAdmin`이 실제로 `notFound()`를 던지는지, 아니면 다른 예외(예: `audit()` 내부 오류)인지 서버 로그/디버그 출력으로 먼저 확정할 것
+- 수정:
+- 재발 방지 테스트: tests/qa/A.spec.ts (현재는 재현 테스트라 실패 상태 — 고치면 통과해야 함)
