@@ -3,10 +3,10 @@ phase: 5.5
 status: running
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
-session: 10
+session: 11
 started: 2026-12-17 10:14
-updated: 2026-12-18 04:31
-sessionHead: 046ebf0903a9bdf16072879630cdc4721745151f
+updated: 2026-12-18 05:13
+sessionHead: 5fa700e42e0de49bf3e736064eda74f2be6b2854
 ---
 # Phase 5.5 실행 상태
 
@@ -20,7 +20,7 @@ sessionHead: 046ebf0903a9bdf16072879630cdc4721745151f
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- 작업3: QA-S01 시나리오(tests/qa/S01-new-semester.spec.ts) 작성, 커밋/푸시함(e376a40). 첫 실행(pnpm qa:e2e -g QA-S01)에서 desktop/mobile 둘 다 같은 단계에서 실패: loginAsQa(teacherEmail) 뒤에도 /t가 아니라 /admin에 머묾(hq_admin 세션 그대로). 같은 page에서 로그아웃 없이 hq_admin -> teacher로 계정을 바꾸면 verifyOtp가 새 세션을 안 만드는 것으로 보임(테스트 설계 문제로 추정, 앱 결함 아직 미확정). 다음 세션: 계정 전환 지점마다 새 BrowserContext를 쓰도록 테스트를 고치거나(hq_admin용 page, teacher용 page 분리) signOut 후 재로그인하도록 helpers/login.ts를 보강하고 다시 QA-S01 돌리기. qa.mjs fail/hold는 원인 확정 전이라 아직 안 남김
+- 작업3 계속: QA-S01에서 진짜 앱 결함(BUG-S01-001) 찾아 고침 — /auth/callback이 verifyOtp 오류를 버려, 브라우저에 다른 계정 세션이 남아 있으면 새 로그인 실패가 그 계정 화면으로 조용히 들어갔다. qa:dev+qa:local로 맥 재현(curl 쿠키잭 테스트로 확정) 후 route.ts에 오류 확인 추가, 커밋 6064a31 푸시함. 같이 발견한 테스트 자체 문제 3개도 고침: 저장 버튼 선택자가 두 개에 걸림, 명단 올리기로 만든 반은 학년이 비어 저장 막힘, 반 수정 저장은 목록이 아니라 같은 수정 화면으로 돌아감(테스트가 틀린 URL을 기대). 다음 세션: QA-S01이 아직 안 끝남 — 반 이름을 고친 뒤 /admin/classes 목록에서 새 이름 셀을 못 찾음(최신 실패: test-results/artifacts의 S01 desktop 디렉터리). 리허설 반복으로 쌓인 옛 반 데이터 때문에 목록이 페이지네이션됐거나 다른 정렬로 안 보이는 것으로 의심됨 — 목록 쿼리/페이지 UI를 먼저 보고, 필요하면 이름으로 찾아가거나 정렬을 명시. qa:dev 로컬 서버(localhost:3100, pid는 세션 종료 시 끊김)와 qa:local 실행 로그는 /tmp/s01-run*.log. qa.mjs fail/hold는 이번에도 아직 안 남김(원인 조사 중이라).
 
 ## 막힌 것
 - 없음
@@ -38,3 +38,4 @@ sessionHead: 046ebf0903a9bdf16072879630cdc4721745151f
 | 8 | 2026-12-18 02:53 | 2026-12-18 03:13 | 한도 | BUG-005, sync 1 | 3 | 235k |
 | 9 | 2026-12-18 03:19 | 2026-12-18 03:39 | 한도 | sync 1 | 4 | 202k |
 | 10 | 2026-12-18 04:15 | 2026-12-18 04:31 | 한도 |  | 1 | 87k→209k |
+| 11 | 2026-12-18 04:51 |  |  |  |  |  |
