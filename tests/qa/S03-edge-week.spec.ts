@@ -1,0 +1,353 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import ExcelJS from "exceljs";
+import postgres from "postgres";
+import { expect, test, type Page } from "@playwright/test";
+import { qaBypassHeaders, qaEnv } from "../../scripts/qa/env.mjs";
+import { loginAs } from "./helpers/steps";
+import { timed } from "./helpers/measure";
+import { saveArtifact, uniq } from "./helpers/rehearsal";
+import { scenarioState } from "./helpers/steps";
+
+const fixture = (name: string) =>
+  path.join(process.cwd(), "fixtures", "qa", name);
+const TEACHER2 = "qa-teacher2@cosmo.test";
+
+// 점검반2(qa-teacher2)의 까다로운 학생 구성(scripts/qa/seed.ts): 강민서(동명이인 B, class1에도 같은 이름 있음),
+// 윤도현, 임채원(exportSample), 한지우(보호자 번호 없음), 오서준(휴원/paused), 조은우(이번 시나리오에서 결석 처리), 홍시우
+const DUPLICATE_NAME_STUDENT = "강민서";
+const DUPLICATE_NAME_PHONE = "01000000108"; // class2(동명이인 B). class1의 같은 이름은 01000000107
+const NO_CONTACT_STUDENT = "한지우";
+const PAUSED_STUDENT = "오서준";
+const ABSENT_STUDENT = "조은우";
+const FEEDBACK_STUDENTS = [
+  "강민서",
+  "윤도현",
+  "임채원",
+  "한지우",
+  "오서준",
+  "홍시우",
+]; // 조은우는 결석 처리해 피드백 작성 대상에서 뺀다
+
+// 달이 바뀌는 주: weekLabel(src/lib/date.ts)은 Math.ceil(day/7)이라 30일은 5주차가 된다.
+// 점검반2 요일은 수요일(weekday 3)이고 2026-12-30은 수요일이라 그 반의 실제 수업일과 맞는다
+const TARGET_DATE = "2026-12-30";
+const EXPECTED_LABEL = "12월 5주차";
+
+const MEMO = "수업에 적극적으로 참여했습니다.";
+const STRENGTH = "책에서 근거를 찾아 설명했습니다.";
+const IMPROVE = "답을 쓸 때 문장을 조금 더 길게 씁니다.";
+const COMMENT =
+  "이번 주 수업에서 집중해서 참여했습니다. 다음 주도 이어가면 좋겠습니다.";
+
+// 서버 액션(디바운스 자동저장)이 끝날 때까지 고정 대기 없이 그 경로로 오는 POST 응답을 기다린다
+async function autosave(page: Page, action: () => Promise<void>) {
+  const pathname = new URL(page.url()).pathname;
+  const waitResponse = page.waitForResponse(
+    (res) =>
+      res.request().method() === "POST" &&
+      new URL(res.url()).pathname === pathname,
+    { timeout: 10_000 },
+  );
+  await action();
+  await waitResponse;
+}
+
+async function waitHydrated(page: Page) {
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector("h1");
+      return !!el && Object.keys(el).some((k) => k.startsWith("__react"));
+    },
+    undefined,
+    { timeout: 15_000 },
+  );
+}
+
+// 화면마다 "주차 선택" combobox가 같은 주(TARGET_DATE)를 가리키고 라벨이 같은지 확인한다
+async function expectWeekLabel(page: Page) {
+  const combo = page.getByRole("combobox", { name: "주차 선택" });
+  await expect(combo).toHaveValue(TARGET_DATE);
+  await expect(combo.locator(`option[value="${TARGET_DATE}"]`)).toHaveText(
+    EXPECTED_LABEL,
+  );
+}
+
+// QA-S03 까다로운 한 주. 덮음: A12, D04, D06~D08.
+// qa-teacher2@cosmo.test(class2, 점검반2 논리반)로 결석생/번호없는학생/동명이인/휴원생이 섞인 반을 S02와 같은 흐름으로 돌리되,
+// 달이 바뀌는 주(2026-12-30 → 12월 5주차)로 들어가 주차 이름이 화면/미리보기/엑셀 어디서나 같은지, 제외 사유가 맞는지 본다.
+// BUG-011(링크 취소 UI 없음)은 이 Phase에서 만들지 않기로 했으므로 마지막 단계는 revokedAt을 DB에 직접 세팅해 만료 화면만 확인한다.
+test.describe.serial("QA-S03 까다로운 한 주", () => {
+  test("QA-S03 [1/7] 강사: 수업 기록 - 달이 바뀌는 주로 이동, 메모 저장, 결석 처리", async ({
+    page,
+  }, testInfo) => {
+    const state = scenarioState("S03", testInfo);
+    state.reset({});
+    await loginAs(page, TEACHER2, "/t");
+    await timed(page, testInfo, "수업 기록(달 경계 주)", async () => {
+      await page.goto(`/t/record?date=${TARGET_DATE}`);
+      await page.waitForURL(/\/t\/record\/[0-9a-f-]{36}$/);
+    });
+    const weekId = new URL(page.url()).pathname.split("/").pop()!;
+    state.save({ weekId });
+    await waitHydrated(page);
+    await expectWeekLabel(page);
+
+    for (const name of FEEDBACK_STUDENTS) {
+      await autosave(page, () =>
+        page
+          .getByText(name, { exact: true })
+          .locator("xpath=following::textarea[1]")
+          .fill(MEMO),
+      );
+    }
+    // 조은우: 결석 처리 (메모 칸은 결석이면 사라진다, StudentCard.tsx)
+    await autosave(page, () =>
+      page
+        .getByText(ABSENT_STUDENT, { exact: true })
+        .locator("xpath=following::button[normalize-space()='결석'][1]")
+        .click(),
+    );
+    await expect(
+      page
+        .getByText(ABSENT_STUDENT, { exact: true })
+        .locator("xpath=following::p[1]"),
+    ).toContainText("리포트를 보내지 않고");
+
+    const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
+    const rows = await sql<
+      { name: string; memo: string; attendance: string }[]
+    >`
+      select s.name, lr.memo, lr.attendance from app.lesson_records lr
+      join app.students s on s.id = lr.student_id
+      where lr.class_week_id = ${weekId}
+    `;
+    await sql.end();
+    expect(rows.length).toBe(FEEDBACK_STUDENTS.length + 1);
+    for (const row of rows) {
+      if (row.name === ABSENT_STUDENT) {
+        expect(row.attendance).toBe("absent");
+      } else {
+        expect(row.memo).toBe(MEMO);
+      }
+    }
+  });
+
+  test("QA-S03 [2/7] 강사: 과제 - 반 공통 과제를 추가한다", async ({
+    page,
+  }, testInfo) => {
+    scenarioState("S03", testInfo).need("weekId");
+    const title = uniq("점검 과제(S03)");
+    await loginAs(page, TEACHER2, "/t");
+    await timed(page, testInfo, "과제 관리", () => page.goto("/t/homework"));
+    await waitHydrated(page);
+    const input = page.getByPlaceholder(/과제 추가/);
+    await input.fill(title);
+    await input.press("Enter");
+    await expect(page.getByText(title)).toBeVisible();
+  });
+
+  test("QA-S03 [3/7] 강사: 사진 - 동명이인 학생(강민서)을 지정해 첨삭본을 올린다", async ({
+    page,
+  }, testInfo) => {
+    const s = scenarioState("S03", testInfo).need("weekId");
+    await loginAs(page, TEACHER2, "/t");
+    await timed(page, testInfo, "원고와 사진", () => page.goto("/t/photos"));
+    await waitHydrated(page);
+
+    await page.getByRole("button", { name: "첨삭본" }).click();
+    await page.getByRole("button", { name: "2 첨삭" }).click();
+    await page
+      .getByLabel("학생 (반 전체 자료는 비워 두기)")
+      .selectOption({ label: DUPLICATE_NAME_STUDENT });
+    await page
+      .getByLabel("파일 선택 (여러 장)")
+      .setInputFiles(fixture("photo-correction.sample.jpg"));
+    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible();
+
+    // 사진이 class1의 동명이인(전화 107)이 아니라 class2의 강민서(전화 108)에 붙었는지 DB로 확인
+    const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
+    const rows = await sql<{ phone: string | null }[]>`
+      select g.phone from app.media_assets ma
+      join app.students s on s.id = ma.student_id
+      left join app.guardians g on g.student_id = s.id
+      where ma.class_week_id = ${s.weekId} and s.name = ${DUPLICATE_NAME_STUDENT}
+    `;
+    await sql.end();
+    expect(rows.length).toBe(1);
+    expect(rows[0]!.phone).toBe(DUPLICATE_NAME_PHONE);
+  });
+
+  test("QA-S03 [4/7] 강사: 주간 피드백 - 결석/휴원이 섞인 학생을 모두 쓰고 승인한다", async ({
+    page,
+  }, testInfo) => {
+    const s = scenarioState("S03", testInfo).need("weekId");
+    await loginAs(page, TEACHER2, "/t");
+    await timed(page, testInfo, "주간 피드백", () =>
+      page.goto(`/t/review/${s.weekId}`),
+    );
+    await page.waitForURL(/\/t\/review\/[0-9a-f-]{36}/);
+    await waitHydrated(page);
+    await expectWeekLabel(page);
+
+    // 결석 처리된 학생은 "결석 (제외)"로 표시되고 작성 대상에서 빠진다
+    await expect(
+      page.getByRole("link", { name: new RegExp(`^${ABSENT_STUDENT} `) }),
+    ).toContainText("결석");
+
+    for (const name of FEEDBACK_STUDENTS) {
+      await page.locator("a", { hasText: name }).click();
+      await page.waitForURL(/[?&]student=/);
+      await autosave(page, () =>
+        page.locator("#feedback-strength").fill(STRENGTH),
+      );
+      await autosave(page, () =>
+        page.locator("#feedback-improve").fill(IMPROVE),
+      );
+      await autosave(page, () =>
+        page.locator("#feedback-comment").fill(COMMENT),
+      );
+      await expect(page.getByText("검사를 모두 통과했습니다")).toBeVisible();
+      if (name === DUPLICATE_NAME_STUDENT) {
+        const smsPreview = page
+          .getByText("학부모 휴대폰 미리보기 (클래스데이 LMS)")
+          .locator("xpath=following::pre[1]");
+        await expect(smsPreview).toContainText(STRENGTH);
+        await expect(smsPreview).toContainText(EXPECTED_LABEL);
+        saveArtifact("S03", "sms-preview.txt", await smsPreview.innerText());
+      }
+    }
+
+    await page.getByRole("button", { name: "검사 통과 모두 승인" }).click();
+    for (const name of FEEDBACK_STUDENTS) {
+      await expect(page.locator("a", { hasText: name })).toContainText(
+        "승인됨",
+      );
+    }
+  });
+
+  test("QA-S03 [5/7] 강사: 엑셀 - 번호 없는 학생 제외 사유, 동명이인 행, 주차 라벨을 확인한다", async ({
+    page,
+  }, testInfo) => {
+    const state = scenarioState("S03", testInfo);
+    const s = state.need("weekId");
+    await loginAs(page, TEACHER2, "/t");
+    await timed(page, testInfo, "내보내기와 발송", () =>
+      page.goto(`/t/send/${s.weekId}`),
+    );
+    await expectWeekLabel(page);
+
+    // 보호자 번호가 없는 학생은 "이름(연락처 없음)"으로 제외 목록에 뜬다
+    await expect(
+      page.getByText(`${NO_CONTACT_STUDENT}(연락처 없음)`),
+    ).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("link", { name: "클래스데이용 엑셀 내려받기" }).click(),
+    ]);
+    const savedPath = testInfo.outputPath("classday-weekly.xlsx");
+    await download.saveAs(savedPath);
+    saveArtifact("S03", "classday-weekly.xlsx", readFileSync(savedPath));
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(savedPath);
+    const sheet = workbook.getWorksheet("SMS수신자");
+    if (!sheet) throw new Error("SMS수신자 시트가 없습니다");
+
+    let focusRow: ExcelJS.Row | undefined;
+    let noContactRow: ExcelJS.Row | undefined;
+    let pausedRow: ExcelJS.Row | undefined;
+    for (let r = 5; r <= sheet.rowCount; r++) {
+      const row = sheet.getRow(r);
+      const name = row.getCell("D").text;
+      if (name === DUPLICATE_NAME_STUDENT) focusRow = row;
+      if (name === NO_CONTACT_STUDENT) noContactRow = row;
+      if (name === PAUSED_STUDENT) pausedRow = row;
+    }
+    if (!focusRow)
+      throw new Error(`엑셀에서 ${DUPLICATE_NAME_STUDENT} 행을 못 찾음`);
+    expect(focusRow.getCell("A").text).toBe(`${DUPLICATE_NAME_STUDENT} 보호자`);
+    expect(String(focusRow.getCell("B").text).replace(/-/g, "")).toBe(
+      DUPLICATE_NAME_PHONE,
+    );
+    expect(focusRow.getCell("F").text).toBe(EXPECTED_LABEL);
+
+    // 보호자 번호가 없는 학생은 엑셀에 아예 행이 없어야 한다(제외 사유: 연락처 없음)
+    expect(noContactRow).toBeUndefined();
+
+    // 휴원(paused) 학생이 엑셀에 포함되는지는 아직 정해진 바가 없다 — classifyStudents가
+    // students.status를 보지 않아(BUG-011 조사 중 발견) 포함될 가능성이 높다. 결과를 그대로 기록해 둔다
+    saveArtifact(
+      "S03",
+      "paused-student-export-note.txt",
+      pausedRow
+        ? `휴원 학생 ${PAUSED_STUDENT}이 엑셀에 포함됨(row ${pausedRow.number}) — 상태 필터링 여부 확인 필요`
+        : `휴원 학생 ${PAUSED_STUDENT}이 엑셀에서 제외됨`,
+    );
+
+    const link = focusRow.getCell("L").text;
+    const token = new URL(link).pathname.split("/").pop();
+    if (!token) throw new Error(`링크에서 토큰을 못 찾음: ${link}`);
+    state.save({ token, studentName: DUPLICATE_NAME_STUDENT });
+  });
+
+  test("QA-S03 [6/7] 학부모: 엑셀 링크로 리포트를 열고, 강사는 보낸 리포트 목록에서 같은 라벨을 본다", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const s = scenarioState("S03", testInfo).need("token", "studentName");
+    const anonContext = await browser.newContext({
+      baseURL: qaEnv.baseUrl,
+      extraHTTPHeaders: qaBypassHeaders(),
+    });
+    const parentPage = await anonContext.newPage();
+    await parentPage.goto(`/r/${s.token}`);
+    await expect(
+      parentPage.getByText("열람 기간이 지난 리포트입니다"),
+    ).toHaveCount(0);
+    await expect(parentPage.getByText(STRENGTH)).toBeVisible();
+    const shot = await parentPage.screenshot({ fullPage: true });
+    saveArtifact("S03", "parent-report.png", shot);
+    await anonContext.close();
+
+    await loginAs(page, TEACHER2, "/t");
+    await page.goto("/t/students");
+    await waitHydrated(page);
+    await page.getByRole("row", { name: new RegExp(s.studentName) }).click();
+    await expect(page.getByText("보낸 리포트")).toBeVisible();
+    await expect(page.getByText(EXPECTED_LABEL)).toBeVisible();
+  });
+
+  test("QA-S03 [7/7] 강사: 링크를 DB로 취소(revokedAt)하고 만료 화면을 확인한다", async ({
+    browser,
+  }, testInfo) => {
+    const s = scenarioState("S03", testInfo).need(
+      "weekId",
+      "token",
+      "studentName",
+    );
+
+    // BUG-011: 링크 취소 UI/서버 액션이 production에 없어, 범위 밖으로 두고 DB에 직접 revokedAt을 세팅한다
+    const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
+    const result = await sql`
+      update app.share_links set revoked_at = now()
+      where target_type = 'weekly'
+        and student_id = (select id from app.students where name = ${s.studentName} limit 1)
+      returning id
+    `;
+    await sql.end();
+    expect(result.length).toBeGreaterThan(0);
+
+    const anonContext = await browser.newContext({
+      baseURL: qaEnv.baseUrl,
+      extraHTTPHeaders: qaBypassHeaders(),
+    });
+    const page = await anonContext.newPage();
+    await page.goto(`/r/${s.token}`);
+    await expect(page.getByText("열람 기간이 지난 리포트입니다")).toBeVisible();
+    const shot = await page.screenshot({ fullPage: true });
+    saveArtifact("S03", "parent-report-expired.png", shot);
+    await anonContext.close();
+  });
+});
