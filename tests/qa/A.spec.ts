@@ -10,7 +10,7 @@ import { loginAsQa } from "./helpers/login";
 //
 // BUG-004: 지점 만들기가 오류도 없이 조용히 아무 일도 안 한다 (docs/qa/bugs.md).
 // 아래는 재현 테스트라 지금은 실패가 정상이다. 고치면 이 주석과 함께 다시 확인한다.
-test("본사가 지점을 만들고 지점장과 강사를 초대한다. 같은 이름 지점은 오류 문구로 막힌다", async ({
+test("QA-A01 본사가 지점을 만들고 지점장과 강사를 초대한다. 같은 이름 지점은 오류 문구로 막힌다", async ({
   page,
 }) => {
   const suffix = randomUUID().slice(0, 8);
