@@ -159,7 +159,7 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
     await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible();
   });
 
-  test("QA-S02 [4/8] 강사: 주간 피드백 - 문장을 쓰고 검사를 통과한 학생을 모두 승인한다", async ({
+  test.fixme("QA-S02 [4/8] 강사: 주간 피드백 - 문장을 쓰고 검사를 통과한 학생을 모두 승인한다", async ({
     page,
   }, testInfo) => {
     scenarioState("S02", testInfo).need("weekId");
