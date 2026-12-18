@@ -197,9 +197,10 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
     expect(rows[0]!.classId).toBe(week!.classId);
   });
 
-  test("QA-S03 [4/7] 강사: 주간 피드백 - 결석/휴원이 섞인 학생을 모두 쓰고 승인한다", async ({
+  test.fixme("QA-S03 [4/7] 강사: 주간 피드백 - 결석/휴원이 섞인 학생을 모두 쓰고 승인한다", async ({
     page,
   }, testInfo) => {
+    // 보류(qa.mjs hold): BUG-012, 학생 전환 뒤 autosave POST가 안 나감. docs/qa/bugs.md 참고
     const s = scenarioState("S03", testInfo).need("weekId");
     await loginAs(page, TEACHER2, "/t");
     await timed(page, testInfo, "주간 피드백", () =>

@@ -111,3 +111,11 @@
 - 원인: 애초에 구현되지 않음(서버 함수만 먼저 만들어 두고 화면 연결이 빠짐) — 버그라기보다 미완성 기능
 - 수정: 이번 Phase(5.5)는 "하지 않는 것: 새 기능, 화면 개편"이라 여기서 만들지 않음. docs/plan/backlog.md에 적어 화면 설계가 필요한 다음 Phase(6 관리자 화면 또는 /t/send 개선)로 넘김. QA-S03의 "링크 취소 후 만료 화면" 단계는 revokedAt을 DB에 직접 세팅해 /r/[token]의 만료 화면 렌더링만 확인(취소 버튼 클릭 자체는 범위 밖으로 둠)
 - 재발 방지 테스트: tests/qa/S03-edge-week.spec.ts의 만료 화면 단계. 실제 취소 UI가 생기면 그 버튼 클릭으로 바꿔야 함
+
+## BUG-012 중간 보류 | QA-S03
+
+- 증상: 주간 피드백에서 학생을 1명(강민서, 모든 칸 저장 성공) 쓴 뒤 다음 학생(윤도현)으로 넘어가면 autosave POST가 서버에 전혀 안 옴(10초 타임아웃). qa-dev.log 확인: 2번째 학생 GET 이동만 찍히고 그 뒤 POST 없음. BUG-010과 같은 계열(학생 전환 시 자동저장 꼬임)이나 BUG-010의 최신 메모는 '사진 올리기 strict-mode, 테스트 데이터 누적' 쪽으로 결론 났던 것과는 다른 증상
+- 재현: qa-teacher2@cosmo.test로 QA-S03 [4/7] 실행(tests/qa/S03-edge-week.spec.ts). 1번째 학생(강민서) strength/improve/comment 3칸 모두 POST 200 성공(각 1.2~1.7초, qa-dev.log reqId 추적). 그 직후 2번째 학생(윤도현, student=0c5be561...)으로 GET 이동은 찍히지만(844ms, 200) 그 뒤 saveFeedbackAction POST가 qa-dev.log에 전혀 안 나타남 → autosave()의 waitForResponse가 10초 뒤 타임아웃
+- 원인: 미확인. BUG-010 투자 메모가 의심한 "학생 전환 시 scheduleSave의 timer ref·state 클로저가 올바르게 리셋되는지, router.refresh() 타이밍이 다음 학생의 입력 이벤트를 삼키는지"가 여전히 유력한 가설. src/app/(teacher)/t/review 쪽 FeedbackEditor 상태 관리 조사 필요(여러 모듈 걸쳐 있어 이번 세션엔 깊이 안 봄)
+- 수정:
+- 재발 방지 테스트:
