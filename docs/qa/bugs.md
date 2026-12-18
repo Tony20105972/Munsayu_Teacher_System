@@ -104,7 +104,7 @@
 - 수정: 측정 헬퍼와 SMS 미리보기 읽기 타이밍은 고쳤으나(아래 커밋), BUG-010 자체(보완점 자동저장 타임아웃)는 아직 안 고침
 - 재발 방지 테스트: tests/qa/helpers/measure.ts의 `afterNavigationSettles`, tests/qa/S02-weekly-report.spec.ts [4/8]의 `expect(smsPreview).toContainText(STRENGTH)` — 다음 세션에서: `saveFeedbackAction`에도 `runWithTiming`을 심어 보완점 저장 요청이 서버에 도달하는지부터 확인
 
-## BUG-011 중간 열림 | QA-S03
+## BUG-011 중간 보류 | QA-S03
 
 - 증상: 링크 취소 UI 없음: revokeShareLink(src/server/report/tokens.ts)는 있으나 teacher(/t/send)나 admin 화면 어디에도 이를 호출하는 버튼/서버 액션이 없음. 강사가 실수로 보낸 링크를 직접 끊을 방법이 production에 없음(주석은 '강사가 직접 할 때만'이라 쓰여 있으나 구현 안 됨). 만료 화면 자체(/r/[token], config/cosmo/message-format.json의 expired 문구)는 정상 동작 확인 예정
 - 재현: `grep -rn "revokeShareLink" src`로 보면 정의부(src/server/report/tokens.ts:56)만 있고 호출부가 자기 자신 외에 없음. `/t/send/[weekId]`, admin 화면 어디에도 "취소"/"revoke" 관련 버튼 없음(docs/spec/teacher-screens.md에도 명시 안 됨)
