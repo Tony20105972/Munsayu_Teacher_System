@@ -29,7 +29,10 @@ export function scenarioState(key: string, testInfo: TestInfo) {
   };
   return {
     // 1단계: 새 실행의 값으로 파일을 다시 쓴다
-    reset: (values: Bag) => write(values),
+    reset: <T extends Bag>(values: T): T => {
+      write(values);
+      return values;
+    },
     // 단계가 새로 만든 값(예: 반 ID)을 더한다
     save: (values: Bag) => write({ ...read(), ...values }),
     // 뒤 단계: 필요한 값이 없으면 앞 단계부터 돌리라고 알리고 건너뛴다 (실패가 아니라 건너뜀)

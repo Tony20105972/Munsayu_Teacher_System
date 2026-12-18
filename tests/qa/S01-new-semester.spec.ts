@@ -58,9 +58,9 @@ test.describe.serial("QA-S01 새 학기 시작 @mobile", () => {
     await timed(page, testInfo, "직원 초대 화면", () =>
       page.goto("/admin/staff"),
     );
-    for (const [name, email, role] of [
-      ["QA자동 지점장", s.managerEmail, "branch_manager"],
-      ["QA자동 강사", s.teacherEmail, "teacher"],
+    for (const { name, email, role } of [
+      { name: "QA자동 지점장", email: s.managerEmail, role: "branch_manager" },
+      { name: "QA자동 강사", email: s.teacherEmail, role: "teacher" },
     ]) {
       await hydrated(page);
       await page.fill('input[name="name"]', name);
@@ -123,7 +123,7 @@ test.describe.serial("QA-S01 새 학기 시작 @mobile", () => {
       select id from app.classes where name = ${s.typoClassName}
     `;
     await sql.end();
-    expect(created, `반이 만들어짐: ${s.typoClassName}`).toBeTruthy();
+    if (!created) throw new Error(`반이 만들어지지 않음: ${s.typoClassName}`);
     st.save({ classId: created.id });
   });
 
@@ -181,7 +181,7 @@ test.describe.serial("QA-S01 새 학기 시작 @mobile", () => {
     for (const [student, phone] of [
       ["점검학생06", "010-0000-0063"],
       ["점검학생07", "010-0000-0074"],
-    ])
+    ] as const)
       await expect(
         page
           .getByRole("row", { name: student })
