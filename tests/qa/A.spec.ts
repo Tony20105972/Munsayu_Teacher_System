@@ -8,8 +8,9 @@ import { loginAsQa } from "./helpers/login";
 // 오류 문구로 막힌다. 매번 다른 이름을 써서 반복 실행에도 안전하고, 끝나면
 // 만든 지점/직원을 직접 지운다 (qa:seed는 "점검 지점"만 되돌리기 때문).
 //
-// BUG-004: 지점 만들기가 오류도 없이 조용히 아무 일도 안 한다 (docs/qa/bugs.md).
-// 아래는 재현 테스트라 지금은 실패가 정상이다. 고치면 이 주석과 함께 다시 확인한다.
+// BUG-004는 제품 결함이 아니라 이 테스트의 선택자 문제였다 (docs/qa/bugs.md).
+// 관리자 레이아웃의 "로그아웃" 버튼도 type="submit"이라 이름 없는 선택자로
+// 누르면 그 버튼이 먼저 잡혀 조용히 로그아웃됐다. 버튼 글자로 짚어 고쳤다.
 test("QA-A01 본사가 지점을 만들고 지점장과 강사를 초대한다. 같은 이름 지점은 오류 문구로 막힌다", async ({
   page,
 }) => {
@@ -26,7 +27,10 @@ test("QA-A01 본사가 지점을 만들고 지점장과 강사를 초대한다. 
     await page.goto(new URL("/admin/branches", qaEnv.baseUrl).toString());
     await page.waitForTimeout(1000); // 서버 액션이 붙는 수화(hydration)를 기다린다
     await page.fill('input[name="name"]', branchName);
-    await page.click('button[type="submit"]');
+    // 관리자 레이아웃의 "로그아웃" 버튼도 type="submit"이라, 이름 없는
+    // 선택자로 누르면 그 버튼이 먼저 잡혀 조용히 로그아웃된다 (BUG-004였던 현상).
+    // 버튼 글자로 짚어 이 폼의 제출 버튼만 누른다.
+    await page.getByRole("button", { name: "추가" }).click();
     await page.waitForURL(/\/admin\/branches$/);
     await expect(
       page.getByRole("cell", { name: branchName, exact: true }),
@@ -34,9 +38,11 @@ test("QA-A01 본사가 지점을 만들고 지점장과 강사를 초대한다. 
 
     // 같은 이름으로 다시 만들면 오류 문구로 막힌다
     await page.fill('input[name="name"]', branchName);
-    await page.click('button[type="submit"]');
+    await page.getByRole("button", { name: "추가" }).click();
     await page.waitForURL(/\/admin\/branches\?error=/);
-    const alertText = await page.getByRole("alert").textContent();
+    // Next의 경로 안내(route announcer)도 role="alert"라 같이 잡힌다.
+    // 화면의 오류 문구 칸(<p role="alert">)만 짚는다.
+    const alertText = await page.locator('p[role="alert"]').textContent();
     expect(alertText).toBeTruthy();
     expect(alertText).not.toMatch(
       /constraint|duplicate key|syntax error|SQLSTATE/i,
@@ -52,7 +58,7 @@ test("QA-A01 본사가 지점을 만들고 지점장과 강사를 초대한다. 
     await page.fill('input[name="email"]', managerEmail);
     await page.selectOption('select[name="role"]', "branch_manager");
     await page.selectOption('select[name="branchId"]', { label: branchName });
-    await page.click('button[type="submit"]');
+    await page.getByRole("button", { name: "초대" }).click();
     await page.waitForURL(/\/admin\/staff$/);
     await expect(
       page.getByRole("cell", { name: managerEmail, exact: true }),
@@ -63,7 +69,7 @@ test("QA-A01 본사가 지점을 만들고 지점장과 강사를 초대한다. 
     await page.fill('input[name="email"]', teacherEmail);
     await page.selectOption('select[name="role"]', "teacher");
     await page.selectOption('select[name="branchId"]', { label: branchName });
-    await page.click('button[type="submit"]');
+    await page.getByRole("button", { name: "초대" }).click();
     await page.waitForURL(/\/admin\/staff$/);
     await expect(
       page.getByRole("cell", { name: teacherEmail, exact: true }),
