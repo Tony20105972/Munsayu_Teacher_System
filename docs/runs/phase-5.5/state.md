@@ -3,10 +3,10 @@ phase: 5.5
 status: running
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
-session: 13
+session: 14
 started: 2026-12-17 10:14
-updated: 2026-12-18 06:22
-sessionHead: 33755b48e7da88fa6d3ae8d3f228a0f95aea76c2
+updated: 2026-12-18 06:40
+sessionHead: 5978b3728717a0891e39c82a06e7ac4e7e21fb68
 ---
 # Phase 5.5 실행 상태
 
@@ -20,7 +20,7 @@ sessionHead: 33755b48e7da88fa6d3ae8d3f228a0f95aea76c2
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- QA-S02 뼈대 작성 완료, 커밋 1dec81f (tests/qa/S02-weekly-report.spec.ts, 8단계 serial). 아직 qa:try로 한 번도 안 돌려봄 - 다음 세션은 바로 'pnpm qa:try "QA-S02 [1/"'부터 시작해 1단계씩 고친다. 주의할 점: (1) h1 hydrated-wait는 record/homework/photos/review 4곳에 중복 작성됨(each test), 나중에 steps.ts에 공용 helper로 뽑는 걸 고려 (2) autosave() 헬퍼는 같은 pathname으로 오는 POST를 기다리는 방식이라 여러 필드를 빠르게 연속 fill하면 레이스 가능성 있음(각 fill을 await로 순차 처리하니 이론상 안전하나 실제 돌려봐야 확인) (3) review 단계에서 8명 전원에게 피드백 입력 후 '검사 통과 모두 승인' 버튼으로 일괄 승인하는 구조라 시간이 꽤 걸릴 수 있음(필드당 ~1초 디바운스 x 3필드 x 8명) (4) send excel 파싱은 download.saveAs()+ExcelJS.readFile 방식으로 바꿔 Buffer 타입 이슈 해결함 (5) anon 컨텍스트는 qaBypassHeaders() 재사용하도록 고침 (6) typecheck/eslint는 통과 확인함, qa:doctor 진단에 '점검 지점 밖 학생 58명' 주의 메시지가 떴는데 진단은 정상(0)이라 넘어감 - 혹시 실제 학생 데이터 유입 의심되면 먼저 확인할 것
+- QA-S02 1단계 테스트 버그 2개 고침(커밋 20fd4f0): (1) /t/record→/t/record/<weekId> 리다이렉트 전에 timed()가 측정해 context destroyed → goto+waitForURL을 timed 안으로 묶음 (2) 어휘 시험 만점 fill 값(20)이 기본값과 같아 React onChange 자체가 안 남 → 25로 바꿈. 그런데도 autosave가 안 와서 디버그 계측(console.error) 추가해 보니, 실제 원인은 전혀 다른 곳: 수업 기록 화면에 학생 카드가 아예 안 뜸(BUG-008, 커밋 1ea723a). qa-teacher 담당 '점검반1 독해반' 학생 8명의 enrollments.start_date가 모두 2026-12-17인데, 실제 현재 주(class_weeks.date=2026-12-14, 월~일 중 12/17도 포함)로 들어가면 getWeekBoard가 학생을 0명 돌려줌 — 주 중간 등록 학생이 그 주엔 전혀 안 보이는 쪽의 날짜 비교 문제로 추정. 다음 세션 1순위: src/server/lessons/queries.ts의 getWeekBoard/enrolledStudents 날짜 비교 로직을 읽고 원인 확정 → bugs.md BUG-008의 재현/원인/수정/재발방지테스트 채우기 → 고친 뒤 재발 방지 테스트 먼저 쓰고 pnpm verify:fast → qa.mjs fixed BUG-008 → QA-S02 1단계부터 다시 qa:try. 주의: seed(fixtures/qa)가 enrollment start_date를 '시드 실행일(오늘)'로 넣는 방식이라면, 실제 수정 없이도 주 경계(월요일) 비교로 바뀌면 통과할 수 있음 — seed를 건드리기 전에 쿼리 로직부터 본다. autosave() 헬퍼의 디버그 로그는 다시 제거해 둠(원상복구 완료, 커밋에 포함)
 
 ## 막힌 것
 - 없음
@@ -41,3 +41,4 @@ sessionHead: 33755b48e7da88fa6d3ae8d3f228a0f95aea76c2
 | 11 | 2026-12-18 04:51 | 2026-12-18 05:15 | 한도 |  | 1 | 31k→220k |
 | 12 | 2026-12-18 05:40 | 2026-12-18 06:07 | 한도 | BUG-007, try QA-S01 [5/ 통과, try QA-S01 [7/ 통과, sync 1, sync 1, 3 | 6 | 30k→211k |
 | 13 | 2026-12-18 06:09 | 2026-12-18 06:22 | 한도 |  | 1 | 32k→228k |
+| 14 | 2026-12-18 06:24 | 2026-12-18 06:40 | 한도 | QA-S02, QA-S02 | 2 | 31k→212k |
