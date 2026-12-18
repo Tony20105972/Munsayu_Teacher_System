@@ -5,6 +5,10 @@ assertQaSafe();
 
 export default defineConfig({
   testDir: "tests/qa",
+  // Playwright가 시작할 때 outputDir을 통째로 지운다. test-results 바로 아래에
+  // qa-deployed.json(wait-deploy.mjs)과 qa-report.json(아래 reporter)을 두므로,
+  // outputDir을 한 단계 안쪽으로 둬 그 둘이 실행마다 지워지지 않게 한다.
+  outputDir: "test-results/artifacts",
   // 미리보기(원격) 대상이라 기다림이 대부분이다: 병렬로 돌린다.
   // 데이터를 바꾸는 사양은 파일 안에서 test.describe.configure({ mode: "serial" })로 묶고, 자기 몫의 점검 데이터만 쓴다.
   fullyParallel: true,
@@ -13,10 +17,7 @@ export default defineConfig({
   // 한 번 재시도: 네트워크 흔들림과 진짜 실패를 가른다 (재시도 후 통과는 qa.mjs sync가 '재시도 후 통과'로 적는다)
   retries: 1,
   // line은 실패만 길게 보여 준다. json은 qa.mjs sync가 읽어 점검 목록에 기록한다
-  reporter: [
-    ["line"],
-    ["json", { outputFile: "test-results/qa-report.json" }],
-  ],
+  reporter: [["line"], ["json", { outputFile: "test-results/qa-report.json" }]],
   use: {
     baseURL: qaEnv.baseUrl,
     extraHTTPHeaders: qaBypassHeaders(),

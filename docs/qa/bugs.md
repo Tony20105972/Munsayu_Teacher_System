@@ -44,10 +44,10 @@
 - 수정:
 - 재발 방지 테스트: tests/qa/A.spec.ts (현재는 재현 테스트라 실패 상태 — 고치면 통과해야 함)
 
-## BUG-005 높음 열림 | QA-A13
+## BUG-005 높음 고침 | QA-A13
 
 - 증상: 주간 피드백/내보내기 화면 주차 선택 상자가 주소 주차 대신 오늘 기준 주차 표시, 바꾸면 /t/record로 튕김 (ClassWeekBar가 /t/record 하드코딩)
-- 재현:
-- 원인:
-- 수정:
-- 재발 방지 테스트:
+- 재현: 코드 검사로 먼저 확인(`src/components/teacher/ClassWeekBar.tsx`가 `/^\/t\/record\/([^/]+)/`만 읽음), `tests/qa/A.spec.ts`의 QA-A13으로 재확인 — qa-teacher로 `/t/review/<주차1>`에 들어가 주차 선택 상자에서 주차2를 고르면 `/t/review/<주차2>`가 아니라 `/t/record`로 이동했다. `/t/send`도 같았다
+- 원인: `ClassWeekBar`가 현재 경로에서 주차 ID를 꺼낼 때 `/t/record/`로 시작하는지만 보고, 주차를 바꾸는 링크도 항상 `/t/record/${weekId}`로 만들었다. `/t/review`, `/t/send` 화면에서는 주소의 주차를 못 읽어 오늘 기준 주차를 보여 주고, 주차를 바꾸면 지금 보던 화면과 무관하게 `/t/record`로 튕겼다
+- 수정: 7d0ce41 — `record|review|send` 세 구간을 모두 인식해 지금 구간 안에서 주차를 옮기도록 고침
+- 재발 방지 테스트: tests/qa/A.spec.ts: QA-A13 주간 피드백, 내보내기 화면에서 주차를 바꿔도 같은 화면에 머문다
