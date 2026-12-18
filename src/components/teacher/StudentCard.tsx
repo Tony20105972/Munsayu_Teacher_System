@@ -162,8 +162,11 @@ export function StudentCard({
             </div>
           ) : null}
           <div className={`${styles.field} ${styles.memo}`}>
-            <span className={styles.label}>관찰 메모 (짧게 써도 됩니다)</span>
+            <label className={styles.label} htmlFor={`memo-${student.id}`}>
+              관찰 메모 (짧게 써도 됩니다)
+            </label>
             <textarea
+              id={`memo-${student.id}`}
               className={styles.textarea}
               placeholder="예: 근거를 책에서 찾음. 반대 의견에 바로 반박함."
               value={memo}

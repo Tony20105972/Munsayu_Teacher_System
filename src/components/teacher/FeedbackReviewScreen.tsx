@@ -320,7 +320,7 @@ function FeedbackEditor({
           지난주 문장 가져오기
         </button>
 
-        <label className={styles.lb}>
+        <label className={styles.lb} htmlFor="feedback-strength">
           강점 한 줄{" "}
           <span
             className={
@@ -332,6 +332,7 @@ function FeedbackEditor({
         </label>
         <PhraseSelect groups={phraseBank.strength} onPick={changeStrength} />
         <input
+          id="feedback-strength"
           className={styles.input}
           type="text"
           value={strength}
@@ -339,7 +340,7 @@ function FeedbackEditor({
           disabled={approved}
         />
 
-        <label className={styles.lb}>
+        <label className={styles.lb} htmlFor="feedback-improve">
           보완점 한 줄{" "}
           <span
             className={
@@ -351,6 +352,7 @@ function FeedbackEditor({
         </label>
         <PhraseSelect groups={phraseBank.improve} onPick={changeImprove} />
         <input
+          id="feedback-improve"
           className={styles.input}
           type="text"
           value={improve}
@@ -358,7 +360,7 @@ function FeedbackEditor({
           disabled={approved}
         />
 
-        <label className={styles.lb}>
+        <label className={styles.lb} htmlFor="feedback-comment">
           선생님 코멘트{" "}
           <span
             className={
@@ -369,6 +371,7 @@ function FeedbackEditor({
           </span>
         </label>
         <textarea
+          id="feedback-comment"
           className={styles.textarea}
           rows={5}
           value={comment}

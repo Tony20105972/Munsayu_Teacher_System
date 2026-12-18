@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// node fixtures/qa/generate.mjs — QA-S01(새 학기 시작), QA-D01(번호 모양) e2e에 쓰는
-// 가짜 명단 파일을 fixtures/qa/*.xlsx에 다시 만든다. 실제 이름, 번호를 쓰지 않는다
-// (가짜 이름과 010-0000-00xx).
+// node fixtures/qa/generate.mjs — QA-S01(새 학기 시작), QA-D01(번호 모양),
+// QA-S02(한 주 리포트) e2e에 쓰는 가짜 명단 파일과 사진을 fixtures/qa/*에 다시 만든다.
+// 실제 이름, 번호, 사진을 쓰지 않는다 (가짜 이름과 010-0000-00xx, 생성한 단색 이미지).
 import path from "node:path";
 import ExcelJS from "exceljs";
+import sharp from "sharp";
 
 const DIR = path.join(process.cwd(), "fixtures", "qa");
 
@@ -63,6 +64,19 @@ async function main() {
     path.join(DIR, "roster-masked-2row-header.sample.xlsx"),
   );
   console.log("생성: fixtures/qa/roster-masked-2row-header.sample.xlsx");
+
+  // 첨삭본, 판서 사진 자리에 쓰는 가짜 사진(단색) (QA-S02)
+  for (const [name, color] of [
+    ["photo-correction.sample.jpg", { r: 235, g: 225, b: 200 }],
+    ["photo-board.sample.jpg", { r: 210, g: 220, b: 235 }],
+  ]) {
+    await sharp({
+      create: { width: 800, height: 600, channels: 3, background: color },
+    })
+      .jpeg()
+      .toFile(path.join(DIR, name));
+    console.log(`생성: fixtures/qa/${name}`);
+  }
 }
 
 main().catch((err) => {
