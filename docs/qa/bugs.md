@@ -76,21 +76,21 @@
 - 수정: 6064a31
 - 재발 방지 테스트: /auth/callback: 검증 실패 시 남은 세션으로 넘어가지 않는다
 
-## BUG-008 높음 열림 | QA-S02
+## BUG-008 높음 고침 | QA-S02
 
 - 증상: 수업 기록(/t/record/<weekId>) 화면에 학생 카드가 하나도 안 뜸(빈 화면). 원인: 점검반1 독해반 학생 8명의 enrollments.start_date가 모두 2026-12-17(수)인데, 현재 실제 주(class_weeks.date=2026-12-14, 월요일 기준 '12월 2주차')로 들어가면 getWeekBoard의 enrolledStudents가 주 시작일(월요일)과 enrollment 시작일을 비교해 그 주를 '등록 전'으로 보고 학생을 모두 빼버리는 것으로 보임(주 중간에 등록한 학생도 그 주엔 전혀 안 보임). 수업 기록, 피드백, 어휘 점수 입력 등 S02 전체 흐름이 이 때문에 막힘
 - 재현: qa-teacher@cosmo.test로 /t/record 방문 → 현재 실제 주(12월 2주차, class_weeks.date=2026-12-14)로 자동 이동 → 학생 카드 영역이 비어 있음(점검반1 독해반 학생 8명의 enrollments.start_date는 모두 2026-12-17)
 - 원인: 재확인한 결과 getWeekBoard의 날짜 비교(`lte(enrollments.startDate, week.date)`)는 올바른 동작이었다(src/server/lessons/board.test.ts의 "등록일 이후 학생만" 테스트가 이미 이 의미를 고정). 실제 원인은 `scripts/qa/seed.ts`: enrollments.startDate를 반 요일과 무관하게 `todayIso()`(시드를 돌린 바로 그 날)로 넣어서, 반 요일(월요일)의 가장 최근 지난 모임날(class_weeks.date)보다 등록일이 늦어지는 경우가 생김 → "이번 주" 기본 화면이 그 모임날을 가리키는 한 해당 반의 학생 전원이 '등록 전'으로 빠짐. 명단 올리기(운영 경로, src/server/roster/import/apply.ts)는 이미 같은 문제를 피하려고 `defaultEnrollmentStartDate(weekday, today)`를 쓰는데 점검 시드만 그 함수를 안 썼다. 곁들여 classWeeks(결석 기록용)도 반 요일과 무관한 날짜로 만들어져 있어 같은 종류 문제가 될 수 있었음
-- 수정: scripts/qa/seed.ts가 defaultEnrollmentStartDate(반 요일, todayInSeoul())로 등록일을, classDatesAround로 결석 기록용 class_weeks 날짜를 계산하게 바꿈. 더불어 재시드 때 media_assets를 class_weeks보다 먼저 안 지우던 것과, 지점 소속인데 QA_ACCOUNTS 이메일 목록에 없는 강사 계정을 안 지우던 것도 같은 파일에서 발견해 고침(둘 다 재시드를 막던 외래 키 오류)
-- 재발 방지 테스트: 앱 코드는 바뀌지 않아 vitest 테스트는 추가하지 않음. 재발 방지 확인은 QA 자체 루프: `pnpm qa:seed` 뒤 `pnpm qa:try "QA-S02 \[1/"`, `"QA-S02 \[2/"`가 통과(학생 카드가 뜨고 메모 저장됨)하는 것으로 확인함
+- 수정: c998b02
+- 재발 방지 테스트: pnpm qa:seed 뒤 qa:try QA-S02 [1/8],[2/8] 통과로 확인(학생 카드가 뜨고 메모 저장됨)
 
-## BUG-009 중간 열림 | QA-S02
+## BUG-009 중간 고침 | QA-S02
 
 - 증상: 원고와 사진 화면의 학생/과제 select가 label과 연결 안 돼(htmlFor 없음) getByLabel이 끝내 못 찾고 타임아웃
 - 재현: qa-teacher@cosmo.test로 /t/photos 방문 → "학생 (반 전체 자료는 비워 두기)" 라벨로 select를 찾으면(getByLabel, 접근성 트리로 보는 모든 방법이 같음) 30초 타임아웃. 화면은 정상으로 보이지만 라벨과 입력칸이 프로그램적으로 연결돼 있지 않아 스크린 리더 사용자도 같은 문제를 겪음
 - 원인: src/components/teacher/PhotosBoard.tsx의 "학생"/"과제" select와 "첨삭 원문" textarea가 `<label>`을 같은 자리에 형제로만 두고 `htmlFor`/`id` 연결이 없었음(FeedbackReviewScreen.tsx, StudentCard.tsx 등 다른 화면은 이미 htmlFor로 연결하는 관례를 따름 — 이 화면만 빠뜨림)
-- 수정: 세 군데(학생 select id="photo-student", 과제 select id="photo-assignment", 첨삭 원문 textarea id="photo-correction-notes")에 htmlFor/id를 맞춰 넣음
-- 재발 방지 테스트: tests/qa/S02-weekly-report.spec.ts의 기존 [3/8] 단계가 getByLabel로 이 select를 쓰고 있어, 그 단계가 통과하면 재발하지 않았다는 뜻. 단위 테스트로는 따로 추가하지 않음(마크업 접근성 속성이라 e2e 쪽이 더 직접적인 재발 방지 테스트)
+- 수정: c998b02
+- 재발 방지 테스트: tests/qa/S02-weekly-report.spec.ts [3/8]이 getByLabel로 학생 select를 찾아 통과
 
 ## BUG-010 중간 열림 | QA-S02
 
