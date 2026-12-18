@@ -190,11 +190,13 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
       await expect(page.getByText("검사를 모두 통과했습니다")).toBeVisible();
       if (name === FOCUS) {
         // 문자 미리보기는 같은 화면 우측에 바로 보인다 (별도 화면 없음)
-        const smsText = await page
+        // autosave()는 저장 액션의 POST만 기다리므로, 그 뒤 이어지는 router.refresh()가
+        // 이 미리보기에 반영될 때까지는 폴링으로 기다려야 한다(고정 대기 금지)
+        const smsPreview = page
           .getByText("학부모 휴대폰 미리보기 (클래스데이 LMS)")
-          .locator("xpath=following::pre[1]")
-          .innerText();
-        expect(smsText).toContain(STRENGTH);
+          .locator("xpath=following::pre[1]");
+        await expect(smsPreview).toContainText(STRENGTH);
+        const smsText = await smsPreview.innerText();
         saveArtifact("S02", "sms-preview.txt", smsText);
       }
     }

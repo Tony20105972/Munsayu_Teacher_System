@@ -9,23 +9,46 @@ import { rehearsalDir } from "./rehearsal";
 // 요약은 node scripts/agent/qa.mjs measure (느린 화면, 넘치는 화면만). 캡처를 하나씩 열지 않는다.
 const LIMIT_MS = Number(process.env.QA_SCREEN_LIMIT_MS || 2500); // 브라우저에서 잰 화면 이동 전체 (서버 처리 1초 + 네트워크, 그리기)
 
+// 서버 redirect() 뒤 클라이언트 쪽 2차 이동이 겹치면 evaluate 중 컨텍스트가 파괴될 수 있어, 이동이 가라앉을 때까지 기다렸다가 한 번 다시 시도한다
+async function afterNavigationSettles<T>(
+  page: Page,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    if (
+      !(err instanceof Error) ||
+      !err.message.includes("Execution context was destroyed")
+    ) {
+      throw err;
+    }
+    await page.waitForLoadState("domcontentloaded").catch(() => {});
+    return run();
+  }
+}
+
 export async function measure(
   page: Page,
   testInfo: TestInfo,
   label: string,
   ms?: number,
 ) {
-  const overflow = await page.evaluate(() => {
-    const d = document.documentElement;
-    return d.scrollWidth > d.clientWidth + 1;
-  });
+  const overflow = await afterNavigationSettles(page, () =>
+    page.evaluate(() => {
+      const d = document.documentElement;
+      return d.scrollWidth > d.clientWidth + 1;
+    }),
+  );
   const shot = path.join(
     rehearsalDir(),
     "screens",
     `${label.replace(/[^\p{L}\p{N}]+/gu, "-")}-${testInfo.project.name}.png`,
   );
   mkdirSync(path.dirname(shot), { recursive: true });
-  await page.screenshot({ path: shot, fullPage: true });
+  await afterNavigationSettles(page, () =>
+    page.screenshot({ path: shot, fullPage: true }),
+  );
   mkdirSync("test-results", { recursive: true });
   appendFileSync(
     "test-results/qa-measure.jsonl",
