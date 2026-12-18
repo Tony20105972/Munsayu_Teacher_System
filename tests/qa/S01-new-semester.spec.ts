@@ -139,11 +139,18 @@ test.describe.serial("QA-S01 새 학기 시작 @mobile", () => {
     await page.fill('input[name="name"]', s.finalClassName);
     // 명단 올리기로 막 만든 반은 학년이 비어 있다(NEW_CLASS_DEFAULTS). 저장에 필요하다
     await page.fill('input[name="grade"]', "중1");
-    await timed(page, testInfo, "반 이름 저장", () =>
-      page.getByRole("button", { name: "저장", exact: true }).click(),
-    );
-    // 저장은 목록이 아니라 같은 수정 화면으로 돌아간다 (updateClassAction). 다시 열어 저장됐는지 본다
-    await page.waitForURL(new RegExp(`/admin/classes/${s.classId}$`));
+    // 저장은 같은 주소로 돌아가(updateClassAction) URL이 안 바뀌어 waitForURL로는
+    // 완료를 못 잡는다. 저장 요청(POST) 응답을 직접 기다린 뒤 다시 열어 본다
+    await Promise.all([
+      page.waitForResponse(
+        (res) =>
+          res.request().method() === "POST" &&
+          res.url().includes(`/admin/classes/${s.classId}`),
+      ),
+      timed(page, testInfo, "반 이름 저장", () =>
+        page.getByRole("button", { name: "저장", exact: true }).click(),
+      ),
+    ]);
     await page.reload();
     await expect(page.locator('input[name="name"]')).toHaveValue(
       s.finalClassName,
