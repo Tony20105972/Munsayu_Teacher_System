@@ -215,7 +215,8 @@ test.describe.serial("QA-S01 새 학기 시작 @mobile", () => {
     await page.getByRole("button", { name: "올리기" }).click();
     await page.waitForURL(/importId=/);
     // 자동으로 못 찾아 '가려져 있습니다' 안내가 뜬다. 이름 열은 맞게 골라져 있고 번호 열은 사람이 짚는다
-    await expect(page.getByRole("alert", { name: /가려져/ })).toBeVisible();
+    // role="alert"인 <p>는 aria-label이 없어 접근성 이름이 비어 getByRole(name)으로는 못 찾는다
+    await expect(page.getByText(/가려져/)).toBeVisible();
     await page.selectOption('select[name="phoneColumn-0"]', "1");
     await page.getByRole("button", { name: "확인" }).click();
     await page.waitForURL(/importId=/);
