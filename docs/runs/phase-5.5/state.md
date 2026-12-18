@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 8
 started: 2026-12-17 10:14
-updated: 2026-12-18 03:05
+updated: 2026-12-18 03:13
 sessionHead: d5df2ea2bbd99dad5be597818f9ed80d245c5de6
 ---
 # Phase 5.5 실행 상태
@@ -22,7 +22,7 @@ sessionHead: d5df2ea2bbd99dad5be597818f9ed80d245c5de6
 - [ ] 9. 마무리: 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 회귀 e2e를 CI용 로컬 사양에도 반영, DB 비우기(아래) | 확인: `/phase-close`
 
 ## 지금 하던 일
-- 관점 A: QA-A13(주차 선택 상자가 review/send에서 record로 튕김) 발견→BUG-005로 기록→ClassWeekBar 고침, 커밋 7d0ce41로 푸시됨(테스트는 아직 없음, 다음 세션에서 tests/qa/A.spec.ts에 재현/회귀 테스트 추가 후 qa.mjs fixed 호출 필요). BUG-004(QA-A01, 지점 만들기 조용히 실패)는 진단 로그 2건을 배포해(b91a393, 7568545, 둘 다 되돌림) 범위를 좁힘: 미들웨어 인증(getUser)은 POST에서도 정상(hasUser:true)인데 그 다음 createBranchAction/requireRole이 전혀 실행되지 않고 Next 서버 액션이 바로 /login으로 액션-리다이렉트됨 — 앱 코드(지점 로직, errorMessage)의 문제가 아니라 Next 16.5.1 서버 액션 디스패치 쪽으로 보임. 다음 세션: docs/qa/bugs.md BUG-004의 '다음 세션 확인 순서' 3가지(createBranchAction 첫 줄 로그, inviteStaff 등 다른 admin 액션도 같은 현상인지, 미들웨어 쿠키 재작성 2단계 건너뛰어보기)부터. A02~A12는 아직 테스트 없음.
+- BUG-005 닫음(QA-A13 통과, 7d0ce41). playwright.qa.config.ts outputDir을 test-results/artifacts로 옮겨 qa:e2e가 qa-deployed.json을 지우던 문제 고침 — 이제 wait-deploy→qa:e2e→qa.mjs sync 루프가 정상 동작. BUG-004: createBranchAction/inviteStaffAction 맨 첫 줄 로그를 심어 확인(939e5ea, 되돌림) — POST에 유효한 next-action 헤더가 붙고 미들웨어 인증도 통과하는데 액션 핸들러 본문이 전혀 시작하지 않음. requireRole/requireStaff/앱 코드는 혐의에서 벗어나고 Next 16.5.1 서버 액션 디스패치 쪽으로 범위가 좁혀짐. 다음 세션: docs/qa/bugs.md BUG-004의 '다음 세션 확인 순서' 4가지(서버 액션 매니페스트 확인, Next 16.5.1 알려진 이슈 찾기, 미들웨어 matcher/두 번째 NextResponse.next 줄이기, 안되면 버전 내려 재현)부터. A02~A12는 아직 테스트 없음
 
 ## 막힌 것
 - 없음
@@ -37,4 +37,4 @@ sessionHead: d5df2ea2bbd99dad5be597818f9ed80d245c5de6
 | 5 | 2026-12-17 11:39 | 2026-12-17 13:07 | 막힘 | QA-E06, QA-E07, BUG-003, QA-E07, 2 | 4 | 224k |
 | 6 | 2026-12-18 02:22 | 2026-12-18 02:23 | 한도 | QA-A01 | 1 | 220k |
 | 7 | 2026-12-18 02:26 | 2026-12-18 02:51 | 한도 | QA-A13, QA-A13 | 3 | 254k |
-| 8 | 2026-12-18 02:53 |  |  | BUG-005, sync 1 |  |  |
+| 8 | 2026-12-18 02:53 | 2026-12-18 03:13 | 한도 | BUG-005, sync 1 | 3 | 235k |
