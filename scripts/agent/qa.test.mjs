@@ -83,7 +83,7 @@ test('qa sync: 지금 커밋을 반영한 배포의 결과만 받아 통과를 �
     utimesSync(path.join(d, 'test-results/qa-report.json'), t + 5, t + 5);
   };
   write('0000000old');
-  assert.throws(() => qa(d, 'sync'), /지금 커밋을 반영하기 전/); // 옛 배포 결과는 거부
+  assert.throws(() => qa(d, 'sync'), /지금 앱 코드를 반영하기 전/); // 옛 배포 결과는 거부
   write(head);
   const out = qa(d, 'sync');
   assert.match(out, /통과 기록: QA-E01, QA-A01/);
@@ -99,4 +99,12 @@ test('qa sync: 지금 커밋을 반영한 배포의 결과만 받아 통과를 �
   qa(d, 'fixed', 'BUG-001', 'abc1234567', 'A.spec.ts: QA-A02');
   write(head);
   assert.match(qa(d, 'sync', 'A'), /통과 기록: QA-A02/);
+  // 기록, 문서만 바뀐 커밋은 같은 배포로 본다. 앱 코드(src 등)가 바뀌면 다시 배포를 기다려야 한다
+  const commit = (file) => { mkdirSync(path.dirname(path.join(d, file)), { recursive: true }); writeFileSync(path.join(d, file), String(Math.random())); execSync(`git -c user.email=t@t -c user.name=t add -A && git -c user.email=t@t -c user.name=t commit -qm x`, { cwd: d }); };
+  commit('docs/qa/note.md');
+  write(head);
+  assert.doesNotThrow(() => qa(d, 'sync'));
+  commit('src/app/page.tsx');
+  write(head);
+  assert.throws(() => qa(d, 'sync'), /지금 앱 코드를 반영하기 전/);
 });

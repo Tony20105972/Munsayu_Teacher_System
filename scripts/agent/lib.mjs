@@ -7,6 +7,17 @@ export const ROOT = process.env.COSMO_ROOT || path.resolve(path.dirname(new URL(
 export const rel = (...p) => path.join(ROOT, ...p);
 export const sh = (cmd) => { try { return execSync(cmd, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
 
+// 배포 결과를 바꾸는 경로. 여기 밖(docs, tests, scripts 등)만 바뀐 커밋은 미리보기를 다시 빌드하지 않고,
+// 점검도 같은 배포로 본다. vercel.json의 ignoreCommand에도 같은 목록이 있다 (둘을 함께 고칠 것)
+export const APP_PATHS = ['src', 'config', 'public', 'drizzle', 'next.config.ts', 'package.json', 'pnpm-lock.yaml', 'vercel.json', 'tsconfig.json'];
+
+/** 두 커밋 사이에 앱 코드 변경이 없으면 true (커밋을 모르면 false) */
+export function sameApp(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  try { execSync(`git diff --quiet ${a} ${b} -- ${APP_PATHS.join(' ')}`, { cwd: ROOT, stdio: 'ignore' }); return true; } catch { return false; }
+}
+
 /** 설계 문서가 있는 Phase 번호들 (오름차순). 5.5처럼 사이에 끼운 Phase도 있다 */
 export function phaseNumbers() {
   const dir = rel('docs/plan/phases');

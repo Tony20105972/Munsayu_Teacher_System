@@ -7,6 +7,9 @@
 //   빌드, 테스트, CI, 배포 대기처럼 느린 명령에 걸린 시간은 빼고 잰다.
 //   calibratedModel과 다른 모델이 보이면 세션당 한 번 알린다.
 // - PreToolUse: 느린 명령의 시작 시각을 적고, 정지 표시가 있는 세션은 체크포인트에 필요한 도구만 허용한다.
+// - 같은 대화에서 세션을 끝낸 뒤(state.mjs session-end) 다시 일하려 하면 막는다: /clear 후 새 대화에서 이어서.
+//   같은 대화로 이어 가면 쌓인 컨텍스트를 매번 다시 읽어, 새 세션이 시작하자마자 마무리 구간에 들어간다.
+// - 새 대화의 첫 토큰을 startTokens로 남긴다 (state.mjs session-end가 세션 기록에 '시작→끝'으로 옮긴다).
 // 시각은 HARNESS_NOW(밀리초)가 있으면 그것을 쓴다 (테스트용).
 import {
   existsSync,
@@ -124,6 +127,16 @@ if (ev === "PostToolUse") {
   const { tokens, model } = readLatestUsage(input.transcript_path);
   const k = (n) => `${Math.round(n / 1000)}k`;
 
+  if (flag.startTokens === undefined && tokens > 0) {
+    flag.startTokens = tokens;
+    if (tokens >= warnTokens)
+      messages.push(
+        `이 대화는 이미 약 ${k(tokens)} 토큰으로 시작했습니다 (마무리 ${k(warnTokens)}). 이전 대화를 비우지 않은 것 같습니다. 사용자에게 /clear 후 "이어서"를 부탁하세요.`,
+      );
+  }
+  if (input.tool_name === "Bash" && /scripts\/agent\/state\.mjs\s+session-end\b/.test(command))
+    flag.ended = true;
+
   // 진척 감시
   if (flag.slowStartAt) {
     flag.excludedMs = (flag.excludedMs || 0) + (now - flag.slowStartAt);
@@ -192,7 +205,7 @@ if (ev === "PostToolUse") {
 }
 
 if (ev === "PreToolUse") {
-  if (sameSession && flag.level === "stop") {
+  if (sameSession && (flag.level === "stop" || flag.ended)) {
     const tool = input.tool_name || "";
     const ti = input.tool_input || {};
     const file = ti.file_path
@@ -228,8 +241,9 @@ if (ev === "PreToolUse") {
         hookSpecificOutput: {
           hookEventName: "PreToolUse",
           permissionDecision: "deny",
-          permissionDecisionReason:
-            '컨텍스트 한도로 정지된 세션입니다. /checkpoint(상태 저장, 커밋, 푸시)만 하고 세션을 끝내세요. 새 세션에서 "이어서".',
+          permissionDecisionReason: flag.ended
+            ? '이 대화에서는 세션을 이미 끝냈습니다 (state.mjs session-end). 체크포인트 커밋, 푸시만 하고 멈추세요. 사용자에게 "/clear 후 이어서"를 부탁하세요 (같은 대화로 이어 가면 쌓인 컨텍스트를 다시 읽어 토큰이 두세 배 듭니다).'
+            : '컨텍스트 한도로 정지된 세션입니다. /checkpoint(상태 저장, 커밋, 푸시)만 하고 세션을 끝내세요. 새 세션에서 "이어서".',
         },
       });
   }

@@ -16,6 +16,11 @@ export const qaEnv = {
   bypassSecret: process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
 };
 
+// 맥에서 같은 점검 DB로 띄운 개발 서버(pnpm qa:dev)를 대상으로 돌리는 중인가. 이 결과는 점검 목록에 기록하지 않는다
+export const isLocalQa = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(
+  process.env.QA_BASE_URL || "",
+);
+
 // assertQaSafe: 점검 DB 주소를 못 믿거나 운영으로 보이는 주소면 시작하지 않는다.
 export function assertQaSafe() {
   if (!qaEnv.projectRef) {
@@ -34,7 +39,7 @@ export function assertQaSafe() {
   // Vercel 프로젝트 합치기 이후 자동 git 브랜치 별칭(…-git-…)이 안 붙어, phase-5.5/qa
   // 브랜치에 고정한 커스텀 별칭(예: munsayu-teacher-qa.vercel.app, Vercel 프로젝트
   // 설정에서 gitBranch로 묶음)을 함께 인정한다. 둘 다 아니면 운영 주소로 보고 막는다.
-  if (!/-git-|-qa\./.test(qaEnv.baseUrl)) {
+  if (!isLocalQa && !/-git-|-qa\./.test(qaEnv.baseUrl)) {
     throw new Error(
       "QA_BASE_URL이 미리보기 브랜치 주소(…-git-… 또는 …-qa.…)로 보이지 않습니다. 운영 주소에서는 점검하지 않습니다.",
     );

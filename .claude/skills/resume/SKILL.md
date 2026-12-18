@@ -4,6 +4,7 @@ description: 끊긴 Phase 실행을 상태 파일에서 이어받는다. 사용�
 ---
 # 이어서
 
+0. 이 대화가 이미 길면(이전 세션의 내용이 위에 남아 있으면) 사용자에게 `/clear` 후 다시 `이어서`를 부탁하고 멈춘다
 1. `node scripts/agent/state.mjs show` (몇 줄)
 2. `blocked` → 막힌 이유와 필요한 것을 알리고 멈춤. 사용자가 답하면 `answers.md`에 적고 `node scripts/agent/state.mjs unblock`
 3. `done` → PR이 아직 열려 있으면 `/phase-close` 8번(CI 확인)과 9번(병합 확인)부터. 병합됐으면 "Phase N 완료, 보고서 docs/reports/phase-N.md" 한 줄로 끝

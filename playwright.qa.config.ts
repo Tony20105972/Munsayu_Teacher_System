@@ -1,5 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
-import { assertQaSafe, qaBypassHeaders, qaEnv } from "./scripts/qa/env.mjs";
+import {
+  assertQaSafe,
+  isLocalQa,
+  qaBypassHeaders,
+  qaEnv,
+} from "./scripts/qa/env.mjs";
 
 assertQaSafe();
 
@@ -22,6 +27,8 @@ export default defineConfig({
     baseURL: qaEnv.baseUrl,
     extraHTTPHeaders: qaBypassHeaders(),
     trace: "on-first-retry",
+    // 실패한 화면을 남긴다 (qa.mjs sync가 경로를 보여 준다). 앱을 의심하기 전에 테스트가 본 화면부터 본다
+    screenshot: "only-on-failure",
   },
   // 미리보기 배포를 대상으로 한다. 로컬 개발 서버를 띄우지 않는다 (webServer 없음)
   projects: [

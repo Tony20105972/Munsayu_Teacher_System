@@ -13,7 +13,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { rel, sh } from './lib.mjs';
+import { rel, sameApp, sh } from './lib.mjs';
 
 const [cmd, a, b, c] = process.argv.slice(2);
 const LIST = rel('docs/qa/checklist.md');
@@ -109,9 +109,11 @@ function collectResults(report) {
       for (const t of spec.tests || []) {
         const last = (t.results || []).at(-1) || {};
         const err = String(last.error?.message || last.errors?.[0]?.message || '').replace(ANSI, '').split('\n').find((l) => l.trim()) || '';
+        // 실패한 화면의 캡처와 페이지 구조 요약(Playwright가 남김): 앱을 의심하기 전에 테스트가 본 화면부터 본다
+        const shots = (last.attachments || []).filter((x) => x.path && /screenshot|error-context/.test(x.name)).map((x) => path.relative(rel('.'), x.path));
         for (const id of ids) {
           if (!byId.has(id)) byId.set(id, []);
-          byId.get(id).push({ status: t.status, title: spec.title, file: f, project: t.projectName, err: err.trim().slice(0, 160) });
+          byId.get(id).push({ status: t.status, title: spec.title, file: f, project: t.projectName, err: err.trim().slice(0, 160), shots });
         }
       }
     }
@@ -129,7 +131,8 @@ function sync(only) {
   // 옛 배포를 보고 통과 처리하지 않게: 확인한 배포가 지금 커밋이고, 결과는 그 확인 뒤에 만들어져야 한다
   const deployed = JSON.parse(readFileSync(deployedPath, 'utf8'));
   const head = sh('git rev-parse HEAD');
-  if (deployed.sha !== head) fail(`미리보기가 지금 커밋을 반영하기 전 결과입니다 (배포 ${String(deployed.sha).slice(0, 7)}, 지금 ${head.slice(0, 7)}). wait-deploy 후 다시 돌리세요.`);
+  // 기록, 테스트, 문서만 바뀐 커밋은 같은 배포로 본다 (앱 코드 APP_PATHS가 같으면)
+  if (!sameApp(deployed.sha, head)) fail(`미리보기가 지금 앱 코드를 반영하기 전 결과입니다 (확인한 커밋 ${String(deployed.sha).slice(0, 7)}, 지금 ${head.slice(0, 7)}). 푸시하고 wait-deploy 후 다시 돌리세요.`);
   if (statSync(reportPath).mtimeMs < statSync(deployedPath).mtimeMs) fail('결과가 배포 확인보다 먼저 만들어졌습니다. pnpm qa:e2e를 다시 돌리세요.');
   const byId = collectResults(JSON.parse(readFileSync(reportPath, 'utf8')));
   const L = readList();
@@ -157,10 +160,13 @@ function sync(only) {
   if (passed.length) progress(`sync ${passed.length}`);
   const pending = L.items.filter((x) => x.mark === ' ' && x.sec !== HUMAN && (!only || x.sec === only) && /e2e/.test(getField(x.rest, '확인')) && !byId.has(x.id)).map((x) => x.id);
   console.log(`통과 기록: ${passed.length ? passed.join(', ') : '없음'}`);
-  for (const { it, bad } of failed) console.log(`실패 ${it.id} [${bad.map((b) => b.project).join(', ')}] ${bad[0].err || bad[0].title}`);
+  for (const { it, bad } of failed) {
+    console.log(`실패 ${it.id} [${bad.map((b) => b.project).join(', ')}] ${bad[0].err || bad[0].title}`);
+    if (bad[0].shots?.length) console.log(`  화면: ${bad[0].shots.join(', ')}`);
+  }
   if (blocked.length) console.log(`테스트는 통과했지만 열린 버그가 있어 보류: ${blocked.join(', ')} → fixed로 닫으면 다음 sync에서 통과`);
   if (pending.length) console.log(`e2e 확인인데 테스트가 아직 없음: ${pending.join(', ')}`);
-  if (failed.length) console.log(`실패 ${failed.length}개: 증상을 보고 qa.mjs fail로 기록한 뒤 한꺼번에 고친다`);
+  if (failed.length) console.log(`실패 ${failed.length}개: 먼저 '화면'(error-context.md, 캡처)으로 테스트가 맞는지 가른다. 앱 결함이면 qa.mjs fail로 기록하고 한꺼번에 고친다`);
 }
 
 switch (cmd) {

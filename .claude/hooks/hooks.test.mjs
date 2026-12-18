@@ -321,3 +321,33 @@ test("budget: contextWindow가 없으면 분명한 오류", () => {
     }),
   );
 });
+
+test("budget: 같은 대화에서 세션을 끝낸 뒤에는 체크포인트 도구만, /clear(새 대화)면 다시 자유", () => {
+  const d = root(BASE);
+  const { at, post, pre } = budgetRig(d);
+  at(150000);
+  const bash = (command) => ({ tool_name: "Bash", tool_input: { command } });
+  post("s1", bash('node scripts/agent/state.mjs session-end "한도"'));
+  assert.equal(pre("s1", "Bash", { command: "git commit -m x" }), "allow");
+  assert.equal(pre("s1", "Bash", { command: "git push" }), "allow");
+  const denied = hook(d, "budget.mjs", {
+    hook_event_name: "PreToolUse",
+    session_id: "s1",
+    tool_name: "Bash",
+    tool_input: { command: "pnpm qa:e2e" },
+  });
+  assert.equal(denied.permissionDecision, "deny");
+  assert.match(denied.permissionDecisionReason, /\/clear 후 이어서/);
+  // 새 대화(/clear)는 session-start 훅이 표시를 비운다
+  hook(d, "session-start.mjs", { hook_event_name: "SessionStart", source: "clear", session_id: "s1" });
+  assert.equal(pre("s1", "Bash", { command: "pnpm qa:e2e" }), "allow");
+});
+
+test("budget: 시작 토큰을 남기고, 이미 마무리 구간으로 시작하면 /clear를 권한다", () => {
+  const d = root(BASE);
+  const { at, post } = budgetRig(d);
+  at(230000);
+  assert.match(post("s9").additionalContext, /이미 약 230k 토큰으로 시작/);
+  const f = JSON.parse(readFileSync(path.join(d, ".claude", ".budget-state.json"), "utf8"));
+  assert.equal(f.startTokens, 230000);
+});
