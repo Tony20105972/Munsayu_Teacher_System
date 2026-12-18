@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 9
 started: 2026-12-17 10:14
-updated: 2026-12-18 03:13
+updated: 2026-12-18 03:39
 sessionHead: 4bf8dcdf5306cd2c4d15e1f6ac0bc30376a4fa0a
 ---
 # Phase 5.5 실행 상태
@@ -22,7 +22,7 @@ sessionHead: 4bf8dcdf5306cd2c4d15e1f6ac0bc30376a4fa0a
 - [ ] 9. 마무리: 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 회귀 e2e를 CI용 로컬 사양에도 반영, DB 비우기(아래) | 확인: `/phase-close`
 
 ## 지금 하던 일
-- BUG-005 닫음(QA-A13 통과, 7d0ce41). playwright.qa.config.ts outputDir을 test-results/artifacts로 옮겨 qa:e2e가 qa-deployed.json을 지우던 문제 고침 — 이제 wait-deploy→qa:e2e→qa.mjs sync 루프가 정상 동작. BUG-004: createBranchAction/inviteStaffAction 맨 첫 줄 로그를 심어 확인(939e5ea, 되돌림) — POST에 유효한 next-action 헤더가 붙고 미들웨어 인증도 통과하는데 액션 핸들러 본문이 전혀 시작하지 않음. requireRole/requireStaff/앱 코드는 혐의에서 벗어나고 Next 16.5.1 서버 액션 디스패치 쪽으로 범위가 좁혀짐. 다음 세션: docs/qa/bugs.md BUG-004의 '다음 세션 확인 순서' 4가지(서버 액션 매니페스트 확인, Next 16.5.1 알려진 이슈 찾기, 미들웨어 matcher/두 번째 NextResponse.next 줄이기, 안되면 버전 내려 재현)부터. A02~A12는 아직 테스트 없음
+- BUG-004 완전히 닫음: 제품 결함이 아니라 QA-A01 테스트의 선택자 문제였다 (AdminLayout의 '로그아웃' 버튼도 type=submit이라 이름 없는 page.click('button[type=submit]')이 그 버튼을 먼저 눌렀음 - signOut()->redirect('/login')). 버튼 글자로 선택자를 고치니(getByRole('button',{name:'추가'/'초대'})) 지점/직원 만들기가 정상 동작. 그 과정에서 진짜 버그(BUG-006, 지점 이름 중복 시 SQL 원문이 role=alert 문구로 그대로 노출)를 찾아 staff/actions.ts와 같은 PostgresError 매핑 패턴으로 고침(3c89041). QA-A01/A13 모두 통과, docs/qa/bugs.md·checklist.md 갱신, 모두 커밋·푸시 완료(2f91b05). 다음 세션: A02부터 시작 (docs/qa/checklist.md 다음 항목).
 
 ## 막힌 것
 - 없음
@@ -38,4 +38,4 @@ sessionHead: 4bf8dcdf5306cd2c4d15e1f6ac0bc30376a4fa0a
 | 6 | 2026-12-18 02:22 | 2026-12-18 02:23 | 한도 | QA-A01 | 1 | 220k |
 | 7 | 2026-12-18 02:26 | 2026-12-18 02:51 | 한도 | QA-A13, QA-A13 | 3 | 254k |
 | 8 | 2026-12-18 02:53 | 2026-12-18 03:13 | 한도 | BUG-005, sync 1 | 3 | 235k |
-| 9 | 2026-12-18 03:19 |  |  |  |  |  |
+| 9 | 2026-12-18 03:19 | 2026-12-18 03:39 | 한도 | sync 1 | 4 | 202k |
