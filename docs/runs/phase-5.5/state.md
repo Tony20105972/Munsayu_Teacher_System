@@ -3,10 +3,10 @@ phase: 5.5
 status: running
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
-session: 16
+session: 17
 started: 2026-12-17 10:14
-updated: 2026-12-18 07:18
-sessionHead: 9e5f83895f74c4fed843da6bf1e6b12cb11f350f
+updated: 2026-12-18 07:35
+sessionHead: 8710d8395e84438cacde9225093036dd75bc1606
 ---
 # Phase 5.5 실행 상태
 
@@ -20,7 +20,7 @@ sessionHead: 9e5f83895f74c4fed843da6bf1e6b12cb11f350f
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- QA-S02 [3/8] 사진 업로드는 재시드로 재현 안 돼 제품 결함 아님으로 판명(반복 재시도로 쌓인 테스트 데이터 때문). [4/8] 진행 중 테스트 버그 2개(measure.ts 네비게이션 경쟁, SMS 미리보기 읽기 타이밍) 찾아 고침. BUG-010은 다른 증상(#feedback-improve 자동저장 POST가 10초 안에 안 옴)으로 남아 5분/3번 규칙에 걸려 보류. 다음 세션: saveFeedbackAction에 runWithTiming 심어 서버 도달 여부부터 확인 → 고치면 QA-S02 [4~8/8] 이어서
+- QA-S03 준비(테스트 파일은 아직 안 씀, 다음 세션에서 바로 쓰기 시작): 1) weekLabel(src/lib/date.ts)은 모든 화면/SMS/엑셀/리포트가 같은 parseDateOnly+weekLabel(week.date)를 쓰므로 레거시 때의 '화면 2주차 vs 미리보기 3주차' 불일치는 구조적으로 재현 안 될 가능성 높음 — 그래도 day 29~31 같은 흔치 않은 라벨로 한 번 실제로 돌려 확인 필요. 2) 달 경계 후보 날짜: 2026-12-30(수, class2 요일과 일치) day=30→'12월 5주차'. /t/record?date=2026-12-30로 접속하면 ensureWeek가 그 주를 만들어줌(src/app/(teacher)/t/record/page.tsx:16,38). 3) class2(점검반2 논리반, qa-teacher2@cosmo.test) 로스터: 강민서(동명이인B,phone108), 윤도현(109), 임채원(exportSample true,110,이미 승인된 과거 주 1건 있음), 한지우(번호없음,phone null→no_contact 제외 예상), 오서준(휴원/paused,112 — classifyStudents·lesson board 어디도 students.status를 안 봐서 지금 로스터에서 안 걸러짐, 의도인지 버그인지 S03 실행하며 확인), 조은우(결석/absent,113,오늘 기준 주에는 이미 결석 기록 있으나 새 주(12/30)에는 내가 직접 결석 처리해야 함), 홍시우(115). 4) BUG-011(링크 취소 UI 없음)은 기록 완료, backlog.md에도 Phase 6 항목 추가함 — S03 단계에서는 DB로 revokedAt을 직접 세팅해 /r/[token] 만료 문구만 확인. 5) 계획한 단계: [1]기록(동명이인 사진/메모, 결석 처리) [2]과제 [3]사진(동명이인 학생 지정 꼬임 확인) [4]피드백 작성+전체승인 [5]엑셀(번호없음 제외 사유, 동명이인 두 행 구분, 주차 라벨) [6]학부모 링크 열기(라벨 재확인) [7]링크 만료(DB로 revokedAt) + saveArtifact 묶음. 패턴은 S02와 동일(scenarioState/loginAs/hydrated/timed/uniq/saveArtifact, tests/qa/S02-weekly-report.spec.ts 그대로 본보기). 다음 세션: tests/qa/S03-edge-week.spec.ts [1/7]부터 쓰고 바로 qa:try.
 
 ## 막힌 것
 - 없음
@@ -44,3 +44,4 @@ sessionHead: 9e5f83895f74c4fed843da6bf1e6b12cb11f350f
 | 14 | 2026-12-18 06:24 | 2026-12-18 06:40 | 한도 | QA-S02, QA-S02 | 2 | 31k→212k |
 | 15 | 2026-12-18 06:42 | 2026-12-18 07:01 | 한도 | try QA-S02 [1/ 통과, QA-S02, QA-S02, BUG-008, BUG-009 | 2 | 31k→240k |
 | 16 | 2026-12-18 07:04 | 2026-12-18 07:18 | 한도 | try QA-S02 [3/ 통과, QA-S02 | 2 | 31k→205k |
+| 17 | 2026-12-18 07:21 | 2026-12-18 07:35 | 한도 | QA-S02, QA-S03 | 3 | 31k→207k |
