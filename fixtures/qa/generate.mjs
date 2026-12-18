@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node fixtures/qa/generate.mjs — QA-A03(명단 올리기), QA-D01(번호 모양) e2e에 쓰는
+// node fixtures/qa/generate.mjs — QA-S01(새 학기 시작), QA-D01(번호 모양) e2e에 쓰는
 // 가짜 명단 파일을 fixtures/qa/*.xlsx에 다시 만든다. 실제 이름, 번호를 쓰지 않는다
 // (가짜 이름과 010-0000-00xx).
 import path from "node:path";
@@ -41,6 +41,28 @@ async function main() {
   }
   await wb.xlsx.writeFile(path.join(DIR, "roster-numeric-phone.sample.xlsx"));
   console.log("생성: fixtures/qa/roster-numeric-phone.sample.xlsx");
+
+  // 82-10 국가 코드 모양 (QA-D01, QA-S01)
+  await writeRoster("roster-intl-phone.sample.xlsx", {
+    header: ["이름", "학년", "보호자 전화"],
+    rows: [
+      ["점검학생06", "중2", "82-10-0000-0063"],
+      ["점검학생07", "중2", "82-10-0000-0074"],
+    ],
+  });
+
+  // 제목 행 + 머리글 행(머리글 2행) 위에서, 보호자 번호 열이 가려진 모양
+  // (QA-D01, QA-D02, QA-S01). 가려진 칸은 번호로 읽지 않고 안내만 준다.
+  const wbMasked = new ExcelJS.Workbook();
+  const wsMasked = wbMasked.addWorksheet("명단");
+  wsMasked.addRow(["2026년 2학기 명단"]);
+  wsMasked.addRow(["이름", "보호자 HP"]);
+  wsMasked.addRow(["점검학생08", "010-****-0085"]);
+  wsMasked.addRow(["점검학생09", "010-****-0096"]);
+  await wbMasked.xlsx.writeFile(
+    path.join(DIR, "roster-masked-2row-header.sample.xlsx"),
+  );
+  console.log("생성: fixtures/qa/roster-masked-2row-header.sample.xlsx");
 }
 
 main().catch((err) => {
