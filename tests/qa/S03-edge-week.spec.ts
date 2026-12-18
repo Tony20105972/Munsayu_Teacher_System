@@ -360,8 +360,13 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
     await page.goto("/t/students");
     await waitHydrated(page);
     await page.getByRole("row", { name: new RegExp(s.studentName) }).click();
-    await expect(page.getByText("보낸 리포트")).toBeVisible();
-    await expect(page.getByText(EXPECTED_LABEL)).toBeVisible();
+    // 주차 선택 콤보박스의 <option>도 같은 라벨 문구를 담고 있어, getByText만 쓰면
+    // 두 곳에 걸려 strict mode 위반이 난다. 학생 상세 패널로 좁혀서 찾는다
+    const detailPanel = page
+      .getByRole("complementary")
+      .filter({ hasText: "보낸 리포트" });
+    await expect(detailPanel.getByText("보낸 리포트")).toBeVisible();
+    await expect(detailPanel.getByText(EXPECTED_LABEL)).toBeVisible();
   });
 
   test("QA-S03 [7/7] 강사: 링크를 DB로 취소(revokedAt)하고 만료 화면을 확인한다", async ({
@@ -375,10 +380,18 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
 
     // BUG-011: 링크 취소 UI/서버 액션이 production에 없어, 범위 밖으로 두고 DB에 직접 revokedAt을 세팅한다
     const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
+    // 이름만으로 찾으면 class1의 동명이인 강민서 id가 걸릴 수 있다(둘 다 이름이 같음).
+    // weekId가 속한 반의 수강생 중에서 찾아 이 시나리오의 진짜 강민서로 좁힌다
     const result = await sql`
       update app.share_links set revoked_at = now()
       where target_type = 'weekly'
-        and student_id = (select id from app.students where name = ${s.studentName} limit 1)
+        and student_id = (
+          select e.student_id from app.class_weeks cw
+          join app.enrollments e on e.class_id = cw.class_id
+          join app.students st on st.id = e.student_id
+          where cw.id = ${s.weekId} and st.name = ${s.studentName}
+          limit 1
+        )
       returning id
     `;
     await sql.end();
