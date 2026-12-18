@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 7
 started: 2026-12-17 10:14
-updated: 2026-12-18 02:27
+updated: 2026-12-18 02:51
 sessionHead: 0da4a781edcc2d6c8ce624634f4ce7feab6d0588
 ---
 # Phase 5.5 실행 상태
@@ -22,7 +22,7 @@ sessionHead: 0da4a781edcc2d6c8ce624634f4ce7feab6d0588
 - [ ] 9. 마무리: 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 회귀 e2e를 CI용 로컬 사양에도 반영, DB 비우기(아래) | 확인: `/phase-close`
 
 ## 지금 하던 일
-- QA_BASE_URL 막힘 풀림(munsayu-teacher-qa.vercel.app, assertQaSafe 패턴 고침, bdb165d) — 관점 A 시작. QA-A01(본사가 지점/지점장/강사 만들기)에서 지점 만들기 폼이 오류 없이 조용히 실패(DB에 저장 안 됨)하는 버그 발견, BUG-004(중간)로 기록, 재현 테스트 tests/qa/A.spec.ts 작성(abf4045, 지금은 실패가 정상 — 재현 테스트임). 다음 세션: branches/actions.ts의 errorMessage가 staff/actions.ts처럼 PostgresError 제약 이름을 가로채지 않는 게 원인 후보(docs/qa/bugs.md BUG-004 원인 참고) — 서버 로그/디버그로 실제 던지는 예외를 먼저 확인하고 고친 뒤 QA-A01 재확인, A02부터 계속
+- 관점 A: QA-A13(주차 선택 상자가 review/send에서 record로 튕김) 발견→BUG-005로 기록→ClassWeekBar 고침, 커밋 7d0ce41로 푸시됨(테스트는 아직 없음, 다음 세션에서 tests/qa/A.spec.ts에 재현/회귀 테스트 추가 후 qa.mjs fixed 호출 필요). BUG-004(QA-A01, 지점 만들기 조용히 실패)는 진단 로그 2건을 배포해(b91a393, 7568545, 둘 다 되돌림) 범위를 좁힘: 미들웨어 인증(getUser)은 POST에서도 정상(hasUser:true)인데 그 다음 createBranchAction/requireRole이 전혀 실행되지 않고 Next 서버 액션이 바로 /login으로 액션-리다이렉트됨 — 앱 코드(지점 로직, errorMessage)의 문제가 아니라 Next 16.5.1 서버 액션 디스패치 쪽으로 보임. 다음 세션: docs/qa/bugs.md BUG-004의 '다음 세션 확인 순서' 3가지(createBranchAction 첫 줄 로그, inviteStaff 등 다른 admin 액션도 같은 현상인지, 미들웨어 쿠키 재작성 2단계 건너뛰어보기)부터. A02~A12는 아직 테스트 없음.
 
 ## 막힌 것
 - 없음
@@ -36,4 +36,4 @@ sessionHead: 0da4a781edcc2d6c8ce624634f4ce7feab6d0588
 | 4 | 2026-12-17 11:16 | 2026-12-17 11:32 | 한도 | QA-E04, QA-E05 | 2 | 222k |
 | 5 | 2026-12-17 11:39 | 2026-12-17 13:07 | 막힘 | QA-E06, QA-E07, BUG-003, QA-E07, 2 | 4 | 224k |
 | 6 | 2026-12-18 02:22 | 2026-12-18 02:23 | 한도 | QA-A01 | 1 | 220k |
-| 7 | 2026-12-18 02:26 |  |  | QA-A13, QA-A13 |  |  |
+| 7 | 2026-12-18 02:26 | 2026-12-18 02:51 | 한도 | QA-A13, QA-A13 | 3 | 254k |
