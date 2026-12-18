@@ -3,10 +3,10 @@ phase: 5.5
 status: running
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
-session: 17
+session: 18
 started: 2026-12-17 10:14
-updated: 2026-12-18 07:35
-sessionHead: 8710d8395e84438cacde9225093036dd75bc1606
+updated: 2026-12-18 07:57
+sessionHead: e9f935c8da40c501a6fbc798aef66430675f4563
 ---
 # Phase 5.5 실행 상태
 
@@ -20,7 +20,7 @@ sessionHead: 8710d8395e84438cacde9225093036dd75bc1606
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- QA-S03 준비(테스트 파일은 아직 안 씀, 다음 세션에서 바로 쓰기 시작): 1) weekLabel(src/lib/date.ts)은 모든 화면/SMS/엑셀/리포트가 같은 parseDateOnly+weekLabel(week.date)를 쓰므로 레거시 때의 '화면 2주차 vs 미리보기 3주차' 불일치는 구조적으로 재현 안 될 가능성 높음 — 그래도 day 29~31 같은 흔치 않은 라벨로 한 번 실제로 돌려 확인 필요. 2) 달 경계 후보 날짜: 2026-12-30(수, class2 요일과 일치) day=30→'12월 5주차'. /t/record?date=2026-12-30로 접속하면 ensureWeek가 그 주를 만들어줌(src/app/(teacher)/t/record/page.tsx:16,38). 3) class2(점검반2 논리반, qa-teacher2@cosmo.test) 로스터: 강민서(동명이인B,phone108), 윤도현(109), 임채원(exportSample true,110,이미 승인된 과거 주 1건 있음), 한지우(번호없음,phone null→no_contact 제외 예상), 오서준(휴원/paused,112 — classifyStudents·lesson board 어디도 students.status를 안 봐서 지금 로스터에서 안 걸러짐, 의도인지 버그인지 S03 실행하며 확인), 조은우(결석/absent,113,오늘 기준 주에는 이미 결석 기록 있으나 새 주(12/30)에는 내가 직접 결석 처리해야 함), 홍시우(115). 4) BUG-011(링크 취소 UI 없음)은 기록 완료, backlog.md에도 Phase 6 항목 추가함 — S03 단계에서는 DB로 revokedAt을 직접 세팅해 /r/[token] 만료 문구만 확인. 5) 계획한 단계: [1]기록(동명이인 사진/메모, 결석 처리) [2]과제 [3]사진(동명이인 학생 지정 꼬임 확인) [4]피드백 작성+전체승인 [5]엑셀(번호없음 제외 사유, 동명이인 두 행 구분, 주차 라벨) [6]학부모 링크 열기(라벨 재확인) [7]링크 만료(DB로 revokedAt) + saveArtifact 묶음. 패턴은 S02와 동일(scenarioState/loginAs/hydrated/timed/uniq/saveArtifact, tests/qa/S02-weekly-report.spec.ts 그대로 본보기). 다음 세션: tests/qa/S03-edge-week.spec.ts [1/7]부터 쓰고 바로 qa:try.
+- QA-S03 작성 중: [1/7] 기록(달 경계 2026-12-30→12월 5주차, 메모+조은우 결석) 통과. [2/7] 과제 통과. [3/7] 사진(동명이인 강민서 지정)은 보류 — /t/photos·/t/homework는 날짜/주차 파라미터가 없어 항상 '이번 주'만 보여줌(record/review/send는 /t/<section>/<weekId>로 주차 전환 가능하지만 photos/homework는 불가, 스펙에도 [weekId] 없음 — 버그 아니라 설계임, 그래서 S03 [3/7]은 weekId 의존 없이 현재 주에서 동명이인만 확인하도록 고침). strict-mode 충돌(올리기 폼 '첨삭본' 버튼 vs 썸네일 버튼, BUG-010과 같은 유형)은 '방금 올린 사진' 제목 앞쪽만 고르는 xpath(uploadFormButton 헬퍼)로 고쳤으나, 그 다음 '사진 1장을 올렸습니다' 문구가 안 떠 4연속 실패로 hold(QA-S03 보류, docs/qa/checklist.md). 다음 세션: error-context.md 전체(30줄 넘게)를 읽어 실제 업로드 성공/실패 여부부터 확인 후 [3/7]부터 재개. [4/7]~[7/7](피드백+전체승인 — BUG-010 재발 위험 있음, 엑셀 제외사유/동명이인/주차라벨, 학부모 링크+보낸리포트 라벨, DB revokedAt+만료화면) 아직 안 씀.
 
 ## 막힌 것
 - 없음
@@ -45,3 +45,4 @@ sessionHead: 8710d8395e84438cacde9225093036dd75bc1606
 | 15 | 2026-12-18 06:42 | 2026-12-18 07:01 | 한도 | try QA-S02 [1/ 통과, QA-S02, QA-S02, BUG-008, BUG-009 | 2 | 31k→240k |
 | 16 | 2026-12-18 07:04 | 2026-12-18 07:18 | 한도 | try QA-S02 [3/ 통과, QA-S02 | 2 | 31k→205k |
 | 17 | 2026-12-18 07:21 | 2026-12-18 07:35 | 한도 | QA-S02, QA-S03 | 3 | 31k→207k |
+| 18 | 2026-12-18 07:42 | 2026-12-18 07:57 | 한도 | QA-S03 | 2 | 31k→211k |
