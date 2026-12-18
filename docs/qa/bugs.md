@@ -101,6 +101,7 @@
   2. `tests/qa/S02-weekly-report.spec.ts` [4/8]의 문자 미리보기 확인이 `autosave()`가 저장 액션의 POST만 기다리고 그 뒤 이어지는 `router.refresh()`(화면에 실제 반영)는 안 기다려서, 아직 안 바뀐 미리보기 텍스트를 읽어 실패. 고정 `.innerText()` 대신 `expect(locator).toContainText()`로 폴링하도록 고침
 - 두 가지를 고친 뒤 [4/8]을 다시 돌리면: "강점" 다음 "보완점" 입력 칸(`#feedback-improve`)의 자동저장이 `autosave()`의 10초 타임아웃 안에 POST 응답이 안 와 실패(연속 4번째). `.next/dev/logs/next-development.log`에 그 구간 `action:saveFeedback`(타이밍 로그 없음, `approveAction`만 `runWithTiming`을 씀) 쪽 에러나 느림의 흔적이 없음 — 서버가 못 받았는지, 응답이 유실됐는지, 단순 변덕(dev 서버 부하)인지 못 갈랐음. 5분/3번 규칙에 걸려 보류
 - 원인: (사진 업로드 메시지 지연 부분) 재시드로 재현 안 됨 — 반복 재시도로 쌓인 테스트 데이터 때문으로 보임, 제품 결함 아님. (강점 다음 보완점 자동저장 타임아웃 부분) 미확인
+- **다음 세션 먼저 확인**: BUG-012(QA-S03, 같은 학생 전환 루프, 같은 증상)를 조사하며 원인을 찾았다 — 테스트의 `page.waitForURL(/[?&]student=/)`가 느슨해 다음 학생 네비게이션이 끝나기 전에 이전 학생 페이지에 입력을 채워 autosave가 전혀 안 나가는 것(제품 결함 아님, `docs/qa/bugs.md`의 BUG-012 항목과 `tests/qa/S03-edge-week.spec.ts` 수정 참고). `tests/qa/S02-weekly-report.spec.ts:186`에도 똑같은 패턴이 있어(`grep`으로 확인만 하고 이번 세션엔 안 고침) 같은 원인일 가능성이 높다 — BUG-012와 같은 방식(클릭 전에 href에서 학생 id를 읽어 그 id로 바뀔 때까지 기다리기)으로 먼저 시도
 - 수정: 측정 헬퍼와 SMS 미리보기 읽기 타이밍은 고쳤으나(아래 커밋), BUG-010 자체(보완점 자동저장 타임아웃)는 아직 안 고침
 - 재발 방지 테스트: tests/qa/helpers/measure.ts의 `afterNavigationSettles`, tests/qa/S02-weekly-report.spec.ts [4/8]의 `expect(smsPreview).toContainText(STRENGTH)` — 다음 세션에서: `saveFeedbackAction`에도 `runWithTiming`을 심어 보완점 저장 요청이 서버에 도달하는지부터 확인
 
@@ -112,10 +113,15 @@
 - 수정: 이번 Phase(5.5)는 "하지 않는 것: 새 기능, 화면 개편"이라 여기서 만들지 않음. docs/plan/backlog.md에 적어 화면 설계가 필요한 다음 Phase(6 관리자 화면 또는 /t/send 개선)로 넘김. QA-S03의 "링크 취소 후 만료 화면" 단계는 revokedAt을 DB에 직접 세팅해 /r/[token]의 만료 화면 렌더링만 확인(취소 버튼 클릭 자체는 범위 밖으로 둠)
 - 재발 방지 테스트: tests/qa/S03-edge-week.spec.ts의 만료 화면 단계. 실제 취소 UI가 생기면 그 버튼 클릭으로 바꿔야 함
 
-## BUG-012 중간 보류 | QA-S03
+## BUG-012 중간 고침(제품 결함 아님, 테스트의 느슨한 waitForURL 때문으로 판명) | QA-S03
 
 - 증상: 주간 피드백에서 학생을 1명(강민서, 모든 칸 저장 성공) 쓴 뒤 다음 학생(윤도현)으로 넘어가면 autosave POST가 서버에 전혀 안 옴(10초 타임아웃). qa-dev.log 확인: 2번째 학생 GET 이동만 찍히고 그 뒤 POST 없음. BUG-010과 같은 계열(학생 전환 시 자동저장 꼬임)이나 BUG-010의 최신 메모는 '사진 올리기 strict-mode, 테스트 데이터 누적' 쪽으로 결론 났던 것과는 다른 증상
 - 재현: qa-teacher2@cosmo.test로 QA-S03 [4/7] 실행(tests/qa/S03-edge-week.spec.ts). 1번째 학생(강민서) strength/improve/comment 3칸 모두 POST 200 성공(각 1.2~1.7초, qa-dev.log reqId 추적). 그 직후 2번째 학생(윤도현, student=0c5be561...)으로 GET 이동은 찍히지만(844ms, 200) 그 뒤 saveFeedbackAction POST가 qa-dev.log에 전혀 안 나타남 → autosave()의 waitForResponse가 10초 뒤 타임아웃
-- 원인: 미확인. BUG-010 투자 메모가 의심한 "학생 전환 시 scheduleSave의 timer ref·state 클로저가 올바르게 리셋되는지, router.refresh() 타이밍이 다음 학생의 입력 이벤트를 삼키는지"가 여전히 유력한 가설. src/app/(teacher)/t/review 쪽 FeedbackEditor 상태 관리 조사 필요(여러 모듈 걸쳐 있어 이번 세션엔 깊이 안 봄)
-- 수정:
-- 재발 방지 테스트:
+- 원인 조사(이번 세션): `page.on('console'/'pageerror'/'requestfailed')`와 `#feedback-strength`의 현재 값을 찍는 임시 로그를 붙여 재현(세션 끝에 되돌림). reqId로 qa-dev.log와 브라우저 콘솔 로그를 맞춰 보니:
+  - 1번째 학생(강민서)의 strength/improve/comment 저장 3번은 각각 POST(저장) → GET(그 `.then(() => router.refresh())`가 만드는 리프레시) 쌍으로 깔끔하게 끝남
+  - 그 직후 2번째 학생(윤도현) 링크를 누르면 실제 네비게이션(새 GET)이 뜨기까지 수백 ms가 걸리는데, 테스트의 `await page.waitForURL(/[?&]student=/)`는 **느슨한 정규식**이라 아직 안 바뀐(강민서의) 이전 URL에도 이미 `student=`가 들어 있어 **그 자리에서 바로 통과해 버린다.** 그래서 다음 줄의 `#feedback-strength` 채우기가 아직 화면에 남아 있는 **강민서의** input을 대상으로 실행됨
+  - `FEEDBACK_STUDENTS` 전원에게 같은 상수(`STRENGTH`/`IMPROVE`/`COMMENT`)를 채우는 테스트라, 그 input은 이미 직전 저장으로 `STRENGTH`와 같은 값이어서 `.fill(STRENGTH)`가 값 변화 없는 그대로 채우기가 되어 React `onChange`가 전혀 안 일어남(그래서 `scheduleSave`도, POST도 없음) → 그 뒤 실제 윤도현 페이지로의 네비게이션은 한 박자 늦게 조용히 일어나지만 이미 autosave()의 10초 대기는 못 쓴 채 흘러감
+  - `src/components/teacher/FeedbackReviewScreen.tsx`의 `scheduleSave`/`timer` ref·클로저 자체는 정상(BUG-010 투자 메모의 가설은 틀렸다 — `key={selected.student.id}`로 학생마다 깨끗하게 새로 마운트되고, 저장도 매번 해당 학생 id로 정확히 감)
+- 원인: 제품 코드가 아니라 테스트의 `page.waitForURL(/[?&]student=/)`가 "어떤 student든 상관없이 이미 그 패턴이면 통과"라서, 느린 네비게이션 중간에 이전 학생 페이지에 대고 다음 줄을 실행하는 것
+- 수정: `tests/qa/S03-edge-week.spec.ts`의 [4/7] 루프에서 클릭하기 전에 링크의 `href`로 그 학생의 id를 미리 읽어, `waitForURL`이 "그 학생 id로 바뀔 때까지"를 구체적으로 기다리게 함. 학생 6명 전체를 도는 루프라 저장+리프레시 요청이 40개 안팎이라 기본 30초 테스트 타임아웃도 빠듯해 60초로 늘림(둘 다 테스트 코드만 수정, 제품 코드는 안 건드림)
+- 재발 방지 테스트: tests/qa/S03-edge-week.spec.ts [4/7] 전체(학생 6명 모두 강점/보완점/코멘트를 쓰고 통과, `test.fixme` 해제, qa:try로 42.9초에 통과 확인)

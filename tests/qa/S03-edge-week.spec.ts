@@ -197,11 +197,13 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
     expect(rows[0]!.classId).toBe(week!.classId);
   });
 
-  test.fixme("QA-S03 [4/7] 강사: 주간 피드백 - 결석/휴원이 섞인 학생을 모두 쓰고 승인한다", async ({
+  test("QA-S03 [4/7] 강사: 주간 피드백 - 결석/휴원이 섞인 학생을 모두 쓰고 승인한다", async ({
     page,
   }, testInfo) => {
-    // 보류(qa.mjs hold): BUG-012, 학생 전환 뒤 autosave POST가 안 나감. docs/qa/bugs.md 참고
     const s = scenarioState("S03", testInfo).need("weekId");
+    // 학생 6명 × (이동 + 3칸 저장 + 3번 리프레시) = 요청 40개 안팎이라 기본 30초로는
+    // 빠듯하다(맥 개발 서버 기준 요청당 0.7~1.5초). 60초로 늘림(BUG-012 조사 중 확인)
+    testInfo.setTimeout(60_000);
     await loginAs(page, TEACHER2, "/t");
     await timed(page, testInfo, "주간 피드백", () =>
       page.goto(`/t/review/${s.weekId}`),
@@ -216,8 +218,17 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
     ).toContainText("결석");
 
     for (const name of FEEDBACK_STUDENTS) {
-      await page.locator("a", { hasText: name }).click();
-      await page.waitForURL(/[?&]student=/);
+      // 이전 학생의 URL도 이미 "student="를 담고 있어 느슨한 정규식으로 기다리면
+      // 전환이 끝나기 전에(동일 문구를 다시 채우는 case라 값이 안 바뀌어 autosave가
+      // 전혀 안 나가는 BUG-012로 보였음) 다음 줄로 넘어간다. 눌러둔 링크의 href에서
+      // 그 학생의 id를 미리 읽어 "그 학생으로 바뀔 때까지"를 기다린다
+      const link = page.locator("a", { hasText: name });
+      const href = await link.getAttribute("href");
+      const studentId = href?.match(/student=([0-9a-f-]{36})/)?.[1];
+      await link.click();
+      await page.waitForURL(
+        studentId ? new RegExp(`student=${studentId}`) : /[?&]student=/,
+      );
       await autosave(page, () =>
         page.locator("#feedback-strength").fill(STRENGTH),
       );
