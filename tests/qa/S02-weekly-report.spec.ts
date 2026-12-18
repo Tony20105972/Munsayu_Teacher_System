@@ -149,14 +149,20 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
     await page
       .getByLabel("파일 선택 (여러 장)")
       .setInputFiles(fixture("photo-correction.sample.jpg"));
-    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible();
+    // 업로드는 리사이즈 + 서버 액션 2번 + 저장소 쓰기 3번 + DB 기록을 거친다
+    // (legacy/E.spec.ts도 같은 문구에 20000ms를 쓴다. 기본 5000ms는 이 과정에 짧다).
+    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible({
+      timeout: 20_000,
+    });
 
     // 판서: 반 전체 자료라 학생 칸이 비워진다
     await page.getByRole("button", { name: "판서" }).click();
     await page
       .getByLabel("파일 선택 (여러 장)")
       .setInputFiles(fixture("photo-board.sample.jpg"));
-    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible();
+    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible({
+      timeout: 20_000,
+    });
   });
 
   test.fixme("QA-S02 [4/8] 강사: 주간 피드백 - 문장을 쓰고 검사를 통과한 학생을 모두 승인한다", async ({

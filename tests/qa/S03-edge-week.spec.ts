@@ -16,7 +16,6 @@ const TEACHER2 = "qa-teacher2@cosmo.test";
 // 점검반2(qa-teacher2)의 까다로운 학생 구성(scripts/qa/seed.ts): 강민서(동명이인 B, class1에도 같은 이름 있음),
 // 윤도현, 임채원(exportSample), 한지우(보호자 번호 없음), 오서준(휴원/paused), 조은우(이번 시나리오에서 결석 처리), 홍시우
 const DUPLICATE_NAME_STUDENT = "강민서";
-const DUPLICATE_NAME_PHONE = "01000000108"; // class2(동명이인 B). class1의 같은 이름은 01000000107
 const NO_CONTACT_STUDENT = "한지우";
 const PAUSED_STUDENT = "오서준";
 const ABSENT_STUDENT = "조은우";
@@ -156,13 +155,12 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
     await expect(page.getByText(title)).toBeVisible();
   });
 
-  test.fixme("QA-S03 [3/7] 강사: 사진 - 동명이인 학생(강민서)을 지정해 첨삭본을 올린다", async ({
+  test("QA-S03 [3/7] 강사: 사진 - 동명이인 학생(강민서)을 지정해 첨삭본을 올린다", async ({
     page,
   }, testInfo) => {
-    // 보류(qa.mjs hold): 성공 문구가 안 떠 4번 연속 실패. docs/qa/checklist.md 참고
     // /t/photos는 항상 "이번 주"만 보여준다(날짜/주차 파라미터가 없음, page.tsx 확인함) —
     // 달 경계 주(weekId)와는 무관하게 지금 실제 주에 올린다. 동명이인 지정 확인이 목적이라 주차는 상관없다
-    scenarioState("S03", testInfo).need("weekId");
+    const { weekId } = scenarioState("S03", testInfo).need("weekId");
     await loginAs(page, TEACHER2, "/t");
     await timed(page, testInfo, "원고와 사진", () => page.goto("/t/photos"));
     await waitHydrated(page);
@@ -175,21 +173,28 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
     await page
       .getByLabel("파일 선택 (여러 장)")
       .setInputFiles(fixture("photo-correction.sample.jpg"));
-    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible();
+    // 업로드는 리사이즈 + 서버 액션 2번 + 저장소 쓰기 3번 + DB 기록을 거친다
+    // (legacy/E.spec.ts도 같은 문구에 20000ms를 쓴다. 기본 5000ms는 이 과정에 짧다).
+    await expect(page.getByText(/사진 1장을 올렸습니다/)).toBeVisible({
+      timeout: 20_000,
+    });
 
-    // 방금 올린 사진이 class1의 동명이인(전화 107)이 아니라 class2의 강민서(전화 108)에 붙었는지 DB로 확인
+    // 방금 올린 사진이 class1의 동명이인이 아니라 이 주차가 속한 class2의 강민서에 붙었는지
+    // class_id로 확인한다(media_assets는 올릴 때 class_id를 함께 기록한다)
     const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
-    const rows = await sql<{ phone: string | null }[]>`
-      select g.phone from app.media_assets ma
+    const rows = await sql<{ classId: string }[]>`
+      select ma.class_id as "classId" from app.media_assets ma
       join app.students s on s.id = ma.student_id
-      left join app.guardians g on g.student_id = s.id
       where s.name = ${DUPLICATE_NAME_STUDENT}
       order by ma.created_at desc
       limit 1
     `;
+    const [week] = await sql<{ classId: string }[]>`
+      select class_id as "classId" from app.class_weeks where id = ${weekId}
+    `;
     await sql.end();
     expect(rows.length).toBe(1);
-    expect(rows[0]!.phone).toBe(DUPLICATE_NAME_PHONE);
+    expect(rows[0]!.classId).toBe(week!.classId);
   });
 
   test("QA-S03 [4/7] 강사: 주간 피드백 - 결석/휴원이 섞인 학생을 모두 쓰고 승인한다", async ({
@@ -282,8 +287,22 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
     if (!focusRow)
       throw new Error(`엑셀에서 ${DUPLICATE_NAME_STUDENT} 행을 못 찾음`);
     expect(focusRow.getCell("A").text).toBe(`${DUPLICATE_NAME_STUDENT} 보호자`);
+
+    // class1의 동명이인이 아니라 이 주차가 속한 class2의 강민서 번호가 나왔는지 DB로 확인
+    const sql = postgres(qaEnv.databaseUrl!, { prepare: false });
+    const [expected] = await sql<{ phone: string | null }[]>`
+      select g.phone from app.class_weeks cw
+      join app.enrollments e on e.class_id = cw.class_id
+      join app.students st on st.id = e.student_id
+      left join app.guardians g on g.student_id = st.id
+      where cw.id = ${s.weekId} and st.name = ${DUPLICATE_NAME_STUDENT}
+      limit 1
+    `;
+    await sql.end();
+    if (!expected?.phone)
+      throw new Error("기대하는 보호자 번호를 DB에서 못 찾음");
     expect(String(focusRow.getCell("B").text).replace(/-/g, "")).toBe(
-      DUPLICATE_NAME_PHONE,
+      expected.phone,
     );
     expect(focusRow.getCell("F").text).toBe(EXPECTED_LABEL);
 
