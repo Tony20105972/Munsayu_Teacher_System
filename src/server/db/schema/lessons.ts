@@ -21,7 +21,7 @@ export const classWeeks = app.table(
     id: uuid("id").primaryKey().defaultRandom(),
     classId: uuid("class_id")
       .notNull()
-      .references(() => classes.id),
+      .references(() => classes.id, { onDelete: "cascade" }),
     date: date("date").notNull(),
     topic: text("topic"),
     topicNote: text("topic_note"),
@@ -43,14 +43,16 @@ export const lessonRecords = app.table(
     id: uuid("id").primaryKey().defaultRandom(),
     classWeekId: uuid("class_week_id")
       .notNull()
-      .references(() => classWeeks.id),
+      .references(() => classWeeks.id, { onDelete: "cascade" }),
     studentId: uuid("student_id")
       .notNull()
-      .references(() => students.id),
+      .references(() => students.id, { onDelete: "cascade" }),
     attendance: text("attendance").notNull().default("present"),
     memo: text("memo").notNull().default(""),
     memoUpdatedAt: timestamp("memo_updated_at", { withTimezone: true }),
-    updatedBy: uuid("updated_by").references(() => staff.id),
+    updatedBy: uuid("updated_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -76,7 +78,7 @@ export const assessments = app.table(
     id: uuid("id").primaryKey().defaultRandom(),
     classWeekId: uuid("class_week_id")
       .notNull()
-      .references(() => classWeeks.id),
+      .references(() => classWeeks.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(),
     title: text("title"),
     maxScore: numeric("max_score", { precision: 6, scale: 2 }).notNull(),
@@ -102,12 +104,14 @@ export const assessmentResults = app.table(
     id: uuid("id").primaryKey().defaultRandom(),
     assessmentId: uuid("assessment_id")
       .notNull()
-      .references(() => assessments.id),
+      .references(() => assessments.id, { onDelete: "cascade" }),
     studentId: uuid("student_id")
       .notNull()
-      .references(() => students.id),
+      .references(() => students.id, { onDelete: "cascade" }),
     score: numeric("score", { precision: 6, scale: 2 }).notNull(),
-    updatedBy: uuid("updated_by").references(() => staff.id),
+    updatedBy: uuid("updated_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -127,17 +131,19 @@ export const assignments = app.table(
     id: uuid("id").primaryKey().defaultRandom(),
     classId: uuid("class_id")
       .notNull()
-      .references(() => classes.id),
+      .references(() => classes.id, { onDelete: "cascade" }),
     assignedWeekId: uuid("assigned_week_id")
       .notNull()
-      .references(() => classWeeks.id),
+      .references(() => classWeeks.id, { onDelete: "cascade" }),
     dueDate: date("due_date").notNull(),
     kind: text("kind").notNull(),
     title: text("title").notNull(),
-    studentId: uuid("student_id").references(() => students.id),
-    createdBy: uuid("created_by")
-      .notNull()
-      .references(() => staff.id),
+    studentId: uuid("student_id").references(() => students.id, {
+      onDelete: "cascade",
+    }),
+    createdBy: uuid("created_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -160,12 +166,14 @@ export const assignmentStatus = app.table(
   {
     assignmentId: uuid("assignment_id")
       .notNull()
-      .references(() => assignments.id),
+      .references(() => assignments.id, { onDelete: "cascade" }),
     studentId: uuid("student_id")
       .notNull()
-      .references(() => students.id),
+      .references(() => students.id, { onDelete: "cascade" }),
     done: boolean("done").notNull(),
-    checkedBy: uuid("checked_by").references(() => staff.id),
+    checkedBy: uuid("checked_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     checkedAt: timestamp("checked_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.assignmentId, t.studentId] })],

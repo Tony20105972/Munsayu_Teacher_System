@@ -19,14 +19,14 @@ export const reportMedia = app.table(
   {
     feedbackDraftId: uuid("feedback_draft_id")
       .notNull()
-      .references(() => feedbackDrafts.id),
+      .references(() => feedbackDrafts.id, { onDelete: "cascade" }),
     mediaAssetId: uuid("media_asset_id")
       .notNull()
-      .references(() => mediaAssets.id),
+      .references(() => mediaAssets.id, { onDelete: "cascade" }),
     included: boolean("included").notNull(),
-    updatedBy: uuid("updated_by")
-      .notNull()
-      .references(() => staff.id),
+    updatedBy: uuid("updated_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -43,13 +43,13 @@ export const shareLinks = app.table(
     targetId: uuid("target_id").notNull(),
     studentId: uuid("student_id")
       .notNull()
-      .references(() => students.id),
+      .references(() => students.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
-    createdBy: uuid("created_by")
-      .notNull()
-      .references(() => staff.id),
+    createdBy: uuid("created_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -67,7 +67,7 @@ export const shareViews = app.table("share_views", {
   id: uuid("id").primaryKey().defaultRandom(),
   shareLinkId: uuid("share_link_id")
     .notNull()
-    .references(() => shareLinks.id),
+    .references(() => shareLinks.id, { onDelete: "cascade" }),
   viewedAt: timestamp("viewed_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

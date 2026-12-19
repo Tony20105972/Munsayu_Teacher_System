@@ -18,14 +18,18 @@ export const feedbackDrafts = app.table(
     id: uuid("id").primaryKey().defaultRandom(),
     lessonRecordId: uuid("lesson_record_id")
       .notNull()
-      .references(() => lessonRecords.id),
+      .references(() => lessonRecords.id, { onDelete: "cascade" }),
     status: text("status").notNull().default("draft"),
     finalStrength: text("final_strength").notNull().default(""),
     finalImprove: text("final_improve").notNull().default(""),
     finalComment: text("final_comment").notNull().default(""),
     issues: jsonb("issues").notNull().default([]),
-    writtenBy: uuid("written_by").references(() => staff.id),
-    approvedBy: uuid("approved_by").references(() => staff.id),
+    writtenBy: uuid("written_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
+    approvedBy: uuid("approved_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

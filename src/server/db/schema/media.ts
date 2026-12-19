@@ -23,14 +23,18 @@ export const mediaAssets = app.table(
       .references(() => branches.id),
     classId: uuid("class_id")
       .notNull()
-      .references(() => classes.id),
+      .references(() => classes.id, { onDelete: "cascade" }),
     classWeekId: uuid("class_week_id")
       .notNull()
-      .references(() => classWeeks.id),
-    studentId: uuid("student_id").references(() => students.id),
+      .references(() => classWeeks.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id").references(() => students.id, {
+      onDelete: "cascade",
+    }),
     kind: text("kind").notNull(),
     stage: text("stage"),
-    assignmentId: uuid("assignment_id").references(() => assignments.id),
+    assignmentId: uuid("assignment_id").references(() => assignments.id, {
+      onDelete: "set null",
+    }),
     keyOriginal: text("key_original").notNull(),
     keyDisplay: text("key_display").notNull(),
     keyThumb: text("key_thumb").notNull(),
@@ -39,9 +43,9 @@ export const mediaAssets = app.table(
     bytes: integer("bytes").notNull(),
     correctionNotes: jsonb("correction_notes").notNull().default([]),
     caption: text("caption"),
-    uploadedBy: uuid("uploaded_by")
-      .notNull()
-      .references(() => staff.id),
+    uploadedBy: uuid("uploaded_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

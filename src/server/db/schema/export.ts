@@ -14,16 +14,20 @@ export const exportBatches = app.table(
       .notNull()
       .references(() => branches.id),
     kind: text("kind").notNull(),
-    classWeekId: uuid("class_week_id").references(() => classWeeks.id),
+    classWeekId: uuid("class_week_id").references(() => classWeeks.id, {
+      onDelete: "cascade",
+    }),
     month: text("month"),
     rowCount: integer("row_count").notNull(),
-    exportedBy: uuid("exported_by")
-      .notNull()
-      .references(() => staff.id),
+    exportedBy: uuid("exported_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     exportedAt: timestamp("exported_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    sentMarkedBy: uuid("sent_marked_by").references(() => staff.id),
+    sentMarkedBy: uuid("sent_marked_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     sentMarkedAt: timestamp("sent_marked_at", { withTimezone: true }),
   },
   (t) => [
@@ -35,14 +39,14 @@ export const exportRows = app.table("export_rows", {
   id: uuid("id").primaryKey().defaultRandom(),
   exportBatchId: uuid("export_batch_id")
     .notNull()
-    .references(() => exportBatches.id),
+    .references(() => exportBatches.id, { onDelete: "cascade" }),
   studentId: uuid("student_id")
     .notNull()
-    .references(() => students.id),
+    .references(() => students.id, { onDelete: "cascade" }),
   guardianId: uuid("guardian_id")
     .notNull()
-    .references(() => guardians.id),
+    .references(() => guardians.id, { onDelete: "cascade" }),
   shareLinkId: uuid("share_link_id")
     .notNull()
-    .references(() => shareLinks.id),
+    .references(() => shareLinks.id, { onDelete: "cascade" }),
 });
