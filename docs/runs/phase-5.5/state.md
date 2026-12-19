@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 23
 started: 2026-12-17 10:14
-updated: 2026-12-19 02:06
+updated: 2026-12-19 02:24
 sessionHead: 936a7bd6f7719c6a65058515935a8741a03b993c
 ---
 # Phase 5.5 실행 상태
@@ -50,4 +50,4 @@ sessionHead: 936a7bd6f7719c6a65058515935a8741a03b993c
 | 20 | 2026-12-18 08:18 | 2026-12-18 08:40 | 한도 | try QA-S03 [1/7 통과, try QA-S03 [1/7 통과, try QA-S03 [4/7 통과 | 1 | 31k→221k |
 | 21 | 2026-12-18 08:46 | 2026-12-18 09:02 | 한도 | QA-S02, try QA-S03 [6/ 통과, try QA-S03 [7/ 통과, QA-S03 | 3 | 31k→204k |
 | 22 | 2026-12-18 11:42 | 2026-12-19 01:43 | 한도 | QA-S03, try QA-S02 [4/ 통과, try QA-S02 [4/ 통과, try QA-S03 [1/ 통과, BUG-010, try QA-S03 [3/ 통과, try QA-S03 [1/ 통과, try QA-S03 [4/ 통과, sync 2, sync 2, 4, 5, QA-S04 준비: 두 번째 지점(점검 지점2, 학생 0명, qa-manager2) + 비활성 계정(qa-teacher-inactive) fixture 추가, setup.spec.ts에서 비활성 계정 제외 — 커밋 a37b794, 푸시 완료. B01~B07/F06 범위 확인(docs/qa/legacy/checklist-55.md 40~46줄): B04는 backlog로 이미 넘어가 이번 Phase에서 안 씀. B06(로그인 거부+이미 연 화면도 다음 요청에서 끊김)과 B07(모르는 이메일)은 같은 메시지 '로그인할 수 없는 계정입니다. 관리자에게 문의해 주세요'(src/app/login/page.tsx:19-23, error=inactive 쿼리)로 합쳐져 있어 한 번에 확인 가능. B06의 '이미 연 화면 끊김'은 getCurrentStaff(src/server/auth/session.ts:42)가 매 요청마다 DB에서 active를 새로 읽어 이미 구현돼 있음(세션 캐시 아님) — e2e로 확인하려면 로그인 상태인 계정을 테스트 중 DB로 active=false로 바꿔야 하는데, qa-teacher2/qa-empty는 S02/S03/setup이 같은 실행에서 동시에 쓰므로(fullyParallel: true, workers 4) 그 계정을 직접 비활성화하면 다른 시나리오가 깨짐 → 이 전용 테스트에만 쓰는 8번째 계정(가칭 qa-teacher-toggle)을 새로 추가해야 함(아직 fixture에 없음, 다음 세션에서). S04는 S02가 만든 weekId/studentId/shareLink에 기대지 말 것: fullyParallel+workers 4라 파일 간 실행 순서가 보장되지 않아 scenarioState('S02',...).need()가 레이스로 건너뛸 수 있음 — S03처럼 S04도 자기 몫의 최소 데이터(수업 기록 1건, 피드백 승인 1건, 공유 링크 1건)를 직접 만들 것. 다음 세션: (1) accounts.ts에 qa-teacher-toggle 추가 + qa:seed 확인, (2) tests/qa/S04-other-eyes.spec.ts 새로 작성(B01 비로그인→/login, B02 강사→/admin 404, B03 강사2→강사1 반 학생상세/주차/피드백/사진/내보내기 404, B05 지점장 교차 지점 차단, B06+B07 로그인 거부 메시지+세션 중 비활성화, F06 오류화면에 다른반 정보 노출 없음), (3) qa:try로 한 단계씩 | 8 | 84k→206k |
-| 23 | 2026-12-19 01:49 |  |  | try QA-S04 [2/ 통과 |  |  |
+| 23 | 2026-12-19 01:49 |  |  | try QA-S04 [2/ 통과, sync 1, sync 1, QA-S02, QA-S03 |  |  |
