@@ -38,6 +38,9 @@ import {
 } from "../../src/server/db/schema";
 
 const BRANCH_NAME = "점검 지점";
+// QA-S04(남의 눈으로)용 두 번째 지점. 학생을 두지 않아(qa:doctor의 "점검 지점 밖 학생"
+// 경고를 늘리지 않음) 교차 지점 차단만 확인한다
+const OTHER_BRANCH_NAME = "점검 지점2";
 const CLASS1_NAME = "점검반1 독해반";
 const CLASS2_NAME = "점검반2 논리반";
 // 반 요일. 등록일을 반 요일에 맞춰야 수업 기록 화면의 '이번 주'에 학생이 바로 보인다
@@ -289,13 +292,15 @@ async function main() {
       await db.delete(classes).where(eq(classes.branchId, existingBranch.id));
       await db.delete(branches).where(eq(branches.id, existingBranch.id));
     }
+    await db.delete(branches).where(eq(branches.name, OTHER_BRANCH_NAME));
 
     // 다시 넣기
-    const [branch] = await db
+    const [branch, otherBranch] = await db
       .insert(branches)
-      .values({ name: BRANCH_NAME })
+      .values([{ name: BRANCH_NAME }, { name: OTHER_BRANCH_NAME }])
       .returning({ id: branches.id });
     const branchId = branch!.id;
+    const otherBranchId = otherBranch!.id;
 
     const [class1, class2] = await db
       .insert(classes)
@@ -328,7 +333,13 @@ async function main() {
           email: account.email,
           name: account.name,
           role: account.role,
-          branchId: account.role === "hq_admin" ? null : branchId,
+          branchId:
+            account.role === "hq_admin"
+              ? null
+              : account.branch === "other"
+                ? otherBranchId
+                : branchId,
+          active: account.active ?? true,
         })
         .returning({ id: staff.id });
       staffIdByEmail.set(account.email, row!.id);
@@ -430,7 +441,7 @@ async function main() {
     }
 
     console.log(
-      `ok: 점검 지점 1, 반 2, 학생 ${QA_STUDENTS.length}, 계정 ${QA_ACCOUNTS.length}개를 다시 넣었습니다.`,
+      `ok: 점검 지점 2(두 번째는 학생 없음), 반 2, 학생 ${QA_STUDENTS.length}, 계정 ${QA_ACCOUNTS.length}개를 다시 넣었습니다.`,
     );
   } finally {
     await sql.end();

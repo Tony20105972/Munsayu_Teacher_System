@@ -1,10 +1,14 @@
-// 점검 계정 5개. scripts/qa/seed.ts(만들기)와 tests/qa/setup.spec.ts(로그인 확인)가 같이 쓴다.
+// 점검 계정 7개. scripts/qa/seed.ts(만들기)와 tests/qa/setup.spec.ts(로그인 확인)가 같이 쓴다.
 export type QaAccount = {
   email: string;
   name: string;
   role: "hq_admin" | "branch_manager" | "teacher";
   classKey?: "class1" | "class2";
   destination: "/t" | "/admin";
+  // 기본 "점검 지점". "other"면 QA-S04(남의 눈으로)용 두 번째 지점(학생 없음, 교차 지점 접근 차단만 확인)
+  branch?: "other";
+  // 기본 true. false면 로그인 자체가 막히는지 확인하는 비활성 계정(QA-S04)
+  active?: boolean;
 };
 
 export const QA_ACCOUNTS: QaAccount[] = [
@@ -39,5 +43,19 @@ export const QA_ACCOUNTS: QaAccount[] = [
     name: "점검 강사(반 없음)",
     role: "teacher",
     destination: "/t",
+  },
+  {
+    email: "qa-manager2@cosmo.test",
+    name: "점검 지점장(다른 지점)",
+    role: "branch_manager",
+    destination: "/admin",
+    branch: "other",
+  },
+  {
+    email: "qa-teacher-inactive@cosmo.test",
+    name: "점검 강사(비활성)",
+    role: "teacher",
+    destination: "/t",
+    active: false,
   },
 ];
