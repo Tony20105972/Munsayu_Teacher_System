@@ -16,6 +16,13 @@
 
 ## 기록
 
+### 2026-12-19 미리보기 요청이 300초씩 멈춘 일: DB 연결 설정, 실행 시간 제한
+
+- 2026-12-18 20:47부터 병렬 점검 중 미리보기 요청이 연달아 300초 시간 초과(64건, 2026-12-19 10:50까지). 같은 화면이 직전에는 200~300ms에 끝났고, 멈춘 요청은 첫 DB 결과도 못 받음. Supabase는 CPU 2~7%, 디스크 IO 잔량 99%, 연결 9/60, 잠금이나 끝나지 않은 트랜잭션 없음 → DB 과부하가 아니라 연결 자리를 기다린 것으로 판단(풀러 수치는 직접 확인 못 함)
+- `src/server/db/client.ts`: max 1, idle_timeout 20초, connect_timeout 10초 (기본값은 인스턴스당 10개, 안 닫음, 대기 제한 없음). 트랜잭션 안의 도우미는 모두 tx를 받아 max 1에서도 막히지 않음을 확인
+- 루트 레이아웃과 라우트 핸들러 4개에 `maxDuration = 30` (기본 300초). `src/server/db/serverless-limits.test.ts`가 둘 다 확인
+- 사람 확인 남음: Vercel의 DATABASE_URL이 Supabase Transaction pooler(6543)인지
+
 ### 2026-12-18 CI와 Vercel 실패 표시 고침
 
 - Vercel: 건너뛴 배포는 '성공 배포'로 치지 않아 VERCEL_GIT_PREVIOUS_SHA가 오래된 커밋(e9f935c)에 머물렀고, 그 뒤 커밋이 10개를 넘자 얕은 클론에 없어 ignoreCommand의 git diff가 bad object로 끝나 배포가 실패로 찍힘(7fbb3c3, ba979e2, 0d29e34). 앱 코드 변경은 없어 미리보기는 9087f58 반영 상태 그대로였음. `scripts/ci/vercel-ignore.sh`로 바꿔 없으면 가져오고 못 가져오면 빌드

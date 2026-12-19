@@ -3,6 +3,9 @@ import { resolveLoginCallback } from "@/server/auth/callback";
 import { pickVerification } from "@/server/auth/callback-verification";
 import { createClient } from "@/server/supabase/server";
 
+// 서버 함수 최대 실행 시간 (초). 기본 300초면 멈춘 요청이 5분씩 자리를 잡는다. 이 앱의 요청은 1초 안팎이라 30초면 넉넉하다
+export const maxDuration = 30;
+
 export async function GET(request: NextRequest) {
   const verification = pickVerification({
     code: request.nextUrl.searchParams.get("code"),
