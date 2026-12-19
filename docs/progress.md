@@ -20,6 +20,7 @@
 
 - 2026-12-18 20:47부터 병렬 점검 중 미리보기 요청이 연달아 300초 시간 초과(64건, 2026-12-19 10:50까지). 같은 화면이 직전에는 200~300ms에 끝났고, 멈춘 요청은 첫 DB 결과도 못 받음. Supabase는 CPU 2~7%, 디스크 IO 잔량 99%, 연결 9/60, 잠금이나 끝나지 않은 트랜잭션 없음 → DB 과부하가 아니라 연결 자리를 기다린 것으로 판단(풀러 수치는 직접 확인 못 함)
 - `src/server/db/client.ts`: max 1, idle_timeout 20초, connect_timeout 10초 (기본값은 인스턴스당 10개, 안 닫음, 대기 제한 없음). 트랜잭션 안의 도우미는 모두 tx를 받아 max 1에서도 막히지 않음을 확인
+- **max 1은 되돌림 (같은 날 11:15):** 배포 뒤에도 11:10:51부터 요청이 30초 시간 초과. connect_timeout(10초)이 아니라 30초까지 간 것은 연결은 얻고 쿼리가 기다렸다는 뜻이라 연결 고갈 가설은 틀림. 잠금을 기다리는 쿼리(로그인 콜백의 UPDATE staff 등)로 보이며, max 1이면 그 쿼리 하나가 같은 인스턴스(Fluid compute)의 모든 요청을 막아 피해가 커졌다. idle_timeout, connect_timeout, maxDuration 30은 유지. 원인(잠금을 쥔 쪽)은 멈춘 동안 pg_stat_activity로 확인 필요
 - 루트 레이아웃과 라우트 핸들러 4개에 `maxDuration = 30` (기본 300초). `src/server/db/serverless-limits.test.ts`가 둘 다 확인
 - 사람 확인 남음: Vercel의 DATABASE_URL이 Supabase Transaction pooler(6543)인지
 

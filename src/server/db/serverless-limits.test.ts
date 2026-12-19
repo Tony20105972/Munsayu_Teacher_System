@@ -10,9 +10,10 @@ const walk = (dir: string): string[] =>
   });
 
 describe("서버리스 한도", () => {
-  it("DB 연결은 인스턴스당 1개, 쉬면 닫고, 연결 대기에 제한이 있다", () => {
+  it("DB 연결은 쉬면 닫고, 연결 대기에 제한이 있고, 인스턴스당 1개로 줄이지 않는다", () => {
     const src = readFileSync("src/server/db/client.ts", "utf8");
-    expect(src).toMatch(/max:\s*1\b/);
+    // max 1이면 잠금을 기다리는 쿼리 하나가 같은 인스턴스의 모든 요청을 멈춘다 (2026-12-19)
+    expect(src).not.toMatch(/max:\s*1\b/);
     expect(src).toMatch(/idle_timeout:\s*\d+/);
     expect(src).toMatch(/connect_timeout:\s*\d+/);
   });
