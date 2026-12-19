@@ -7,6 +7,8 @@ import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { changeRole, inviteStaff, setActive } from "@/server/org/actions";
 import type { Role } from "@/server/auth/types";
+import { deleteStaff } from "@/server/deletion/actions";
+import { runBulk } from "@/app/_lib/bulk-action";
 
 // DB 제약 위반은 SQL 원문이 아니라 사람이 읽을 문장으로 보여 준다.
 const DB_CONSTRAINT_MESSAGES: Record<string, string> = {
@@ -97,4 +99,31 @@ export async function setActiveAction(formData: FormData): Promise<void> {
   }
   revalidatePath("/admin/staff");
   redirect(`/admin/staff/${staffId}`);
+}
+
+// 목록에서 고른 직원 비활성화(로그인 막기, 복구 가능)와 완전 삭제
+export async function deactivateStaffAction(formData: FormData): Promise<void> {
+  const current = await requireRole("hq_admin", "branch_manager");
+  const scope = await scopeFor(current);
+  await runBulk(
+    formData,
+    "/admin/staff",
+    async (ids) => {
+      for (const id of ids) await setActive(scope, id, false);
+      return ids.length;
+    },
+    (n) =>
+      `${n}명을 비활성화했습니다. 상세 화면에서 다시 활성화할 수 있습니다.`,
+  );
+}
+
+export async function deleteStaffAction(formData: FormData): Promise<void> {
+  const current = await requireRole("hq_admin", "branch_manager");
+  const scope = await scopeFor(current);
+  await runBulk(
+    formData,
+    "/admin/staff",
+    (ids) => deleteStaff(scope, ids),
+    (n) => `${n}명을 지웠습니다. 쓴 기록은 남아 있습니다.`,
+  );
 }
