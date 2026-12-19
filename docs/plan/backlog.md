@@ -20,5 +20,6 @@
 - [Phase 6] `revokeShareLink`(`src/server/report/tokens.ts`)를 호출하는 화면이 어디에도 없다 — 서버 함수와 audit 로깅은 이미 있는데 `/t/send`나 admin 어느 화면에도 "링크 취소" 버튼/서버 액션이 연결돼 있지 않아, 강사가 실수로 보낸 링크를 production에서 끊을 방법이 지금은 없다 (BUG-011, QA-S03 점검 중 발견, 중간 심각도 — 18행의 scope 범위 논의보다 먼저, 애초에 부르는 곳이 없다는 더 근본적인 공백)
 - [운영 시작 전] Phase 5.5 점검 데이터 비우기(점검 지점, `qa-*@cosmo.test` 계정, 점검 반과 학생). 개수를 먼저 보이고 사용자 확인 후 삭제. 같은 때 사람 확인 H01~H04, S05 재확인, S02/S03 회귀, 점검 에이전트 4개 (`docs/reports/phase-5.5.md` 7절)
 - [이후] 미들웨어(`proxy.ts`)가 요청마다 Supabase Auth `getUser`를 네트워크로 불러, 링크 미리 불러오기와 병렬 점검 때 초당 수십 건이 나간다. 서명 토큰을 서버에서 확인하는 방식(예: getClaims)으로 줄일지 검토. 로그인 처리 방식이 바뀌므로 따로 결정 (2026-12-19)
-- [지켜볼 것] 병렬 점검 중 미리보기 요청이 300초씩 멈춘 일(2026-12-18 20:47, 12-19 10:42~10:50), 원인 미확인. 지금은 함수 30초 제한. 다시 생기면 그 순간 `pg_stat_activity`(state <> 'idle')를 캡처
+- [지켜볼 것] 요청 멈춤은 원인(postgres.js 파이프라이닝 + Supavisor)을 찾아 고침 (ADR 0015, 2026-12-19). 남은 위험: Fluid 정지 뒤 죽은 연결 재사용. 로그에 `slow-request`가 다시 찍히면 `pg` + `attachDatabasePool`로 교체
+- [운영 시작 전] DB 구성 개편: 운영용 Supabase 분리(서울, Pro: 일시 정지 없음, 일일 백업), Vercel 함수 지역 icn1, 앱 전용 DB 역할 `cosmo_app`(app 스키마 읽기·쓰기만, statement_timeout 10초, lock_timeout 5초, idle_in_transaction_session_timeout 30초)과 마이그레이션 역할 분리, 마이그레이션·시드는 Session 풀러용 변수 따로 (2026-12-19 제안)
 

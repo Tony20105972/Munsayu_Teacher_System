@@ -13,7 +13,7 @@ const client = postgres(env.DATABASE_URL, {
   prepare: false,
   // 연결이 모두 바쁠 때 쿼리를 바쁜 연결 뒤에 겹쳐 보내지(파이프라이닝, 기본 100) 않고 빈 연결을 기다리게 한다.
   // Supabase Transaction 풀러(Supavisor)에서는 겹쳐 보낸 쿼리가 응답을 못 받아 요청이 함수 제한 시간까지 멈췄다
-  // (2026-12-19 측정: 한 인스턴스에서 동시 쿼리가 연결 수 10을 넘으면 5/5 멈춤. ADR 0015)
+  // (2026-12-19 측정: 한 인스턴스에서 동시 쿼리가 연결 수 10을 넘으면 5/5 멈춤, 끈 뒤 8/8 정상. ADR 0015)
   max_pipeline: 1,
   idle_timeout: 20,
   connect_timeout: 10,
