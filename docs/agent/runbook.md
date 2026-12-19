@@ -56,7 +56,7 @@
 1. 진행 중 작업이 끝나지 않았으면: 바뀐 내용이 테스트를 통과하면 커밋, 아니면 `git stash` 하지 말고 **작업 중 커밋**(`wip(<모듈>): ...`) 후 상태에 '지금 하던 일'을 두 줄로
 2. `node scripts/agent/state.mjs note "<다음 세션이 알아야 할 것 한두 줄>"`
 3. `node scripts/agent/state.mjs session-end "<끝난 이유: 한도 | 진척 없음 | 작업 완료 | 막힘>"`
-4. 커밋, 푸시하고 사용자에게 한 줄: "체크포인트 저장. 새 세션에서 `이어서`"
+4. 커밋, 푸시하고 사용자에게 한 줄: "체크포인트 저장. `/clear` 후 `이어서`" (같은 대화로 이어 가면 쌓인 컨텍스트를 다시 읽어 바로 마무리 구간이 된다. 훅이 같은 대화에서의 재시작을 막는다)
 5. 세션을 끝낸다 (더 작업하지 않는다)
 
 ## 4. 닫기와 보고서: `/phase-close`
@@ -80,10 +80,15 @@
 - 병합은 하지 않는다 (`HARNESS_HEADLESS=1`이면 보호 훅이 `gh pr merge`를 막는다). 끝나면 대화형 세션에서 `병합`
 - 멈춤 항목 질문은 자동 실행에서는 `blocked`가 된다. 답을 `answers.md`에 적고 다시 실행
 
-## 6. 점검 루프 (점검 Phase, `/qa`)
-점검 Phase의 관점 작업은 점검 목록(`docs/qa/checklist.md`)의 항목 단위로 돈다. 원본은 `docs/plan/phases/phase-5.5-qa.md` 3절.
-1. `node scripts/agent/qa.mjs show <관점>`: 열린 버그 먼저, 없으면 다음 항목
-2. 실행 → 통과면 `qa.mjs pass`, 실패면 `qa.mjs fail`(버그 생성)
-3. 실패는 같은 세션에서: 재현 테스트 → 수정 → `pnpm verify:fast` → 커밋, 푸시 → `qa.mjs fixed`(재발 방지 테스트 필수) → 미리보기 배포 반영을 기다려 다시 실행 → `pass`
-4. 못 고치거나 물어야 하면 `qa.mjs hold` + `answers.md` 질문, 다음 항목
-5. 관점이 '끝'이면 `state.mjs done`. 높음 버그를 고친 관점이면 PR을 열고 CI 통과 뒤 병합을 한 번 묻는다 (`--merge`, 브랜치 유지)
+## 6. 리허설 루프 (점검 Phase, `/qa`)
+점검 Phase의 작업은 **시나리오 단위**다. 시나리오를 단계 테스트로 쓰고, **맥에서 한 단계씩 실험하고 고치는 5분 루프**를 돌고, 미리보기에서 시나리오 전체로 닫는다. 원본은 `docs/plan/phases/phase-5.5-qa.md` 3절. 옛 관점별 목록은 `docs/qa/legacy/`에 보관만 한다.
+0. 세션 시작: 50k 넘게 시작했다는 훅 알림이면 `/clear` 부탁 → `pnpm qa:doctor`(0 정상, 2 에이전트 일, 1 사람 일 → `block "환경: …"`) → `qa.mjs brief` 한 번. 문서를 다시 읽지 않는다
+1. 쓰기(`/qa-write`): `test.describe.serial` 안에 단계 테스트(`QA-S0N [k/n] …`). 앞 단계 값은 `scenarioState`, 로그인은 `loginAs`, 폼은 `hydrated`, 화면 이름은 `pnpm qa:snap`. 만든 것은 주소나 검색으로 찾아간다. `waitForTimeout` 금지
+2. 안쪽 루프(목표 5분): `pnpm qa:try "QA-S0N \[k/"`(맥 개발 서버, 짧은 출력) → 가르기(`/qa-triage`) → 고치기 → 같은 `qa:try` → 통과하면 커밋, 다음 단계. 앱 결함은 먼저 `qa.mjs fail`로 번호를 받고 재발 방지 테스트와 함께 고친 뒤 `qa.mjs fixed`
+3. 5분 규칙: `qa:try`가 같은 단계 3번째 실패나 10분을 알리면 `qa.mjs hold`, 그 단계 `test.fixme`, 다음으로
+4. 바깥 루프: 모든 단계가 맥에서 통과하면 한 번만 푸시 → wait-deploy → `pnpm qa:e2e -- -g "QA-S0N"` → `qa.mjs sync` (모든 단계가 돈 실행만, 두 번 연속 통과해야 통과)
+5. 닫기: `state.mjs done`, 끝낸 시나리오 전체를 한 번 회귀
+
+미리보기 자체가 깨지는 버그만 바로 고친다. 임시 로그 커밋으로 미리보기에서 실험하지 않는다. 세션 여러 개를 동시에 돌리지 않는다. 커밋의 버그 번호는 `docs/qa/bugs.md`에 있어야 한다(doc-check가 CI에서 확인).
+
+막힘 종류: `환경:`(진단 통과 시 `loop.sh`, `/resume`이 자동 해제), `결정:`(남은 시나리오가 모두 보류일 때만), `진척:`(3세션 연속 진척 없음, 자동). 사람 결정 하나, 고치기 힘든 결함 하나는 막힘이 아니라 `hold`.

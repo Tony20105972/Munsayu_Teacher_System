@@ -21,7 +21,14 @@
     "db:rollback": "node scripts/db-rollback.mjs",
     "db:seed": "tsx scripts/seed.ts",
     "admin:create": "tsx scripts/create-admin.ts",
-    "eval": "tsx eval/run.ts"
+    "eval": "tsx eval/run.ts",
+    "qa:seed": "tsx scripts/qa/seed.ts",
+    "qa:e2e": "playwright test -c playwright.qa.config.ts",
+    "qa:dev": "node scripts/qa/dev.mjs",
+    "qa:local": "QA_BASE_URL=http://localhost:3100 playwright test -c playwright.qa.config.ts",
+    "qa:doctor": "node scripts/qa/doctor.mjs",
+    "qa:snap": "node scripts/qa/snap.mjs",
+    "qa:try": "node scripts/qa/try.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-kr": "^5.3.2",

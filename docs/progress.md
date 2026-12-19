@@ -1,8 +1,8 @@
 # 진행표
 
-## 현재 Phase: 5.5
+## 현재 Phase: 6
 
-- 다음 할 일: 사람이 미리보기 준비(`docs/plan/phases/phase-5.5-qa.md` '정할 것'의 멈춤 항목)를 마치면 `Phase 5.5 시작`. Phase 6은 5.5가 끝난 뒤 (ADR 0014)
+- 다음 할 일: Phase 6 관리자(`docs/plan/phases/phase-6-admin.md`). Phase 5.5는 사용자 결정(2026-12-19)으로 일부를 남기고 닫음: 운영 전 할 일(점검 데이터 비우기, 사람 확인 H01~H04, S05, S02/S03 회귀, 점검 에이전트)과 Phase 6로 넘긴 BUG-011 링크 취소 버튼은 `docs/reports/phase-5.5.md` 7절
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건 중 1건(slot 확인 전 `mapping`에 메모·전화번호 원본이 그대로 저장되던 것)은 roster-import-v2(PR #23)에서 고침, 나머지 1건(방치된 preview를 자동으로 `cancelled` 처리하는 정리 작업)은 아직 — `docs/reports/phase-2.md` 7절, `docs/plan/backlog.md`; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010; **Phase 5는 사용자 결정(2026-12-16)으로 작업 10·11(e2e, 점검 에이전트, 수동 확인) 생략하고 병합 — e2e·pii/scope/copy/spec 점검·실기기/카카오톡 인앱 확인이 모두 안 된 채로 main에 들어감, `docs/reports/phase-5.md` 7절**)
 
 ## 임시 결정
@@ -12,11 +12,54 @@
 | 2026-12-12 | 스타일은 Tailwind 없이 CSS Modules + tokens.css                                                                                                                                                                                                                                          | 컴포넌트 단위로 교체 가능                                                           |
 | 2026-12-16 | 피드백 `approvedAt`/`approvedBy`는 승인 취소로 지우지 않고 유지(다시 승인하면 덮어씀). 한 번이라도 승인됐던 기록이 남아 있는 채로 다시 고치면 `feedback.edit`를 감사 로그에 남긴다                                                                                                       | Phase 5에서 다른 신호가 필요하면 `unapprove`에서 null로 바꾸고 별도 열 추가         |
 | 2026-12-16 | 주간 문자 미리보기의 `{링크}`/`{기한}`은 공유 링크(Phase 5)가 없어 `config/cosmo/share.json`의 `reportBaseUrl` + 자리수만 맞춘 더미 토큰, 만료일은 주차 날짜 + `expiresInDays`로 계산한 값을 쓴다. 과제 부분 완료 문구(`n/총n개 완료`)는 `message-format.json`에 템플릿이 없어 직접 정함 | Phase 5에서 실제 토큰 생성 시 `src/server/feedback/board.ts`의 `previewLink`만 교체 |
-| 2026-12-17 | 운영 시작 전까지 Vercel 운영과 미리보기가 같은 Supabase 프로젝트를 쓴다 (실제 학생 데이터 없음). 미리보기는 `APP_URL`, `REPORT_BASE_URL`만 따로 둔다. 점검 데이터는 Phase 5.5 끝에 비운다 | 운영 시작 때 운영용 Supabase를 새로 만들고 Production 변수를 옮긴다 (백로그) |
+| 2026-12-17 | 운영 시작 전까지 Vercel 운영과 미리보기가 같은 Supabase 프로젝트를 쓴다 (실제 학생 데이터 없음). 미리보기는 `APP_URL`, `REPORT_BASE_URL`만 따로 둔다. 점검 데이터는 Phase 5.5 끝에 비운다                                                                                                | 운영 시작 때 운영용 Supabase를 새로 만들고 Production 변수를 옮긴다 (백로그)        |
 
 ## 기록
 
-### 2026-12-17 하네스: 세션 한도 정책 교체, 점검 Phase 5.5 추가 (ADR 0014)
+### 2026-12-19 Phase 5.5 닫기 (일부 남김)
+
+- 사용자 결정: 치명 위험이 없으면 남은 점검은 Phase 6 관리자 기능과 운영 전 확인으로 넘기고 병합
+- 남긴 것과 병합 전 사람이 할 것(Production `APP_URL`, `REPORT_BASE_URL`): `docs/reports/phase-5.5.md` 7절
+
+### 2026-12-19 미리보기 요청이 300초씩 멈춘 일: DB 연결 설정, 실행 시간 제한
+
+- 2026-12-18 20:47부터 병렬 점검 중 미리보기 요청이 연달아 300초 시간 초과(64건, 2026-12-19 10:50까지). 같은 화면이 직전에는 200~300ms에 끝났고, 멈춘 요청은 첫 DB 결과도 못 받음. Supabase는 CPU 2~7%, 디스크 IO 잔량 99%, 연결 9/60, 잠금이나 끝나지 않은 트랜잭션 없음 → DB 과부하가 아니라 연결 자리를 기다린 것으로 판단(풀러 수치는 직접 확인 못 함)
+- `src/server/db/client.ts`: max 1, idle_timeout 20초, connect_timeout 10초 (기본값은 인스턴스당 10개, 안 닫음, 대기 제한 없음). 트랜잭션 안의 도우미는 모두 tx를 받아 max 1에서도 막히지 않음을 확인
+- **max 1은 되돌림 (같은 날 11:15):** 배포 뒤에도 11:10:51부터 요청이 30초 시간 초과. connect_timeout(10초)이 아니라 30초까지 간 것은 연결은 얻고 쿼리가 기다렸다는 뜻이라 연결 고갈 가설은 틀림. 잠금을 기다리는 쿼리(로그인 콜백의 UPDATE staff 등)로 보이며, max 1이면 그 쿼리 하나가 같은 인스턴스(Fluid compute)의 모든 요청을 막아 피해가 커졌다. idle_timeout, connect_timeout, maxDuration 30은 유지. 원인(잠금을 쥔 쪽)은 멈춘 동안 pg_stat_activity로 확인 필요
+- 루트 레이아웃과 라우트 핸들러 4개에 `maxDuration = 30` (기본 300초). `src/server/db/serverless-limits.test.ts`가 둘 다 확인
+- 사람 확인 남음: Vercel의 DATABASE_URL이 Supabase Transaction pooler(6543)인지
+
+### 2026-12-18 CI와 Vercel 실패 표시 고침
+
+- Vercel: 건너뛴 배포는 '성공 배포'로 치지 않아 VERCEL_GIT_PREVIOUS_SHA가 오래된 커밋(e9f935c)에 머물렀고, 그 뒤 커밋이 10개를 넘자 얕은 클론에 없어 ignoreCommand의 git diff가 bad object로 끝나 배포가 실패로 찍힘(7fbb3c3, ba979e2, 0d29e34). 앱 코드 변경은 없어 미리보기는 9087f58 반영 상태 그대로였음. `scripts/ci/vercel-ignore.sh`로 바꿔 없으면 가져오고 못 가져오면 빌드
+- GitHub CI: 연달아 푸시하면 앞 실행이 취소되는데(concurrency) 결과 모음 잡이 always()라 실패로 찍힘. !cancelled()로
+
+### 2026-12-18 Phase 5.5 점검 5분 루프: 단계 테스트, qa:try, 기록 강제
+
+- 세션 11(24분, 31k→220k): S01을 테스트 하나로 써 고칠 때마다 처음부터 다시 돌렸고, 맥 실행 로그와 쿠키 실험을 대화에 읽어 토큰 한도로 끝남. 진짜 결함(BUG-007, 로그인 링크 검증 실패가 남은 다른 계정 세션으로 들어감)은 찾아 고쳤지만 다시 돌리지 못함. 세션 10은 87k에서 시작(대화를 비우지 않음)
+- 시나리오를 단계 테스트로(`QA-S01 [k/8]`), 앞 단계 값과 로그인 상태를 `test-results/qa-state/`에 저장(`tests/qa/helpers/steps.ts`). `pnpm qa:try`: 한 단계만 맥 개발 서버에서, 짧은 출력, 같은 단계 3번째 실패나 10분이면 보류 안내. sync는 모든 단계가 돈 미리보기 실행만 셈
+- 커밋의 버그 번호가 `docs/qa/bugs.md`에 없으면 brief와 CI(doc-check)가 알림. BUG-S01-001을 BUG-007로 기록(재발 방지 테스트는 아직). `qa.mjs fail`이 파일 순서 대신 가장 큰 번호 다음을 쓰게 고침(BUG-006 중복 방지)
+- 훅: 50k 넘게 시작하면 `/clear` 권고(`startWarnTokens`). `tests/qa`의 `waitForTimeout` 금지(doc-check). 맥 실행 결과는 `qa-report-local.json`으로 분리
+
+### 2026-12-18 Phase 5.5 점검 도구와 스킬: 병목과 반복 막힘 줄이기
+
+- 세션 1~9에서 시간이 샌 곳: 환경 문제로 세션을 띄웠다가 막힘, 같은 대화로 이어 시작부터 마무리 구간, 선택자 오류를 앱 결함으로 오인(BUG-004 76분), 매 세션 문서 다시 읽기, 같은 실패를 계속 붙잡기
+- `pnpm qa:doctor`(세션 전 진단, 사람 일과 에이전트 일 구분), `qa.mjs brief`(한 화면 이어받기), `pnpm qa:snap`(화면 역할과 이름), `timed`/`measure`/`uniq`/`saveArtifact` 도우미, `qa.mjs measure`
+- `qa.mjs sync`가 서로 다른 실행 3번 연속 실패를 알리면 hold하고 다른 시나리오로. 막힘은 `환경:`/`결정:`/`진척:` 세 종류만, `환경:`은 진단이 통과하면 `loop.sh`와 `/resume`이 저절로 푼다
+- 스킬: `/qa`(지휘), `/qa-write`(시나리오 쓰기), `/qa-triage`(실패 가르기와 고치기)
+
+### 2026-12-18 Phase 5.5 점검 방식 변경: 관점별 55개 → 시나리오 리허설
+
+- 관점별로 항목마다 테스트를 쓰고 배포를 기다리는 방식이 너무 느려(관점 E와 A 일부에 세션 9개), 실제 사용 흐름을 시나리오 4개(+측정 1개)로 처음부터 끝까지 돌리고 안 되는 곳을 작게 고쳐 다시 돌리는 방식으로 바꿈 (`docs/plan/phases/phase-5.5-qa.md` 3절)
+- 옛 55개 목록과 관점 테스트는 `docs/qa/legacy/`, `tests/qa/legacy/`에 보관(실행하지 않음). 버그 기록은 이어서 씀
+- `qa.mjs sync`: 서로 다른 실행에서 두 번 연속 통과해야 통과, 실패는 깨진 단계 이름과 화면 경로, 통과했던 시나리오가 깨지면 되돌림
+- 상태 파일의 남은 작업을 시나리오 작업(3~7)으로 교체
+
+### 2026-12-17 Phase 5.5 작업 2 전 확인: `tests/qa/setup.spec.ts` 로그인 간헐 실패 고침
+
+- 작업 1 끝낸 뒤 작업 2(관점 E) 전 확인 절차(`pnpm qa:seed`, `pnpm qa:e2e -- -g setup`)로 미리보기에서 실제로 돌려봄. `qa-hq`, `qa-manager` 두 계정만 간헐적으로 `/login?error=inactive`로 빠짐(워커 1개로 순차 실행해도 재현 — 동시성 문제 아님). 같은 계정으로 짧은 간격 안에 `admin.generateLink`를 다시 부르면 Supabase가 방금 전 토큰을 돌려줘 `verifyOtp`가 실패하는 것으로 보임(두 계정만 반복 점검 중 짧은 간격으로 재호출됨). 실제 운영 로그인(메일로 받은 링크 1회 클릭)에서는 안 생기는, 점검 도구 특유의 상황
+- `tests/qa/helpers/login.ts`의 `loginAsQa`가 `/login?error=inactive`로 빠지면 새 링크로 최대 2번 더 시도하게 고침(시도 사이 1.5초 대기). 10회 연속 전체 실행(각 5계정 × 모바일/PC)에서 전부 통과하는 것을 확인
+- `pnpm verify:fast` 통과. 작업 2(관점 E)부터 `/qa` 루프 시작
 
 - 세션 한도를 창 비율(30%/40%) + 세션당 작업 3개에서 **토큰 상한 + 진척 감시**로 바꿈: 마무리 `min(200k, 창 50%)`, 정지 `min(300k, 창 70%)`, 커밋이나 완료 없이 12분이면 알림(빌드, 테스트, CI, 배포 대기 제외), 막힘은 3세션 연속 진척 없음. 세션 기록에 커밋 수와 끝 토큰 열을 더하고 `state.mjs stats` 추가
 - Phase 6 앞에 **Phase 5.5 전 과정 점검**을 끼움: 미리보기 배포에서 점검 목록(`docs/qa/checklist.md`, 관점 E A B D F C G + 사람 확인 H)을 하나씩 실행하고 실패는 같은 세션에서 재현 테스트 → 수정 → 기록(`docs/qa/bugs.md`) → 재확인. `scripts/agent/qa.mjs`가 목록과 기록을 관리하고 재발 방지 테스트 없는 버그는 닫지 못하게 함

@@ -203,10 +203,11 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
 
           <div className={styles.grid2} style={{ marginTop: 10 }}>
             <div>
-              <label className={styles.label}>
+              <label className={styles.label} htmlFor="photo-student">
                 학생 (반 전체 자료는 비워 두기)
               </label>
               <select
+                id="photo-student"
                 className={styles.select}
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
@@ -220,8 +221,11 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
               </select>
             </div>
             <div>
-              <label className={styles.label}>과제</label>
+              <label className={styles.label} htmlFor="photo-assignment">
+                과제
+              </label>
               <select
+                id="photo-assignment"
                 className={styles.select}
                 value={assignmentId}
                 onChange={(e) => setAssignmentId(e.target.value)}
@@ -238,10 +242,11 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
 
           {kind === "correction" ? (
             <div style={{ marginTop: 10 }}>
-              <label className={styles.label}>
+              <label className={styles.label} htmlFor="photo-correction-notes">
                 첨삭 원문 (한 줄에 하나씩, 리포트에 번호로 들어갑니다)
               </label>
               <textarea
+                id="photo-correction-notes"
                 className={styles.textarea}
                 rows={3}
                 value={correctionNotes}

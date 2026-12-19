@@ -10,7 +10,7 @@
 | 3 | `phase-3-lessons.md` | 수업 기록, 어휘 점수, 과제 체크 |
 | 4 | `phase-4-feedback.md` | 주간 피드백 작성(문장 모음), 검사, 승인 |
 | 5 | `phase-5-report-export.md` | 첨삭본 사진, 주간 리포트 링크, 클래스데이 엑셀 |
-| 5.5 | `phase-5.5-qa.md` | 미리보기에서 전 과정 점검, 실패는 바로 고치고 기록 (`docs/qa/`) |
+| 5.5 | `phase-5.5-qa.md` | 미리보기에서 시나리오 리허설, 안 되는 곳은 작게 고쳐 다시 돌림 (`docs/qa/`) |
 | 6 | `phase-6-admin.md` | 관리자 진행 현황, 품질 지표, 설정, 감사 로그 |
 | 7 | `phase-7-monthly.md` | 월간 리포트, A4 2쪽, 스펙트럼 연결 |
 | 8 | `phase-8-inputs.md` | 음성 메모, 글 모음 |

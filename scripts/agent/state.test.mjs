@@ -96,8 +96,13 @@ test('state: 세션 끝에 마지막 토큰을 기록하고 stats로 요약', ()
   assert.doesNotMatch(run(d, 'state.mjs', 'done', '2', 'bcdef12345'), /세션 작업 한도/); // 작업 수 제한은 없앴다
   run(d, 'state.mjs', 'session-end', '작업 완료');
   assert.match(readFileSync(path.join(d, 'docs/runs/phase-0/state.md'), 'utf8'), /\| 작업 완료 \| 1, 2 \| 0 \| 187k \|/);
+  // 시작 토큰이 있으면 '시작→끝'
+  writeFileSync(path.join(d, '.claude/.budget-state.json'), '{"startTokens": 231000, "lastTokens": 252000}');
+  run(d, 'state.mjs', 'show'); run(d, 'state.mjs', 'progress', 'QA-A01'); run(d, 'state.mjs', 'session-end', '한도');
+  assert.match(readFileSync(path.join(d, 'docs/runs/phase-0/state.md'), 'utf8'), /\| 한도 \| QA-A01 \| 0 \| 231k→252k \|/);
   const st = run(d, 'state.mjs', 'stats');
-  assert.match(st, /세션 1개/); assert.match(st, /끝 토큰 중앙값 187k/); assert.match(st, /작업 완료 1/);
+  assert.match(st, /시작 토큰 중앙값 231k/);
+  assert.match(st, /세션 2개/); assert.match(st, /끝 토큰 중앙값 252k/); assert.match(st, /작업 완료 1/);
 });
 
 test('preflight와 state: 사이에 끼운 Phase 5.5', () => {

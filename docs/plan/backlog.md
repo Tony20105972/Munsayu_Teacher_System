@@ -17,3 +17,8 @@
 - [이후] `phrase-bank.json`의 모든 문장이 금지 표현 없는지 확인하는 테스트가 설계 문서(`phase-4-feedback.md` 71행)는 `src/server/config/index.test.ts`를 가리키는데, 실제로는 `scripts/check-copy.mjs`(`pnpm check:copy`)에서만 검사한다. 기능은 `pnpm verify:fast`에 포함돼 매번 돌지만 테스트 위치가 설계 문서와 다르다 (spec-checker 2026-12-16 지적, 낮은 심각도)
 - [이후] `revokeShareLink`(`src/server/report/tokens.ts`)는 `assertStudent`로 "현재 담당 반에 재원 중"만 통과시킨다. 학생이 전원·반 이동하면 링크를 처음 보낸 강사도 더 이상 그 링크를 취소할 수 없게 된다(만료까지는 살아있음). 지점장·본사 경로를 열거나 "한때 담당했던 학생"도 허용하도록 조건을 넓힐지 결정 필요 (scope-auditor 2026-12-16 지적, 중간 심각도 — 유출은 아니고 취소 가능 범위가 좁음)
 - [운영 시작 전] 운영용 Supabase 프로젝트를 서울 지역에 새로 만들고 Vercel Production 변수를 옮긴다. 지금 프로젝트는 미리보기와 점검용으로 남긴다 (2026-12-17: 운영 시작 전까지 운영과 미리보기가 같은 DB를 씀, `docs/plan/phases/phase-5.5-qa.md`)
+- [Phase 6] `revokeShareLink`(`src/server/report/tokens.ts`)를 호출하는 화면이 어디에도 없다 — 서버 함수와 audit 로깅은 이미 있는데 `/t/send`나 admin 어느 화면에도 "링크 취소" 버튼/서버 액션이 연결돼 있지 않아, 강사가 실수로 보낸 링크를 production에서 끊을 방법이 지금은 없다 (BUG-011, QA-S03 점검 중 발견, 중간 심각도 — 18행의 scope 범위 논의보다 먼저, 애초에 부르는 곳이 없다는 더 근본적인 공백)
+- [운영 시작 전] Phase 5.5 점검 데이터 비우기(점검 지점, `qa-*@cosmo.test` 계정, 점검 반과 학생). 개수를 먼저 보이고 사용자 확인 후 삭제. 같은 때 사람 확인 H01~H04, S05 재확인, S02/S03 회귀, 점검 에이전트 4개 (`docs/reports/phase-5.5.md` 7절)
+- [이후] 미들웨어(`proxy.ts`)가 요청마다 Supabase Auth `getUser`를 네트워크로 불러, 링크 미리 불러오기와 병렬 점검 때 초당 수십 건이 나간다. 서명 토큰을 서버에서 확인하는 방식(예: getClaims)으로 줄일지 검토. 로그인 처리 방식이 바뀌므로 따로 결정 (2026-12-19)
+- [지켜볼 것] 병렬 점검 중 미리보기 요청이 300초씩 멈춘 일(2026-12-18 20:47, 12-19 10:42~10:50), 원인 미확인. 지금은 함수 30초 제한. 다시 생기면 그 순간 `pg_stat_activity`(state <> 'idle')를 캡처
+

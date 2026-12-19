@@ -17,7 +17,7 @@
 | `Phase N`, `Phase N 시작` | `docs/agent/runbook.md` 1절: 점검, 브랜치, 상태 파일, 작업 반복, 닫기와 보고서 |
 | `이어서` | runbook 2절: `docs/runs/phase-N/state.md`에서 이어받기 |
 | `병합` | runbook 4절 8~9번: CI 확인 후 한 번 묻고 main에 병합 |
-| `점검`, `QA` (점검 Phase의 작업) | runbook 6절: 점검 목록 항목을 실행, 실패하면 바로 고치고 기록 |
+| `점검`, `QA`, `리허설` (점검 Phase의 작업) | runbook 6절: 시나리오를 단계 테스트로 쓰고, 맥에서 한 단계씩 실험하고 고치는 5분 루프(`pnpm qa:try`), 미리보기에서 시나리오 전체로 닫기 |
 | (마무리 구간 경고가 오면 스스로) | runbook 3절: 체크포인트 저장 후 세션 끝 |
 
 **컨텍스트 아끼기:** 시안 HTML과 `node_modules/next/dist/docs/`는 통째로 읽지 않는다 (`grep`으로 찾아 필요한 부분만, Next 문서는 그 작업에 필요한 파일 하나). 필요한 문서 절만 읽고, 이미지는 화면 작업과 실패 증거에만 열고, 명령 출력은 줄여서 보고(`pnpm verify:fast`는 기본이 간결 모드), 작업 하나마다 커밋한다. **세션은 시간이 아니라 컨텍스트 토큰으로 끊는다: 200k에서 마무리(새 작업 시작 금지), 300k에서 정지. 커밋이나 완료 없이 12분이 지나면 훅이 알린다.** 숫자는 `.claude/budget.json`, 자세한 것은 runbook 0절과 ADR 0014.
@@ -51,6 +51,9 @@
 | `pnpm verify:fast` | typecheck + lint + test + guards + copy (간결 출력) | 작업 커밋마다 |
 | `pnpm verify` | verify:fast + build + e2e | Phase 닫기 전 필수 |
 | `pnpm screens` | 화면 캡처 (`artifacts/screens/`) | 시안과 비교할 때 |
+| `pnpm qa:e2e` / `pnpm qa:dev` / `pnpm qa:local` | 점검: 미리보기에서 실행 / 맥에서 점검 DB로 개발 서버 / 그 서버에 점검 테스트 | 점검 Phase만. `docs/plan/phases/phase-5.5-qa.md` 3절 |
+| `pnpm qa:doctor` / `pnpm qa:snap <경로> [계정]` | 점검: 세션 전 환경 진단(0 정상, 1 사람 일, 2 에이전트 일) / 화면의 버튼, 입력칸 이름 보기 | 점검 Phase 세션 시작마다, 시나리오 쓰기 전 |
+| `pnpm qa:try "<단계>" [--preview]` | 점검: 시나리오 한 단계를 맥 개발 서버(또는 미리보기)에서 돌리고 결과만 짧게. 같은 단계 연속 실패를 셈 | 점검의 5분 루프. 기록은 하지 않음(기록은 `qa:e2e` + `qa.mjs sync`) |
 | `pnpm db:seed` | 가짜 데이터 넣기 (`fixtures/`) | 로컬 DB만 |
 | `pnpm db:generate` | 마이그레이션 생성 | |
 | `pnpm db:migrate` / `pnpm db:rollback` | 적용, 되돌리기 | **실행 전 확인** |

@@ -57,7 +57,10 @@ function stats() {
   const rows = files.flatMap((f) => parse(readFileSync(f, 'utf8'), f).sessions.map((r) => ({ phase: path.basename(path.dirname(f)), r })));
   const closed = rows.filter(({ r }) => r[2]);
   const minutes = closed.map(({ r }) => (Date.parse(`${r[2].replace(' ', 'T')}Z`) - Date.parse(`${r[1].replace(' ', 'T')}Z`)) / 60000).filter((x) => x >= 0);
-  const tokens = closed.map(({ r }) => Number(String(r[6]).replace(/k$/, '')) * (String(r[6]).endsWith('k') ? 1000 : 1)).filter((x) => x > 0);
+  // 끝 토큰 칸: '187k' 또는 '55k→187k' (시작→끝). 끝 값과 시작 값을 따로 본다
+  const kOf = (x) => Number(x) * 1000;
+  const tokens = closed.map(({ r }) => kOf((String(r[6]).match(/(\d+)k$/) || [])[1])).filter((x) => x > 0);
+  const starts = closed.map(({ r }) => kOf((String(r[6]).match(/^(\d+)k→/) || [])[1])).filter((x) => x > 0);
   const median = (xs) => { if (!xs.length) return '-'; const v = [...xs].sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
   const reasons = {};
   for (const { r } of closed) reasons[r[3] || '(없음)'] = (reasons[r[3] || '(없음)'] || 0) + 1;
@@ -65,6 +68,7 @@ function stats() {
   const recent = closed.slice(-10);
   console.log(`세션 ${closed.length}개 (Phase ${new Set(rows.map((x) => x.phase)).size}개)`);
   console.log(`길이 중앙값 ${median(minutes)}분, 끝 토큰 중앙값 ${median(tokens) === '-' ? '-' : `${Math.round(median(tokens) / 1000)}k`} (기록 ${tokens.length}개)`);
+  if (starts.length) console.log(`시작 토큰 중앙값 ${Math.round(median(starts) / 1000)}k (기록 ${starts.length}개, 100k 넘으면 이전 대화를 비우지 않은 것)`);
   console.log(`끝난 이유: ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   console.log(`진척 없는 세션: ${idle}개`);
   console.log(`최근 ${recent.length}개: ${recent.map(({ phase, r }) => `${phase.replace('phase-', 'P')}#${r[0]} ${r[3] || '-'}/${r[4] || '-'}/${r[6] || '-'}`).join('; ')}`);
@@ -115,7 +119,10 @@ switch (cmd) {
   // 작업보다 작은 진척(점검 항목 하나 등)을 세션 기록에 남긴다. 막힘 판정에서 진척으로 친다
   case 'progress': if (!a) throw new Error('라벨 필요'); addToSession(a); break;
   case 'note': s.doing = `- ${a}`; break;
-  case 'block': s.fm.status = 'blocked'; s.blocked = `- ${a}`; break;
+  case 'block':
+    // 막힘 종류: 환경:(비밀값, 배포, DB. 사람이 고치면 qa:doctor 통과로 자동 해제) | 결정:(사람 판단. 점검 항목은 block 대신 qa.mjs hold) | 진척:(맴돎)
+    if (!/^(환경|결정|진척):/.test(a || '')) console.error('알림: 막힘 이유 앞에 종류를 붙이세요 (환경: / 결정: / 진척:). 환경: 막힘은 진단이 통과하면 자동으로 풀립니다');
+    s.fm.status = 'blocked'; s.blocked = `- ${a}`; break;
   case 'unblock': s.fm.status = 'running'; s.blocked = ''; break;
   case 'session-end': {
     ensureSession(s);
@@ -123,8 +130,9 @@ switch (cmd) {
     if (!row[2]) {
       row[2] = now(); row[3] = a || '';
       row[5] = String(sessionCommits(s));
-      const t = readJson(rel('.claude/.budget-state.json')).lastTokens;
-      row[6] = t ? `${Math.round(t / 1000)}k` : '';
+      const b = readJson(rel('.claude/.budget-state.json'));
+      const k = (n) => `${Math.round(n / 1000)}k`;
+      row[6] = b.lastTokens ? (b.startTokens ? `${k(b.startTokens)}→${k(b.lastTokens)}` : k(b.lastTokens)) : '';
     }
     // 여러 세션 연속 진척(완료한 작업, 점검 항목, 체크포인트 외 커밋)이 없으면 같은 자리를 맴도는 것: 막힘으로 두고 사람에게 알린다
     const k = budget().stallSessions || 3;
@@ -133,7 +141,7 @@ switch (cmd) {
     if (s.fm.status === 'running' && lastK.length === k && lastK.every(idle)) {
       const cur = s.tasks.find((t) => t.mark !== 'x');
       s.fm.status = 'blocked';
-      s.blocked = `- ${k}세션 연속 진척 없음${cur ? ` (작업 ${cur.no})` : ''}: 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 \`state.mjs unblock\``;
+      s.blocked = `- 진척: ${k}세션 연속 진척 없음${cur ? ` (작업 ${cur.no})` : ''}: 작업을 쪼개거나 읽는 양을 줄여야 함. 사람이 확인 후 \`state.mjs unblock\``;
     }
     break;
   }
