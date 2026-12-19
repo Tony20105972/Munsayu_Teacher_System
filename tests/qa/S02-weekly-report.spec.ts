@@ -146,7 +146,11 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
     );
 
     // 첨삭본: 기본 종류(첨삭본)/단계(2 첨삭)를 그대로 쓰고 학생만 지정한다
-    await page.getByRole("button", { name: "첨삭본" }).click();
+    // exact: true 필수 — 최근 올린 사진 목록의 각 항목도 <button>이고 그 안의
+    // 종류 표시(span)가 "첨삭본"을 담고 있어(PhotosBoard.tsx:344), 느슨한 부분
+    // 일치면 재시도로 사진이 하나라도 남아 있을 때 strict mode 위반이 난다.
+    // 목록 항목은 학생 이름/단계가 늘 붙어 있어 정확히 "첨삭본"과 같지 않다.
+    await page.getByRole("button", { name: "첨삭본", exact: true }).click();
     await page.getByRole("button", { name: "2 첨삭" }).click();
     await page
       .getByLabel("학생 (반 전체 자료는 비워 두기)")
@@ -160,8 +164,8 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
       timeout: 20_000,
     });
 
-    // 판서: 반 전체 자료라 학생 칸이 비워진다
-    await page.getByRole("button", { name: "판서" }).click();
+    // 판서: 반 전체 자료라 학생 칸이 비워진다 (같은 이유로 exact: true)
+    await page.getByRole("button", { name: "판서", exact: true }).click();
     await page
       .getByLabel("파일 선택 (여러 장)")
       .setInputFiles(fixture("photo-board.sample.jpg"));
