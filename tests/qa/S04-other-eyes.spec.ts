@@ -46,8 +46,12 @@ test.describe.serial("QA-S04 남의 눈으로", () => {
       `/t/review/${weekId}`,
       `/t/send/${weekId}`,
     ]) {
-      const res = await page.goto(url);
-      expect.soft(res?.status(), `${url} 404`).toBe(404);
+      await page.goto(url);
+      // notFound()가 스트리밍 응답으로 렌더되어 HTTP 상태는 200으로 남고(Next.js 동작,
+      // 제품 결함 아님) 404 화면(기본 not-found)만 뜬다. 화면 내용으로 확인한다
+      await expect
+        .soft(page.getByRole("heading", { name: "404" }), `${url} 404`)
+        .toBeVisible();
       // F06: 막힌 화면에 다른 반 이름이 나오지 않는다
       await expect
         .soft(page.getByText(CLASS1_NAME, { exact: true }))
@@ -72,8 +76,8 @@ test.describe.serial("QA-S04 남의 눈으로", () => {
 
   test("QA-S04 [4/7] 강사: 관리자 주소로 들어가면 404", async ({ page }) => {
     await loginAs(page, TEACHER1, "/t");
-    const res = await page.goto("/admin");
-    expect(res?.status()).toBe(404);
+    await page.goto("/admin");
+    await expect(page.getByText("페이지를 찾을 수 없습니다.")).toBeVisible();
   });
 
   test("QA-S04 [5/7] 지점장(다른 지점): 관리자 화면에 점검 지점 이름, 강사 이름이 보이지 않는다", async ({
