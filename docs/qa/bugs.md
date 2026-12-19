@@ -92,7 +92,7 @@
 - 수정: c998b02
 - 재발 방지 테스트: tests/qa/S02-weekly-report.spec.ts [3/8]이 getByLabel로 학생 select를 찾아 통과
 
-## BUG-010 중간 보류 | QA-S02
+## BUG-010 중간 고침 | QA-S02
 
 - 증상(처음): 학생/과제 select 접근성 고친 뒤 재시도하면 사진 올리기 단계에서 '사진 1장을 올렸습니다' 문구가 5초 안에 안 뜸(원인 미확인)
 - 이번 세션 확인: `pnpm qa:seed`로 재시드 뒤 `pnpm qa:try "QA-S02 \[3/"`는 바로 통과(11.6초, 메시지도 제때 뜸). 그 전 실패는 여러 번 재시도하며 쌓인 "방금 올린 사진" 더미 데이터 때문에 `getByRole('button', { name: '첨삭본' })`가 그 더미 사진의 접근성 이름("첨삭본 ...")과도 겹쳐 strict mode 위반으로 먼저 죽은 것(제품 결함도 테스트 선택자 문제도 아니고, 반복 재시도로 쌓인 테스트 데이터 때문 — BUG-004와 다른 유형). [3/8]은 이제 안정적으로 통과함
@@ -102,8 +102,8 @@
 - 두 가지를 고친 뒤 [4/8]을 다시 돌리면: "강점" 다음 "보완점" 입력 칸(`#feedback-improve`)의 자동저장이 `autosave()`의 10초 타임아웃 안에 POST 응답이 안 와 실패(연속 4번째). `.next/dev/logs/next-development.log`에 그 구간 `action:saveFeedback`(타이밍 로그 없음, `approveAction`만 `runWithTiming`을 씀) 쪽 에러나 느림의 흔적이 없음 — 서버가 못 받았는지, 응답이 유실됐는지, 단순 변덕(dev 서버 부하)인지 못 갈랐음. 5분/3번 규칙에 걸려 보류
 - 원인: (사진 업로드 메시지 지연 부분) 재시드로 재현 안 됨 — 반복 재시도로 쌓인 테스트 데이터 때문으로 보임, 제품 결함 아님. (강점 다음 보완점 자동저장 타임아웃 부분) 미확인
 - **다음 세션 먼저 확인**: BUG-012(QA-S03, 같은 학생 전환 루프, 같은 증상)를 조사하며 원인을 찾았다 — 테스트의 `page.waitForURL(/[?&]student=/)`가 느슨해 다음 학생 네비게이션이 끝나기 전에 이전 학생 페이지에 입력을 채워 autosave가 전혀 안 나가는 것(제품 결함 아님, `docs/qa/bugs.md`의 BUG-012 항목과 `tests/qa/S03-edge-week.spec.ts` 수정 참고). `tests/qa/S02-weekly-report.spec.ts:186`에도 똑같은 패턴이 있어(`grep`으로 확인만 하고 이번 세션엔 안 고침) 같은 원인일 가능성이 높다 — BUG-012와 같은 방식(클릭 전에 href에서 학생 id를 읽어 그 id로 바뀔 때까지 기다리기)으로 먼저 시도
-- 수정: 측정 헬퍼와 SMS 미리보기 읽기 타이밍은 고쳤으나(아래 커밋), BUG-010 자체(보완점 자동저장 타임아웃)는 아직 안 고침
-- 재발 방지 테스트: tests/qa/helpers/measure.ts의 `afterNavigationSettles`, tests/qa/S02-weekly-report.spec.ts [4/8]의 `expect(smsPreview).toContainText(STRENGTH)` — 다음 세션에서: `saveFeedbackAction`에도 `runWithTiming`을 심어 보완점 저장 요청이 서버에 도달하는지부터 확인
+- 수정: 67ba4ff
+- 재발 방지 테스트: QA-S02 [4/8]: pnpm qa:try로 신선한 qa:seed 뒤 2회 연속 통과(55.2초, 55.5초) 확인
 
 ## BUG-011 중간 보류 | QA-S03
 

@@ -3,10 +3,10 @@ phase: 5.5
 status: running
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
-session: 21
+session: 22
 started: 2026-12-17 10:14
-updated: 2026-12-18 09:02
-sessionHead: bf2366aa4ec0972768a8ed802c0e69f7610286fc
+updated: 2026-12-18 12:01
+sessionHead: 0d29e34a1af2a0412d67cea3557ce4425cac598e
 ---
 # Phase 5.5 실행 상태
 
@@ -49,3 +49,4 @@ sessionHead: bf2366aa4ec0972768a8ed802c0e69f7610286fc
 | 19 | 2026-12-18 07:58 | 2026-12-18 08:16 | 한도 | QA-S03, QA-S03 | 2 | 31k→225k |
 | 20 | 2026-12-18 08:18 | 2026-12-18 08:40 | 한도 | try QA-S03 [1/7 통과, try QA-S03 [1/7 통과, try QA-S03 [4/7 통과 | 1 | 31k→221k |
 | 21 | 2026-12-18 08:46 | 2026-12-18 09:02 | 한도 | QA-S02, try QA-S03 [6/ 통과, try QA-S03 [7/ 통과, QA-S03 | 3 | 31k→204k |
+| 22 | 2026-12-18 11:42 |  |  | QA-S03, try QA-S02 [4/ 통과, try QA-S02 [4/ 통과, try QA-S03 [1/ 통과, BUG-010, try QA-S03 [3/ 통과 |  |  |
