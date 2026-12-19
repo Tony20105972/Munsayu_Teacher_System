@@ -236,6 +236,15 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
       await page.waitForURL(
         studentId ? new RegExp(`student=${studentId}`) : /[?&]student=/,
       );
+      // 재시도 때 같은 주(weekId)를 다시 쓰면 이전 실행에서 이미 승인돼 있을 수 있다.
+      // 승인 상태면 칸이 잠기므로(FeedbackReviewScreen.tsx disabled={approved}) 먼저 승인을 취소한다
+      const unapproveBtn = page.getByRole("button", { name: "승인 취소" });
+      if (await unapproveBtn.isVisible().catch(() => false)) {
+        await autosave(page, () => unapproveBtn.click());
+        // autosave()는 저장 액션의 POST만 기다린다. 그 뒤 이어지는 router.refresh()가
+        // 칸의 disabled를 지울 때까지(BUG-010과 같은 종류) 폴링으로 기다려야 한다
+        await expect(page.locator("#feedback-strength")).toBeEnabled();
+      }
       // 재시도 때 같은 주(weekId)면 값이 이미 같을 수 있어(BUG-012와 같은 종류)
       // 먼저 비워 실제로 값이 바뀌게 한 뒤 채운다
       const strength = page.locator("#feedback-strength");
