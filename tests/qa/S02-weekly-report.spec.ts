@@ -121,10 +121,13 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
       undefined,
       { timeout: 15_000 },
     );
+    // 과제 문구는 재실행마다 같은 반에 쌓인다(중복 허용이 맞는 동작). getByText가
+    // 여러 개에 걸려 strict mode 위반이 나므로 개수가 하나 늘었는지로 확인한다
+    const before = await page.getByText(COMMON_ASSIGNMENT).count();
     const input = page.getByPlaceholder(/과제 추가/);
     await input.fill(COMMON_ASSIGNMENT);
     await input.press("Enter");
-    await expect(page.getByText(COMMON_ASSIGNMENT)).toBeVisible();
+    await expect(page.getByText(COMMON_ASSIGNMENT)).toHaveCount(before + 1);
   });
 
   test("QA-S02 [3/8] 강사: 사진 - 첨삭본(학생 지정)과 판서(반 전체)를 올린다", async ({
