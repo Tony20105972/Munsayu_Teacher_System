@@ -1,7 +1,7 @@
 # 0015. DB 연결: postgres.js 파이프라이닝을 끈다
 
 - 상태: 확정 (2026-12-19)
-- 관련: `src/server/db/client.ts`, `src/server/db/serverless-limits.test.ts`, `src/app/api/db-ping/route.ts`
+- 관련: `src/server/db/client.ts`, `src/server/db/serverless-limits.test.ts`, `src/app/api/db-ping/route.ts`, `src/server/perf/db-ping.ts`
 
 ## 배경
 
