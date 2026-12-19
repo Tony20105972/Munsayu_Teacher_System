@@ -1,8 +1,8 @@
 # 진행표
 
-## 현재 Phase: 5.5
+## 현재 Phase: 6
 
-- 다음 할 일: 작업 1(준비) 끝. 작업 2(관점 E 배포 환경)부터 `/qa` 루프. Phase 6은 5.5가 끝난 뒤 (ADR 0014)
+- 다음 할 일: Phase 6 관리자(`docs/plan/phases/phase-6-admin.md`). Phase 5.5는 사용자 결정(2026-12-19)으로 일부를 남기고 닫음: 운영 전 할 일(점검 데이터 비우기, 사람 확인 H01~H04, S05, S02/S03 회귀, 점검 에이전트)과 Phase 6로 넘긴 BUG-011 링크 취소 버튼은 `docs/reports/phase-5.5.md` 7절
 - 막힌 것: 없음. (운영 Supabase redirect URL 허용 목록에 `/auth/callback` 추가, 운영 메일 발송 Resend 연결은 아직 안 함 — `docs/reports/phase-1.md` 7절; roster_imports preview PII 정리 2건 중 1건(slot 확인 전 `mapping`에 메모·전화번호 원본이 그대로 저장되던 것)은 roster-import-v2(PR #23)에서 고침, 나머지 1건(방치된 preview를 자동으로 `cancelled` 처리하는 정리 작업)은 아직 — `docs/reports/phase-2.md` 7절, `docs/plan/backlog.md`; Phase 3 닫기 점검에서 나온 백로그 3건 — `docs/reports/phase-3.md` 7절; Phase 4 닫기 점검에서 나온 백로그 5건 — `docs/reports/phase-4.md` 7절. 권한 모델 결정은 2026-12-16 사용자 결정으로 해소, ADR 0010; **Phase 5는 사용자 결정(2026-12-16)으로 작업 10·11(e2e, 점검 에이전트, 수동 확인) 생략하고 병합 — e2e·pii/scope/copy/spec 점검·실기기/카카오톡 인앱 확인이 모두 안 된 채로 main에 들어감, `docs/reports/phase-5.md` 7절**)
 
 ## 임시 결정
@@ -15,6 +15,11 @@
 | 2026-12-17 | 운영 시작 전까지 Vercel 운영과 미리보기가 같은 Supabase 프로젝트를 쓴다 (실제 학생 데이터 없음). 미리보기는 `APP_URL`, `REPORT_BASE_URL`만 따로 둔다. 점검 데이터는 Phase 5.5 끝에 비운다                                                                                                | 운영 시작 때 운영용 Supabase를 새로 만들고 Production 변수를 옮긴다 (백로그)        |
 
 ## 기록
+
+### 2026-12-19 Phase 5.5 닫기 (일부 남김)
+
+- 사용자 결정: 치명 위험이 없으면 남은 점검은 Phase 6 관리자 기능과 운영 전 확인으로 넘기고 병합
+- 남긴 것과 병합 전 사람이 할 것(Production `APP_URL`, `REPORT_BASE_URL`): `docs/reports/phase-5.5.md` 7절
 
 ### 2026-12-19 미리보기 요청이 300초씩 멈춘 일: DB 연결 설정, 실행 시간 제한
 

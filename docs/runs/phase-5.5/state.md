@@ -1,6 +1,6 @@
 ---
 phase: 5.5
-status: running
+status: done
 branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 25
@@ -16,8 +16,8 @@ sessionHead: 61b1084d1e515550634b66d1a2ece7e7fd567f31
 - [x] 3. 시나리오 S01 새 학기 시작 + S05 측정 도우미 | 확인: `qa.mjs show S`에서 QA-S01 통과 | 커밋: e6e3a0a
 - [x] 4. 시나리오 S02 한 주 리포트 만들어 보내기 + 결과물 묶음 | 확인: QA-S02 통과 | 커밋: 69fdb71
 - [x] 5. 시나리오 S03 까다로운 한 주 | 확인: QA-S03 통과 | 커밋: 69fdb71
-- [ ] 6. 시나리오 S04 남의 눈으로, S05 로그 검사 | 확인: QA-S04, QA-S05 통과
-- [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
+- [ ] 6. 시나리오 S04 남의 눈으로, S05 로그 검사 (S04 통과, S05는 운영 전으로 넘김: 사용자 결정 2026-12-19) | 확인: QA-S04, QA-S05 통과
+- [ ] 7. (운영 전으로 넘김: 사용자 결정 2026-12-19, `docs/reports/phase-5.5.md` 7절) 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
 - 작업 6 S05 로그 검사: pii-auditor 하위 에이전트로 점검 → 애플리케이션 코드가 직접 PII를 로그에 찍는 곳은 없었으나(perf-summary는 숫자만), pnpm qa:dev(맥 개발 서버) 로그에 Next.js 개발 서버 기본 기능(logging.serverFunctions)이 saveRecordAction/saveFeedbackAction의 인자(메모·피드백 원문)를 함수명+인자+시간으로 그대로 찍는 결함 발견(AGENTS.md 규칙 10 위반). qa.mjs fail로 BUG-013(높음) 기록 → next.config.ts에 logging.serverFunctions:false 추가, 기존 메모 섞인 qa-dev.log 삭제 → 새로 재현해 POST 줄만 남고 함수명/인자 줄이 사라짐과 메모 문구 0건을 확인(커밋 480b0f1) → qa.mjs fixed BUG-013. 다음 세션에서 QA-S05 재확인 필요(미리보기 배포 반영 후 e2e sync) — 단, serverFunctions 로깅은 dev 전용 기능이라 Vercel 미리보기(production build)에는 애초에 적용 안 됐을 가능성 높음, 그래도 완결하려면 Vercel 런타임 로그도 한 번 같은 방식으로 pii-auditor에게 확인시킬 것. 작업 6의 나머지(S04는 이미 전 세션에 통과)로 작업 6 자체는 S02/S03 보류를 제외하면 사실상 끝. 다음 세션 우선순위: (1) QA-S05 재확인(Vercel 로그 포함), (2) QA-S02 [3/8] 첨삭본 버튼 중복 원인, (3) QA-S03 잔여 타임아웃/성능 플레이크 원인
