@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { maskPhone } from "@/lib/phone";
@@ -64,10 +64,16 @@ export async function listBranchTeachers(
 
 export async function listStudents(
   scope: Scope,
-  filter: { classId?: string; status?: string } = {},
+  filter: { classId?: string; status?: string; hidden?: boolean } = {},
   db: Db = defaultDb,
 ) {
-  const conditions = [studentCondition(scope, students.id)];
+  // 숨긴 학생(archived_at)은 기본 목록에서 빼고, hidden이면 숨긴 학생만
+  const conditions = [
+    studentCondition(scope, students.id),
+    filter.hidden
+      ? isNotNull(students.archivedAt)
+      : isNull(students.archivedAt),
+  ];
   if (filter.status) {
     conditions.push(eq(students.status, filter.status));
   }

@@ -187,6 +187,7 @@ async function classifyStudents(
         eq(enrollments.classId, week.classId),
         lte(enrollments.startDate, week.date),
         or(isNull(enrollments.endDate), gte(enrollments.endDate, week.date)),
+        isNull(students.archivedAt),
       ),
     );
   const studentIds = enrolled.map((s) => s.id);

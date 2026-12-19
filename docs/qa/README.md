@@ -24,7 +24,6 @@
 | `node scripts/agent/qa.mjs brief` | 세션 시작마다 | 지금 작업, 시나리오 현황, 직전 sync, 직전 진단, 보류를 한 화면에 |
 | `pnpm qa:snap <경로> [계정]` | 시나리오 쓰기 전 | 화면의 버튼, 입력칸, 제목의 역할과 이름 (`test-results/snap/`) |
 | `pnpm qa:try "<단계>" [--preview]` | 5분 루프마다 | 한 단계만 맥 개발 서버(꺼져 있으면 띄움)에서 돌리고 실패 단계, 오류, 기대값/실제값, 위치, 실패 순간 화면 30줄만. 같은 단계 3번째 실패나 10분이면 보류 안내 |
-| `pnpm qa:wipe -- --keep <관리자 메일> [--yes]` | 운영 시작 전 한 번 | 점검 데이터 정리: app 스키마 데이터 전부, 남길 본사 관리자 1명을 뺀 직원과 로그인 계정, 사진 파일. 기본은 개수만 보이고 `--yes`일 때 지움 (되돌릴 수 없음) |
 | `tests/qa/helpers/steps.ts` | 시나리오 안 | `scenarioState`: 앞 단계 값 저장(한 단계만 다시 돌림), `loginAs`: 저장한 로그인, `hydrated`: 폼 준비 기다림 |
 | `tests/qa/helpers/measure.ts` | 시나리오 안 | `timed`, `measure`: 이동 시간, 가로 넘침, 캡처 (S05) |
 | `tests/qa/helpers/rehearsal.ts` | 시나리오 안 | `uniq`: 실행마다 다른 이름, `saveArtifact`: 결과물 묶음 |

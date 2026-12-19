@@ -54,10 +54,10 @@ export const staffClassAssignments = app.table(
   {
     staffId: uuid("staff_id")
       .notNull()
-      .references(() => staff.id),
+      .references(() => staff.id, { onDelete: "cascade" }),
     classId: uuid("class_id")
       .notNull()
-      .references(() => classes.id),
+      .references(() => classes.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.staffId, t.classId] })],
 );
@@ -99,10 +99,10 @@ export const enrollments = app.table(
     id: uuid("id").primaryKey().defaultRandom(),
     studentId: uuid("student_id")
       .notNull()
-      .references(() => students.id),
+      .references(() => students.id, { onDelete: "cascade" }),
     classId: uuid("class_id")
       .notNull()
-      .references(() => classes.id),
+      .references(() => classes.id, { onDelete: "cascade" }),
     startDate: date("start_date").notNull(),
     endDate: date("end_date"),
   },
@@ -120,7 +120,7 @@ export const guardians = app.table(
     id: uuid("id").primaryKey().defaultRandom(),
     studentId: uuid("student_id")
       .notNull()
-      .references(() => students.id),
+      .references(() => students.id, { onDelete: "cascade" }),
     name: text("name"),
     relation: text("relation"),
     phone: text("phone").notNull(),
@@ -150,9 +150,9 @@ export const rosterImports = app.table(
       .notNull()
       .references(() => branches.id),
     kind: text("kind").notNull(),
-    createdBy: uuid("created_by")
-      .notNull()
-      .references(() => staff.id),
+    createdBy: uuid("created_by").references(() => staff.id, {
+      onDelete: "set null",
+    }),
     fileName: text("file_name").notNull(),
     courseSlot: jsonb("course_slot"),
     mapping: jsonb("mapping"),

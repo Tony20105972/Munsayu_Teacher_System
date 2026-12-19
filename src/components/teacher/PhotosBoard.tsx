@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   archivePhotoAction,
+  deletePhotosAction,
   finalizeUploadAction,
+  hidePhotosAction,
   requestUploadTargetsAction,
 } from "@/app/(teacher)/t/photos/actions";
 import { resizeForUpload } from "./resize-for-upload";
@@ -81,6 +83,45 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
     src: string;
     caption: string;
   } | null>(null);
+  // 방금 올린 사진 고르기: 여러 장 숨기기, 완전 삭제
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+
+  function togglePick(id: string) {
+    setPicked((cur) =>
+      cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id],
+    );
+  }
+
+  function stopPicking() {
+    setPicking(false);
+    setPicked([]);
+  }
+
+  function handleBulk(kind: "hide" | "delete", ids: string[]) {
+    if (ids.length === 0) return;
+    if (
+      kind === "delete" &&
+      !window.confirm(
+        `사진 ${ids.length}장을 완전히 지웁니다. 리포트에 넣은 사진도 빠지고 되돌릴 수 없습니다. 지울까요?`,
+      )
+    ) {
+      return;
+    }
+    setZoomed(null);
+    run(async () => {
+      try {
+        await (kind === "hide" ? hidePhotosAction : deletePhotosAction)(ids);
+      } catch (err) {
+        window.alert(
+          err instanceof Error ? err.message : "사진을 정리하지 못했습니다",
+        );
+        throw err;
+      }
+      stopPicking();
+      router.refresh();
+    });
+  }
 
   function changeKind(next: Kind) {
     setKind(next);
@@ -322,7 +363,40 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
           <h2 className={styles.cardHead}>
             방금 올린 사진{" "}
             <span className={styles.muted}>{board.recent.length}장</span>
+            {board.recent.length > 0 && (
+              <button
+                type="button"
+                className={styles.btn}
+                style={{ marginLeft: "auto" }}
+                onClick={() => (picking ? stopPicking() : setPicking(true))}
+              >
+                {picking ? "고르기 끝" : "여러 장 고르기"}
+              </button>
+            )}
           </h2>
+          {picking && (
+            <div
+              className={styles.dropRow}
+              style={{ justifyContent: "flex-start", marginBottom: 10 }}
+            >
+              <button
+                type="button"
+                className={styles.btn}
+                disabled={picked.length === 0}
+                onClick={() => handleBulk("hide", picked)}
+              >
+                선택 숨기기 ({picked.length})
+              </button>
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnDanger}`}
+                disabled={picked.length === 0}
+                onClick={() => handleBulk("delete", picked)}
+              >
+                선택 영구 삭제 ({picked.length})
+              </button>
+            </div>
+          )}
           {board.recent.length === 0 ? (
             <p className={styles.muted}>아직 올린 사진이 없습니다</p>
           ) : (
@@ -331,14 +405,21 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
                 <button
                   key={r.id}
                   type="button"
-                  className={styles.ph}
+                  className={
+                    picked.includes(r.id)
+                      ? `${styles.ph} ${styles.phPicked}`
+                      : styles.ph
+                  }
+                  aria-pressed={picking ? picked.includes(r.id) : undefined}
                   onClick={() =>
-                    r.displayUrl &&
-                    setZoomed({
-                      id: r.id,
-                      src: r.displayUrl,
-                      caption: `${r.studentName} ${r.stage ? STAGE_LABEL[r.stage] : KIND_LABEL[r.kind]}`,
-                    })
+                    picking
+                      ? togglePick(r.id)
+                      : r.displayUrl &&
+                        setZoomed({
+                          id: r.id,
+                          src: r.displayUrl,
+                          caption: `${r.studentName} ${r.stage ? STAGE_LABEL[r.stage] : KIND_LABEL[r.kind]}`,
+                        })
                   }
                 >
                   <span className={styles.phTag}>{KIND_LABEL[r.kind]}</span>
@@ -422,6 +503,13 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
                   onClick={() => handleArchive(zoomed.id)}
                 >
                   보관(목록에서 숨기기)
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnDanger}`}
+                  onClick={() => handleBulk("delete", [zoomed.id])}
+                >
+                  영구 삭제
                 </button>
                 <button
                   type="button"

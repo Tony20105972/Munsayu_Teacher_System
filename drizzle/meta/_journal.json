@@ -50,6 +50,13 @@
       "when": 1797432705027,
       "tag": "0006_medical_lorna_dane",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797678156020,
+      "tag": "0007_delete_cascade",
+      "breakpoints": true
     }
   ]
 }

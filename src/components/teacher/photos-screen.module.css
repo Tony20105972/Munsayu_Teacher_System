@@ -317,3 +317,18 @@
   max-width: 100%;
   border-radius: 8px;
 }
+
+.btnDanger {
+  border-color: var(--red-600, #dc2626);
+  color: var(--red-600, #dc2626);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.phPicked {
+  outline: 3px solid var(--navy-900, #1e293b);
+  outline-offset: -3px;
+}

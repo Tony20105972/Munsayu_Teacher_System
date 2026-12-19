@@ -10,6 +10,12 @@ import {
   createClass,
   updateClass,
 } from "@/server/roster/actions";
+import {
+  deleteClasses,
+  hideClasses,
+  restoreClasses,
+} from "@/server/deletion/actions";
+import { runBulk } from "@/app/_lib/bulk-action";
 
 function optionalText(value: FormDataEntryValue | null): string | undefined {
   const text = String(value ?? "").trim();
@@ -116,4 +122,39 @@ export async function assignTeachersAction(formData: FormData): Promise<void> {
   }
   revalidatePath("/admin/classes");
   redirect(`/admin/classes/${classId}`);
+}
+
+// 목록에서 고른 반 숨기기, 복구, 완전 삭제
+async function classScope() {
+  return scopeFor(await requireRole("hq_admin", "branch_manager"));
+}
+
+export async function hideClassesAction(formData: FormData): Promise<void> {
+  const scope = await classScope();
+  await runBulk(
+    formData,
+    "/admin/classes",
+    (ids) => hideClasses(scope, ids),
+    (n) => `반 ${n}개를 숨겼습니다.`,
+  );
+}
+
+export async function restoreClassesAction(formData: FormData): Promise<void> {
+  const scope = await classScope();
+  await runBulk(
+    formData,
+    "/admin/classes",
+    (ids) => restoreClasses(scope, ids),
+    (n) => `반 ${n}개를 다시 보이게 했습니다.`,
+  );
+}
+
+export async function deleteClassesAction(formData: FormData): Promise<void> {
+  const scope = await classScope();
+  await runBulk(
+    formData,
+    "/admin/classes",
+    (ids) => deleteClasses(scope, ids),
+    (n) => `반 ${n}개를 지웠습니다.`,
+  );
 }

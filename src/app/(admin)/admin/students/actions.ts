@@ -9,6 +9,12 @@ import {
   updateStudent,
   upsertGuardian,
 } from "@/server/roster/actions";
+import {
+  deleteStudents,
+  hideStudents,
+  restoreStudents,
+} from "@/server/deletion/actions";
+import { runBulk } from "@/app/_lib/bulk-action";
 
 function optionalText(value: FormDataEntryValue | null): string | undefined {
   const text = String(value ?? "").trim();
@@ -96,4 +102,39 @@ export async function moveEnrollmentAction(formData: FormData): Promise<void> {
   }
   revalidatePath("/admin/students");
   redirect(`/admin/students/${studentId}`);
+}
+
+// 목록에서 고른 학생 숨기기, 복구, 완전 삭제
+async function studentScope() {
+  return scopeFor(await requireRole("hq_admin", "branch_manager"));
+}
+
+export async function hideStudentsAction(formData: FormData): Promise<void> {
+  const scope = await studentScope();
+  await runBulk(
+    formData,
+    "/admin/students",
+    (ids) => hideStudents(scope, ids),
+    (n) => `학생 ${n}명을 숨겼습니다.`,
+  );
+}
+
+export async function restoreStudentsAction(formData: FormData): Promise<void> {
+  const scope = await studentScope();
+  await runBulk(
+    formData,
+    "/admin/students",
+    (ids) => restoreStudents(scope, ids),
+    (n) => `학생 ${n}명을 다시 보이게 했습니다.`,
+  );
+}
+
+export async function deleteStudentsAction(formData: FormData): Promise<void> {
+  const scope = await studentScope();
+  await runBulk(
+    formData,
+    "/admin/students",
+    (ids) => deleteStudents(scope, ids),
+    (n) => `학생 ${n}명을 지웠습니다.`,
+  );
 }

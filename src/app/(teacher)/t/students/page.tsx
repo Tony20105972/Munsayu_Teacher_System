@@ -15,6 +15,43 @@ import { listStudentPortfolio } from "@/server/media/queries";
 import { listSentWeeklyReports } from "@/server/report/weekly";
 import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import { StudentsTable } from "@/components/teacher/StudentsTable";
+import { ManagePanel } from "@/components/teacher/ManagePanel";
+import { listHiddenClasses } from "@/server/deletion/queries";
+import bulk from "@/components/common/bulk.module.css";
+import {
+  deleteClassesAction,
+  deleteStudentsAction,
+  hideClassesAction,
+  hideStudentsAction,
+  restoreClassesAction,
+  restoreStudentsAction,
+} from "./actions";
+
+const MANAGE_ACTIONS = {
+  hideStudents: hideStudentsAction,
+  restoreStudents: restoreStudentsAction,
+  deleteStudents: deleteStudentsAction,
+  hideClasses: hideClassesAction,
+  restoreClasses: restoreClassesAction,
+  deleteClasses: deleteClassesAction,
+};
+
+function Notices({ done, error }: { done?: string; error?: string }) {
+  return (
+    <>
+      {error && (
+        <p className={bulk.error} role="alert">
+          {error}
+        </p>
+      )}
+      {done && (
+        <p className={bulk.notice} role="status">
+          {done}
+        </p>
+      )}
+    </>
+  );
+}
 import styles from "@/components/teacher/students-table.module.css";
 
 const RECENT_WINDOW_DAYS = 28;
@@ -37,23 +74,28 @@ function formatClassLabel(c: {
 export default async function TeacherStudentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ classId?: string }>;
+  searchParams: Promise<{ classId?: string; done?: string; error?: string }>;
 }) {
   const reqId = (await headers()).get("x-request-id") ?? newRequestId();
-  const { classId } = await searchParams;
+  const { classId, done, error } = await searchParams;
 
   const data = await runWithTiming(reqId, "page:t/students", async () => {
     const staff = await time("db:requireStaff", () => requireStaff());
     const scope = await time("db:scopeFor", () => scopeFor(staff));
-    const classRows = await time("db:listClasses", () => listClasses(scope));
+    const [classRows, hiddenClasses] = await time("db:listClasses", () =>
+      Promise.all([listClasses(scope), listHiddenClasses(scope)]),
+    );
 
     if (classRows.length === 0) {
-      return { classRows, empty: true as const };
+      return { classRows, hiddenClasses, empty: true as const };
     }
 
     const selected = classRows.find((c) => c.id === classId) ?? classRows[0]!;
-    const studentRows = await time("db:listStudents", () =>
-      listStudents(scope, { classId: selected.id }),
+    const [studentRows, hiddenStudents] = await time("db:listStudents", () =>
+      Promise.all([
+        listStudents(scope, { classId: selected.id }),
+        listStudents(scope, { classId: selected.id, hidden: true }),
+      ]),
     );
     const guardiansByStudent = Object.fromEntries(
       await time(
@@ -146,6 +188,8 @@ export default async function TeacherStudentsPage({
     return {
       empty: false as const,
       classRows,
+      hiddenClasses,
+      hiddenStudents,
       selected,
       studentRows,
       guardiansByStudent,
@@ -160,15 +204,33 @@ export default async function TeacherStudentsPage({
     return (
       <section>
         <h1 className={styles.title}>반과 학생</h1>
+        <Notices done={done} error={error} />
         <p>담당 반이 아직 없습니다</p>
         <p>
           <Link href="/t/students/import">엑셀로 명단 올리기</Link>
         </p>
+        {data.hiddenClasses.length > 0 && (
+          <ManagePanel
+            back="/t/students"
+            className={null}
+            students={[]}
+            hiddenStudents={[]}
+            classes={[]}
+            hiddenClasses={data.hiddenClasses.map((c) => ({
+              id: c.id,
+              label: c.name,
+            }))}
+            actions={MANAGE_ACTIONS}
+            open
+          />
+        )}
       </section>
     );
   }
   const {
     classRows,
+    hiddenClasses,
+    hiddenStudents,
     selected,
     studentRows,
     guardiansByStudent,
@@ -181,6 +243,7 @@ export default async function TeacherStudentsPage({
   return (
     <section>
       <h1 className={styles.title}>반과 학생</h1>
+      <Notices done={done} error={error} />
       <p className={styles.lead}>
         학생을 누르면 기본 정보와 보호자, 수강 반을 볼 수 있습니다.
       </p>
@@ -207,6 +270,23 @@ export default async function TeacherStudentsPage({
         portfolioByStudent={portfolioByStudent}
         sentReportsByStudent={sentReportsByStudent}
         classLabel={formatClassLabel(selected)}
+      />
+
+      <ManagePanel
+        back={`/t/students?classId=${selected.id}`}
+        className={selected.name}
+        students={studentRows.map((st) => ({ id: st.id, label: st.name }))}
+        hiddenStudents={hiddenStudents.map((st) => ({
+          id: st.id,
+          label: st.name,
+        }))}
+        classes={classRows.map((c) => ({
+          id: c.id,
+          label: formatClassLabel(c),
+        }))}
+        hiddenClasses={hiddenClasses.map((c) => ({ id: c.id, label: c.name }))}
+        actions={MANAGE_ACTIONS}
+        open={Boolean(done || error)}
       />
     </section>
   );

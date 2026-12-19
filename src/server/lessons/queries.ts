@@ -156,6 +156,7 @@ export async function getWeekBoard(
                 isNull(enrollments.endDate),
                 gte(enrollments.endDate, week.date),
               ),
+              isNull(students.archivedAt),
             ),
           ),
       ),

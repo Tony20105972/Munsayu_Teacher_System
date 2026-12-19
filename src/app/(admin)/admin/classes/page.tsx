@@ -3,7 +3,18 @@ import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
 import { listBranches } from "@/server/org/queries";
 import { listClasses } from "@/server/roster/queries";
-import { createClassAction } from "./actions";
+import {
+  createClassAction,
+  deleteClassesAction,
+  hideClassesAction,
+  restoreClassesAction,
+} from "./actions";
+import {
+  BulkBar,
+  BulkSubmit,
+  SelectAll,
+} from "@/components/common/BulkControls";
+import bulk from "@/components/common/bulk.module.css";
 import styles from "@/components/admin/admin-table.module.css";
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -18,11 +29,11 @@ function formatTimeRange(start: string | null, end: string | null): string {
 export default async function ClassesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; done?: string }>;
 }) {
   const current = await requireRole("hq_admin", "branch_manager");
   const scope = await scopeFor(current);
-  const { error } = await searchParams;
+  const { error, done } = await searchParams;
   const [classRows, branchRows] = await Promise.all([
     listClasses(scope),
     listBranches(scope),
@@ -37,49 +48,81 @@ export default async function ClassesPage({
           {error}
         </p>
       )}
+      {done && (
+        <p className={bulk.notice} role="status">
+          {done}
+        </p>
+      )}
 
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>이름</th>
-              <th>지점</th>
-              <th>학년</th>
-              <th>요일</th>
-              <th>시간</th>
-              <th>과정</th>
-              <th>상태</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {classRows.map((row) => (
-              <tr key={row.id}>
-                <td>{row.name}</td>
-                <td>{branchName.get(row.branchId) ?? "-"}</td>
-                <td>{row.grade}</td>
-                <td>{WEEKDAY_LABELS[row.weekday]}</td>
-                <td>{formatTimeRange(row.startTime, row.endTime)}</td>
-                <td>{row.track}</td>
-                <td>{row.active ? "운영중" : "종료"}</td>
-                <td>
-                  <Link
-                    href={`/admin/classes/${row.id}`}
-                    className={styles.editLink}
-                  >
-                    수정
-                  </Link>
-                </td>
-              </tr>
-            ))}
-            {classRows.length === 0 && (
+      <form>
+        <input type="hidden" name="back" value="/admin/classes" />
+        <BulkBar>
+          <BulkSubmit action={hideClassesAction}>선택 숨기기</BulkSubmit>
+          <BulkSubmit action={restoreClassesAction}>
+            선택 다시 보이기
+          </BulkSubmit>
+          <BulkSubmit
+            action={deleteClassesAction}
+            danger
+            confirmText="고른 반 {n}개를 완전히 지웁니다. 그 반의 수업 기록, 점수, 과제, 사진, 피드백도 함께 지워지고 되돌릴 수 없습니다. 학생은 남습니다. 지울까요?"
+          >
+            선택 영구 삭제
+          </BulkSubmit>
+        </BulkBar>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
               <tr>
-                <td colSpan={8}>등록된 반이 없습니다.</td>
+                <th>
+                  <SelectAll />
+                </th>
+                <th>이름</th>
+                <th>지점</th>
+                <th>학년</th>
+                <th>요일</th>
+                <th>시간</th>
+                <th>과정</th>
+                <th>상태</th>
+                <th></th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {classRows.map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      name="ids"
+                      value={row.id}
+                      aria-label={`${row.name} 선택`}
+                    />
+                  </td>
+                  <td>{row.name}</td>
+                  <td>{branchName.get(row.branchId) ?? "-"}</td>
+                  <td>{row.grade}</td>
+                  <td>{WEEKDAY_LABELS[row.weekday]}</td>
+                  <td>{formatTimeRange(row.startTime, row.endTime)}</td>
+                  <td>{row.track}</td>
+                  <td>{row.active ? "운영중" : "숨김"}</td>
+                  <td>
+                    <Link
+                      href={`/admin/classes/${row.id}`}
+                      className={styles.editLink}
+                    >
+                      수정
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+              {classRows.length === 0 && (
+                <tr>
+                  <td colSpan={9}>등록된 반이 없습니다.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </form>
 
       <h2 className={styles.subtitle}>반 추가</h2>
       <form action={createClassAction} className={styles.form}>
