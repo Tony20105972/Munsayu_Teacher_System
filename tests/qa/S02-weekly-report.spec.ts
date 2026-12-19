@@ -204,6 +204,16 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
       await page.waitForURL(
         studentId ? new RegExp(`student=${studentId}`) : /[?&]student=/,
       );
+      // 재시도 때 같은 주(weekId)를 다시 쓰면 이전 실행에서 이미 승인돼 있을 수 있다.
+      // 승인 상태면 칸이 잠기므로(FeedbackReviewScreen.tsx disabled={approved}) 먼저
+      // 승인을 취소한다 (QA-S03 [4/7]과 같은 원인, 커밋 e236eb7)
+      const unapproveBtn = page.getByRole("button", { name: "승인 취소" });
+      if (await unapproveBtn.isVisible().catch(() => false)) {
+        await autosave(page, () => unapproveBtn.click());
+        // autosave()는 저장 액션의 POST만 기다린다. 그 뒤 이어지는 router.refresh()가
+        // 칸의 disabled를 지울 때까지(BUG-010과 같은 종류) 폴링으로 기다려야 한다
+        await expect(page.locator("#feedback-strength")).toBeEnabled();
+      }
       // 재시도 때 같은 주(weekId)를 다시 쓰면 칸이 이미 같은 문구일 수 있어(동일 문구를
       // 다시 채우는 case, BUG-012/QA-S03 [1/7]과 같은 종류) 값이 안 바뀌어 autosave가
       // 전혀 안 나간다(BUG-010 재투자). 먼저 비워 실제로 값이 바뀌게 한 뒤 채운다
