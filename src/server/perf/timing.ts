@@ -13,7 +13,12 @@ type Span = {
 type Ctx = {
   reqId: string;
   spans: Span[];
+  // 시작했지만 아직 안 끝난 단계 (멈춘 요청에서 어디서 멈췄는지 보려고)
+  inflight: Set<string>;
 };
+
+// 이 시간이 지나도 안 끝난 요청은 진행 중인 단계를 한 번 찍는다 (2026-12-19 DB 요청 멈춤 조사)
+const SLOW_REQUEST_MS = 8000;
 
 const als = new AsyncLocalStorage<Ctx>();
 
@@ -28,12 +33,26 @@ export async function runWithTiming<T>(
   scope: string,
   fn: () => Promise<T>,
 ): Promise<T> {
-  const ctx: Ctx = { reqId, spans: [] };
+  const ctx: Ctx = { reqId, spans: [], inflight: new Set() };
   const startedAt = performance.now();
+  const watchdog = setTimeout(() => {
+    console.log(
+      JSON.stringify({
+        evt: "slow-request",
+        reqId,
+        scope,
+        ms: Math.round(performance.now() - startedAt),
+        inflight: [...ctx.inflight],
+        done: ctx.spans.map((s) => s.phase),
+      }),
+    );
+  }, SLOW_REQUEST_MS);
+  watchdog.unref?.();
   return als.run(ctx, async () => {
     try {
       return await fn();
     } finally {
+      clearTimeout(watchdog);
       const totalMs = Math.round(performance.now() - startedAt);
       const dbSpans = ctx.spans.filter((s) => s.phase.startsWith("db:"));
       const queryCount = dbSpans.length;
@@ -58,9 +77,14 @@ export async function time<T>(
   fn: () => Promise<T>,
   extra?: Record<string, number | string>,
 ): Promise<T> {
+  const store = als.getStore();
   const start = performance.now();
-  const result = await fn();
-  const ms = Math.round(performance.now() - start);
-  als.getStore()?.spans.push({ phase, ms, extra });
-  return result;
+  store?.inflight.add(phase);
+  try {
+    return await fn();
+  } finally {
+    const ms = Math.round(performance.now() - start);
+    store?.inflight.delete(phase);
+    store?.spans.push({ phase, ms, extra });
+  }
 }
