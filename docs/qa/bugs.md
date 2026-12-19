@@ -126,10 +126,10 @@
 - 수정: `tests/qa/S03-edge-week.spec.ts`의 [4/7] 루프에서 클릭하기 전에 링크의 `href`로 그 학생의 id를 미리 읽어, `waitForURL`이 "그 학생 id로 바뀔 때까지"를 구체적으로 기다리게 함. 학생 6명 전체를 도는 루프라 저장+리프레시 요청이 40개 안팎이라 기본 30초 테스트 타임아웃도 빠듯해 60초로 늘림(둘 다 테스트 코드만 수정, 제품 코드는 안 건드림)
 - 재발 방지 테스트: tests/qa/S03-edge-week.spec.ts [4/7] 전체(학생 6명 모두 강점/보완점/코멘트를 쓰고 통과, `test.fixme` 해제, qa:try로 42.9초에 통과 확인)
 
-## BUG-013 높음 열림 | QA-S05
+## BUG-013 높음 고침 | QA-S05
 
 - 증상: pnpm qa:dev 로그(test-results/qa-dev.log)에 saveRecordAction의 memo, saveFeedbackAction의 comment/improve/strength 인자가 그대로 찍힘(279건). Next.js 개발 서버 기본 기능 logging.serverFunctions가 느린 Server Action을 함수명+인자+시간으로 터미널에 출력하고, 그 출력을 파일로 리다이렉트해 발생. AGENTS.md 절대 규칙 10(로그에 메모 원문을 남기지 않는다) 위반. pii-auditor 하위 에이전트로 확인(코드가 직접 로그를 찍는 곳은 없음, perf-summary는 숫자만)
 - 재현: `pnpm qa:dev`로 맥 개발 서버를 띄우고 `/t/record/<weekId>`에서 학생 메모 칸을 채우면(자동저장) `test-results/qa-dev.log`에 `└─ ƒ saveRecordAction("<weekId>", "<studentId>", {"memo":"<입력한 메모 원문>"}) in NNNms ...` 줄이 그대로 남는다. `/t/review`의 강점/보완점/코멘트도 같은 방식으로 `saveFeedbackAction`에 찍힌다
 - 원인: Next.js 개발 서버는 `logging.serverFunctions`가 기본값(켜짐)이라 느린 서버 액션을 함수명+인자+소요시간으로 터미널에 출력한다. `qa:dev`가 그 터미널 출력을 `qa-dev.log` 파일로 리다이렉트하면서 학생 메모/피드백 원문이 디스크에 평문으로 남았다 (애플리케이션 코드가 직접 로그를 찍는 경로는 없음, `perf-summary`는 숫자만 담음 — pii-auditor로 확인)
-- 수정: `next.config.ts`에 `logging: { serverFunctions: false }` 추가. 기존에 메모 원문이 남아 있던 `test-results/qa-dev.log`(gitignore 대상, 저장소 유출은 아님)는 삭제
-- 재발 방지 테스트: 서버 로그 출력은 Next.js 개발 서버 내부 동작이라 단위 테스트로 재현이 어렵다. 대신 QA-S05 로그 검사(하위 에이전트, pii-auditor)가 `qa-dev.log`를 매 점검마다 다시 grep해 메모/피드백 문구가 없는지 확인하는 것으로 재발 방지
+- 수정: 480b0f1
+- 재발 방지 테스트: qa:dev로 메모 저장 재현 후 qa-dev.log에 saveRecordAction/saveFeedbackAction 인자 로그 라인(└─ ƒ ...) 자체가 사라짐을 확인(POST 요청 줄만 남고 함수명/인자 줄 없음), 메모 문구 grep 0건

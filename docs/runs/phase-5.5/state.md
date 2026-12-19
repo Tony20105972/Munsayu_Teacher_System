@@ -5,7 +5,7 @@ branch: phase-5.5/qa
 doc: docs/plan/phases/phase-5.5-qa.md
 session: 24
 started: 2026-12-17 10:14
-updated: 2026-12-19 02:58
+updated: 2026-12-19 03:04
 sessionHead: dc436cf3138d74fa3a1a6bebc9126f3cf4d70d25
 ---
 # Phase 5.5 실행 상태
@@ -20,7 +20,7 @@ sessionHead: dc436cf3138d74fa3a1a6bebc9126f3cf4d70d25
 - [ ] 7. 마무리: 결과물 묶음과 사람 확인(H) 목록을 사용자에게 보내고 결과 기록, 점검 에이전트 4개, 시나리오 전체 회귀, DB 비우기 | 확인: `/phase-close`
 
 ## 지금 하던 일
-- QA-S02/S03 재현 조사(세션24): 단독으로(다른 시나리오와 안 묶어서) 미리보기에서 돌려 재현 확인함 — 둘 다 환경 변동이 아니라 테스트 결함으로 확인됨. QA-S02 [2/8]: getByText(COMMON_ASSIGNMENT)가 재실행마다 쌓인 같은 문구 과제 여러 개에 걸려 strict mode 위반 → 개수 증가로 확인하도록 고침(커밋 d17dcee), qa:try 통과 확인. QA-S02는 [3/8]에서 같은 계열의 또 다른 strict mode 위반(getByRole('button',{name:'첨삭본'}) 2개에 걸림, 원인 미조사)으로 다시 보류. QA-S03 [4/7]: 같은 주(TARGET_DATE 고정)를 재실행마다 재사용해 이전 실행에서 이미 승인된 학생은 칸이 잠겨(disabled={approved}) fill('')가 멈춰 60초 타임아웃 → 승인 취소 버튼 클릭 + 칸 풀릴 때까지 기다리는 보강(커밋 e236eb7). 이 고침으로 한 번은 끝까지 통과(전원 승인됨 확인)했으나 재시도에서 성능 budget 초과(4185ms>2500ms)와 원인 미상 60초 타임아웃이 각 1번씩 더 나와 5분 규칙으로 다시 보류. 둘 다 qa.mjs hold에 상세 기록함. 다음 세션: QA-S02 [3/8] 첨삭본 버튼 중복 원인(error-context.md부터), QA-S03 잔여 불안정성(qa-dev.log grep)부터. 작업 6 나머지(S05 로그 검사)는 pii-auditor 하위 에이전트로 진행 중(완료 대기).
+- 작업 6 S05 로그 검사: pii-auditor 하위 에이전트로 점검 → 애플리케이션 코드가 직접 PII를 로그에 찍는 곳은 없었으나(perf-summary는 숫자만), pnpm qa:dev(맥 개발 서버) 로그에 Next.js 개발 서버 기본 기능(logging.serverFunctions)이 saveRecordAction/saveFeedbackAction의 인자(메모·피드백 원문)를 함수명+인자+시간으로 그대로 찍는 결함 발견(AGENTS.md 규칙 10 위반). qa.mjs fail로 BUG-013(높음) 기록 → next.config.ts에 logging.serverFunctions:false 추가, 기존 메모 섞인 qa-dev.log 삭제 → 새로 재현해 POST 줄만 남고 함수명/인자 줄이 사라짐과 메모 문구 0건을 확인(커밋 480b0f1) → qa.mjs fixed BUG-013. 다음 세션에서 QA-S05 재확인 필요(미리보기 배포 반영 후 e2e sync) — 단, serverFunctions 로깅은 dev 전용 기능이라 Vercel 미리보기(production build)에는 애초에 적용 안 됐을 가능성 높음, 그래도 완결하려면 Vercel 런타임 로그도 한 번 같은 방식으로 pii-auditor에게 확인시킬 것. 작업 6의 나머지(S04는 이미 전 세션에 통과)로 작업 6 자체는 S02/S03 보류를 제외하면 사실상 끝. 다음 세션 우선순위: (1) QA-S05 재확인(Vercel 로그 포함), (2) QA-S02 [3/8] 첨삭본 버튼 중복 원인, (3) QA-S03 잔여 타임아웃/성능 플레이크 원인
 
 ## 막힌 것
 - 없음
@@ -51,4 +51,4 @@ sessionHead: dc436cf3138d74fa3a1a6bebc9126f3cf4d70d25
 | 21 | 2026-12-18 08:46 | 2026-12-18 09:02 | 한도 | QA-S02, try QA-S03 [6/ 통과, try QA-S03 [7/ 통과, QA-S03 | 3 | 31k→204k |
 | 22 | 2026-12-18 11:42 | 2026-12-19 01:43 | 한도 | QA-S03, try QA-S02 [4/ 통과, try QA-S02 [4/ 통과, try QA-S03 [1/ 통과, BUG-010, try QA-S03 [3/ 통과, try QA-S03 [1/ 통과, try QA-S03 [4/ 통과, sync 2, sync 2, 4, 5, QA-S04 준비: 두 번째 지점(점검 지점2, 학생 0명, qa-manager2) + 비활성 계정(qa-teacher-inactive) fixture 추가, setup.spec.ts에서 비활성 계정 제외 — 커밋 a37b794, 푸시 완료. B01~B07/F06 범위 확인(docs/qa/legacy/checklist-55.md 40~46줄): B04는 backlog로 이미 넘어가 이번 Phase에서 안 씀. B06(로그인 거부+이미 연 화면도 다음 요청에서 끊김)과 B07(모르는 이메일)은 같은 메시지 '로그인할 수 없는 계정입니다. 관리자에게 문의해 주세요'(src/app/login/page.tsx:19-23, error=inactive 쿼리)로 합쳐져 있어 한 번에 확인 가능. B06의 '이미 연 화면 끊김'은 getCurrentStaff(src/server/auth/session.ts:42)가 매 요청마다 DB에서 active를 새로 읽어 이미 구현돼 있음(세션 캐시 아님) — e2e로 확인하려면 로그인 상태인 계정을 테스트 중 DB로 active=false로 바꿔야 하는데, qa-teacher2/qa-empty는 S02/S03/setup이 같은 실행에서 동시에 쓰므로(fullyParallel: true, workers 4) 그 계정을 직접 비활성화하면 다른 시나리오가 깨짐 → 이 전용 테스트에만 쓰는 8번째 계정(가칭 qa-teacher-toggle)을 새로 추가해야 함(아직 fixture에 없음, 다음 세션에서). S04는 S02가 만든 weekId/studentId/shareLink에 기대지 말 것: fullyParallel+workers 4라 파일 간 실행 순서가 보장되지 않아 scenarioState('S02',...).need()가 레이스로 건너뛸 수 있음 — S03처럼 S04도 자기 몫의 최소 데이터(수업 기록 1건, 피드백 승인 1건, 공유 링크 1건)를 직접 만들 것. 다음 세션: (1) accounts.ts에 qa-teacher-toggle 추가 + qa:seed 확인, (2) tests/qa/S04-other-eyes.spec.ts 새로 작성(B01 비로그인→/login, B02 강사→/admin 404, B03 강사2→강사1 반 학생상세/주차/피드백/사진/내보내기 404, B05 지점장 교차 지점 차단, B06+B07 로그인 거부 메시지+세션 중 비활성화, F06 오류화면에 다른반 정보 노출 없음), (3) qa:try로 한 단계씩 | 8 | 84k→206k |
 | 23 | 2026-12-19 01:49 | 2026-12-19 02:26 | 한도 | try QA-S04 [2/ 통과, sync 1, sync 1, QA-S02, QA-S03 | 7 | 31k→219k |
-| 24 | 2026-12-19 02:40 |  |  | QA-S02, QA-S03 |  |  |
+| 24 | 2026-12-19 02:40 |  |  | QA-S02, QA-S03, QA-S05, BUG-013 |  |  |
