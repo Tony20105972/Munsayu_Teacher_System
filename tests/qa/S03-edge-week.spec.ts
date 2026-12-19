@@ -236,15 +236,17 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
       await page.waitForURL(
         studentId ? new RegExp(`student=${studentId}`) : /[?&]student=/,
       );
-      await autosave(page, () =>
-        page.locator("#feedback-strength").fill(STRENGTH),
-      );
-      await autosave(page, () =>
-        page.locator("#feedback-improve").fill(IMPROVE),
-      );
-      await autosave(page, () =>
-        page.locator("#feedback-comment").fill(COMMENT),
-      );
+      // 재시도 때 같은 주(weekId)면 값이 이미 같을 수 있어(BUG-012와 같은 종류)
+      // 먼저 비워 실제로 값이 바뀌게 한 뒤 채운다
+      const strength = page.locator("#feedback-strength");
+      await strength.fill("");
+      await autosave(page, () => strength.fill(STRENGTH));
+      const improve = page.locator("#feedback-improve");
+      await improve.fill("");
+      await autosave(page, () => improve.fill(IMPROVE));
+      const comment = page.locator("#feedback-comment");
+      await comment.fill("");
+      await autosave(page, () => comment.fill(COMMENT));
       await expect(page.getByText("검사를 모두 통과했습니다")).toBeVisible();
       if (name === DUPLICATE_NAME_STUDENT) {
         const smsPreview = page
