@@ -10,6 +10,9 @@ import {
   requestUploadTargetsAction,
 } from "@/app/(teacher)/t/photos/actions";
 import { resizeForUpload } from "./resize-for-upload";
+import { ScanCamera } from "./scan/ScanCamera";
+import { ScanReview } from "./scan/ScanReview";
+import { pageFromFile, releasePages, type ScanPage } from "./scan/scan-image";
 import { useSaveStatus } from "./SaveStatusProvider";
 import styles from "./photos-screen.module.css";
 
@@ -83,6 +86,12 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
     src: string;
     caption: string;
   } | null>(null);
+  // 첨삭본, 활동지 스캔: 카메라(자동 테두리, 자동 촬영) → 확인(모서리 고치기) → 올리기
+  const [scanMode, setScanMode] = useState<"camera" | "review" | null>(null);
+  const [scanPages, setScanPages] = useState<ScanPage[]>([]);
+  const [preparing, setPreparing] = useState(false);
+  const isDocument = kind === "correction" || kind === "worksheet";
+
   // 방금 올린 사진 고르기: 여러 장 숨기기, 완전 삭제
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -140,7 +149,48 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+    if (!isDocument) {
+      uploadBlobs(list, true);
+      return;
+    }
+    // 종이 사진은 테두리를 찾아 펴고, 올리기 전에 확인 화면을 보여 준다
+    setErrorText(null);
+    setPreparing(true);
+    try {
+      const pages: ScanPage[] = [];
+      for (const file of list) {
+        try {
+          pages.push(await pageFromFile(file));
+        } catch {
+          // 브라우저가 못 읽는 사진(일부 HEIC)은 자르지 않고 그대로 올린다
+          uploadBlobs([file], true);
+        }
+      }
+      if (pages.length > 0) {
+        setScanPages((cur) => [...cur, ...pages]);
+        setScanMode("review");
+      }
+    } finally {
+      setPreparing(false);
+    }
+  }
 
+  function closeScan() {
+    releasePages(scanPages);
+    setScanPages([]);
+    setScanMode(null);
+  }
+
+  function uploadScanned(pages: ScanPage[]) {
+    const blobs = pages.map((p) => p.result);
+    releasePages(pages);
+    setScanPages([]);
+    setScanMode(null);
+    uploadBlobs(blobs, false);
+  }
+
+  // resize: 고른 원본 사진이면 줄여서 올린다. 스캔한 장은 이미 줄여서 펴 둔 JPEG
+  function uploadBlobs(list: Blob[], resize: boolean) {
     setMessage(null);
     setErrorText(null);
     setUploading(true);
@@ -152,14 +202,15 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
     run(async () => {
       try {
         for (const file of list) {
-          const resized = await resizeForUpload(file);
+          const body =
+            resize && file instanceof File ? await resizeForUpload(file) : file;
           const [target] = await requestUploadTargetsAction(board.weekId, 1);
           if (!target) {
             throw new Error("업로드 주소를 만들지 못했습니다");
           }
           const put = await fetch(target.url, {
             method: "PUT",
-            body: resized,
+            body,
             headers: { "Content-Type": "image/jpeg" },
           });
           if (!put.ok) {
@@ -302,7 +353,21 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
           <div className={styles.drop}>
             <div className={styles.dropBig}>사진을 여기로 끌어오거나</div>
             <div className={styles.dropRow}>
-              <label className={`${styles.btn} ${styles.btnPrimary}`}>
+              {isDocument ? (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnPrimary}`}
+                  disabled={uploading || preparing}
+                  onClick={() => setScanMode("camera")}
+                >
+                  스캔으로 찍기
+                </button>
+              ) : null}
+              <label
+                className={
+                  isDocument ? styles.btn : `${styles.btn} ${styles.btnPrimary}`
+                }
+              >
                 카메라로 찍기
                 <input
                   type="file"
@@ -327,14 +392,16 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
               </label>
             </div>
             <p className={styles.muted} style={{ marginTop: 10 }}>
-              자동으로 바로 세우고 용량을 줄입니다. 원본 사진은 비공개로
-              보관됩니다.
+              {isDocument
+                ? "스캔은 종이 테두리를 찾아 반듯하게 펴고, 손이 멈추면 자동으로 찍습니다. 찍은 사진도 올리기 전에 모서리를 고칠 수 있습니다."
+                : "자동으로 바로 세우고 용량을 줄입니다."}{" "}
+              원본 사진은 비공개로 보관됩니다.
             </p>
           </div>
 
-          {uploading ? (
+          {uploading || preparing ? (
             <p className={styles.muted} style={{ marginTop: 8 }}>
-              올리는 중...
+              {preparing ? "사진을 펴는 중..." : "올리는 중..."}
             </p>
           ) : errorText ? (
             <p className={styles.errorText} style={{ marginTop: 8 }}>
@@ -491,6 +558,24 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
         )}
       </div>
 
+      {scanMode === "camera" ? (
+        <ScanCamera
+          onCancel={() => setScanMode(scanPages.length > 0 ? "review" : null)}
+          onDone={(pages) => {
+            setScanPages((cur) => [...cur, ...pages]);
+            setScanMode("review");
+          }}
+        />
+      ) : null}
+      {scanMode === "review" ? (
+        <ScanReview
+          pages={scanPages}
+          onChange={setScanPages}
+          onCancel={closeScan}
+          onMore={() => setScanMode("camera")}
+          onUpload={uploadScanned}
+        />
+      ) : null}
       {zoomed ? (
         <div className={styles.modalVeil} onClick={() => setZoomed(null)}>
           <div className={styles.modalBox} onClick={(e) => e.stopPropagation()}>
