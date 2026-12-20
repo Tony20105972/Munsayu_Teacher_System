@@ -92,7 +92,10 @@ export async function finalizeUpload(
 
   let processed;
   try {
-    processed = await processImage(original);
+    // 첨삭본, 활동지는 종이 사진이라 그림자를 지우고 글씨를 선명하게 (원본은 그대로)
+    processed = await processImage(original, {
+      document: input.kind === "correction" || input.kind === "worksheet",
+    });
   } catch {
     throw new Error(UNREADABLE_IMAGE_MESSAGE);
   }
