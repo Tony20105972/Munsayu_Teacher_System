@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { NoClassNotice } from "@/components/teacher/NoClassNotice";
 import { classDatesAround, toDateOnly, todayInSeoul } from "@/lib/date";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
@@ -19,7 +19,7 @@ export default async function TeacherPhotosPage() {
   const currentClass =
     classRows.find((c) => c.id === cookieClassId) ?? classRows[0];
   if (!currentClass) {
-    notFound();
+    return <NoClassNotice title="원고와 사진" />;
   }
 
   const thisDate = toDateOnly(

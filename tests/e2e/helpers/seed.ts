@@ -14,6 +14,7 @@ export const E2E_EMAILS = {
   branchManager: "e2e-branch@cosmo.test",
   teacher: "e2e-teacher@cosmo.test",
   deactivatable: "e2e-deactivatable@cosmo.test",
+  newTeacher: "e2e-newteacher@cosmo.test",
 } as const;
 
 export async function seedAuthFixtures() {
@@ -51,6 +52,12 @@ export async function seedAuthFixtures() {
       {
         email: E2E_EMAILS.deactivatable,
         name: "e2e 비활성 예정 강사",
+        role: "teacher",
+        branchId,
+      },
+      {
+        email: E2E_EMAILS.newTeacher,
+        name: "e2e 새 강사",
         role: "teacher",
         branchId,
       },

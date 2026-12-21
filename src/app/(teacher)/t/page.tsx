@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { NoClassNotice } from "@/components/teacher/NoClassNotice";
 import { classDatesAround, toDateOnly, todayInSeoul } from "@/lib/date";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
@@ -6,7 +7,6 @@ import { ensureWeek } from "@/server/lessons/queries";
 import { getHomeBoard } from "@/server/report/home";
 import { listClasses } from "@/server/roster/queries";
 import { HomeBoard } from "@/components/teacher/HomeBoard";
-import styles from "@/components/teacher/home-screen.module.css";
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -29,12 +29,7 @@ export default async function TeacherHomePage() {
   const classRows = await listClasses(scope);
 
   if (classRows.length === 0) {
-    return (
-      <section>
-        <h1 className={styles.title}>홈</h1>
-        <p>담당 반이 아직 없습니다</p>
-      </section>
-    );
+    return <NoClassNotice title="홈" />;
   }
 
   const cookieStore = await cookies();

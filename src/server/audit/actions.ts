@@ -12,6 +12,7 @@ export type AuditAction =
   | "class.hide"
   | "class.restore"
   | "class.delete"
+  | "student.create"
   | "student.update"
   | "student.hide"
   | "student.restore"
