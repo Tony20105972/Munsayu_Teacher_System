@@ -14,24 +14,41 @@ export async function GET(request: NextRequest) {
   });
   const supabase = await createClient();
 
-  let verifyError: { message: string } | null = null;
-  if (verification?.kind === "code") {
-    ({ error: verifyError } = await supabase.auth.exchangeCodeForSession(
-      verification.code,
-    ));
-  } else if (verification?.kind === "otp") {
-    ({ error: verifyError } = await supabase.auth.verifyOtp({
-      type: verification.type,
-      token_hash: verification.tokenHash,
-    }));
+  type VerifyError = {
+    message: string;
+    name?: string;
+    status?: number;
+    code?: string;
+  };
+  async function verify(): Promise<VerifyError | null> {
+    if (verification?.kind === "code") {
+      return (await supabase.auth.exchangeCodeForSession(verification.code))
+        .error;
+    }
+    if (verification?.kind === "otp") {
+      return (
+        await supabase.auth.verifyOtp({
+          type: verification.type,
+          token_hash: verification.tokenHash,
+        })
+      ).error;
+    }
+    return null;
   }
 
-  // 검증이 실패하면(만료된 링크, 막 만들어진 계정의 첫 검증 등) 그대로 두지 않고
+  // Supabase까지 네트워크가 잠깐 끊긴 경우(AuthRetryableFetchError)는 한 번 더 해 본다
+  let verifyError = await verify();
+  if (verifyError?.name === "AuthRetryableFetchError") {
+    verifyError = await verify();
+  }
+
+  // 검증이 실패하면(만료된 링크, 이미 쓴 링크, 요청한 브라우저가 아닌 곳에서 연 링크 등) 그대로 두지 않고
   // 로그아웃한다. 아니면 브라우저에 이미 다른 사람의 세션이 남아 있을 때 실패를
   // 성공처럼 보이게 해 그 사람 화면으로 들어간다 (BUG-S01-001)
   if (verifyError) {
+    logFailure("verify", verifyError);
     await supabase.auth.signOut();
-    return NextResponse.redirect(new URL("/login?error=inactive", request.url));
+    return NextResponse.redirect(new URL("/login?error=link", request.url));
   }
 
   const {
@@ -39,15 +56,33 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user?.email) {
-    return NextResponse.redirect(new URL("/login?error=inactive", request.url));
+    logFailure("no-user");
+    return NextResponse.redirect(new URL("/login?error=link", request.url));
   }
 
   const result = await resolveLoginCallback(user.email, user.id);
 
   if (!result.ok) {
+    logFailure(result.reason);
     await supabase.auth.signOut();
     return NextResponse.redirect(new URL("/login?error=inactive", request.url));
   }
 
   return NextResponse.redirect(new URL(result.destination, request.url));
+}
+
+// 로그인이 왜 막혔는지 로그에 남긴다. 메일 주소는 남기지 않는다
+function logFailure(
+  reason: string,
+  error?: { name?: string; status?: number; code?: string },
+) {
+  console.error(
+    JSON.stringify({
+      evt: "login-callback-failed",
+      reason,
+      name: error?.name ?? null,
+      code: error?.code ?? null,
+      status: error?.status ?? null,
+    }),
+  );
 }

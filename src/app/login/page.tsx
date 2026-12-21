@@ -8,6 +8,7 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const isInactive = params.error === "inactive";
+  const isBadLink = params.error === "link";
   const isSent = params.sent === "1";
 
   return (
@@ -19,6 +20,13 @@ export default async function LoginPage({
         {isInactive && (
           <p className={styles.errorNotice} role="alert">
             로그인할 수 없는 계정입니다. 관리자에게 문의해 주세요.
+          </p>
+        )}
+        {isBadLink && (
+          <p className={styles.errorNotice} role="alert">
+            로그인 링크를 확인하지 못했습니다. 링크가 만료됐거나, 이미 썼거나,
+            링크를 요청한 브라우저가 아닌 곳에서 열었을 수 있습니다. 이 화면에서
+            링크를 다시 받아, 이 브라우저에서 열어 주세요.
           </p>
         )}
         {isSent && (
