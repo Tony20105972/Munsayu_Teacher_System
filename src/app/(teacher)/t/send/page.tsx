@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { NoClassNotice } from "@/components/teacher/NoClassNotice";
 import { classDatesAround, toDateOnly, todayInSeoul } from "@/lib/date";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
@@ -21,7 +22,7 @@ export default async function TeacherSendPage({
   const currentClass =
     classRows.find((c) => c.id === cookieClassId) ?? classRows[0];
   if (!currentClass) {
-    notFound();
+    return <NoClassNotice title="내보내기와 발송" />;
   }
 
   const targetDate =

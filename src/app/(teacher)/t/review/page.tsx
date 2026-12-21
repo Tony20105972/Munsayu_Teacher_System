@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { NoClassNotice } from "@/components/teacher/NoClassNotice";
 import { classDatesAround, toDateOnly, todayInSeoul } from "@/lib/date";
 import { requireStaff } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
@@ -27,7 +28,7 @@ export default async function TeacherReviewPage({
       const currentClass =
         classRows.find((c) => c.id === cookieClassId) ?? classRows[0];
       if (!currentClass) {
-        notFound();
+        return null;
       }
 
       const targetDate =
@@ -40,5 +41,8 @@ export default async function TeacherReviewPage({
       );
     },
   );
+  if (!weekId) {
+    return <NoClassNotice title="주간 피드백" />;
+  }
   redirect(`/t/review/${weekId}`);
 }

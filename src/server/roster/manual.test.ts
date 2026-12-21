@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { createTestDb } from "@/server/db/test-db";
+import {
+  branches,
+  enrollments,
+  guardians,
+  staff,
+  staffClassAssignments,
+  students,
+} from "@/server/db/schema";
+import { listClasses, listStudents } from "@/server/roster/queries";
+import type { Scope } from "@/server/auth/types";
+import { addStudentToClass, createOwnClass } from "./manual";
+
+async function setup() {
+  const { db } = await createTestDb();
+  const [branch] = await db
+    .insert(branches)
+    .values({ name: "대치본원" })
+    .returning();
+  const [t1, t2] = await db
+    .insert(staff)
+    .values([
+      {
+        email: "new@test.com",
+        name: "새강사",
+        role: "teacher",
+        branchId: branch!.id,
+      },
+      {
+        email: "other@test.com",
+        name: "다른강사",
+        role: "teacher",
+        branchId: branch!.id,
+      },
+    ])
+    .returning();
+  const teacher = (id: string): Scope => ({
+    kind: "teacher",
+    staffId: id,
+    branchId: branch!.id,
+    classIds: [],
+  });
+  return { db, branch: branch!, me: teacher(t1!.id), other: teacher(t2!.id) };
+}
+
+describe("손으로 반과 학생 넣기", () => {
+  let f: Awaited<ReturnType<typeof setup>>;
+  beforeEach(async () => {
+    f = await setup();
+  });
+
+  it("반이 없는 새 강사가 자기 반을 만들면 담당으로 지정된다", async () => {
+    const classId = await createOwnClass(
+      f.me,
+      { name: "중1 수요반", grade: "중1", weekday: 3, track: "독해반" },
+      f.db,
+    );
+    const [assigned] = await f.db.select().from(staffClassAssignments);
+    expect(assigned).toMatchObject({ staffId: f.me.staffId, classId });
+    const scope = { ...f.me, classIds: [classId] } as Scope;
+    expect((await listClasses(scope, f.db)).map((c) => c.id)).toEqual([
+      classId,
+    ]);
+  });
+
+  it("자기 반에 학생을 넣으면 보호자 번호와 수강이 함께 생긴다", async () => {
+    const classId = await createOwnClass(
+      f.me,
+      { name: "중1 수요반", grade: "중1", weekday: 3, track: "독해반" },
+      f.db,
+    );
+    await addStudentToClass(
+      f.me,
+      classId,
+      {
+        name: "김가나",
+        guardianPhone: "010-0000-0001",
+        guardianRelation: "모",
+      },
+      f.db,
+    );
+    const [student] = await f.db.select().from(students);
+    expect(student).toMatchObject({
+      name: "김가나",
+      givenName: "가나",
+      grade: "중1",
+    });
+    const [guardian] = await f.db.select().from(guardians);
+    expect(guardian).toMatchObject({ relation: "모", isPrimary: true });
+    expect(guardian!.phone.replace(/\D/g, "")).toBe("01000000001");
+    expect(await f.db.select().from(enrollments)).toHaveLength(1);
+    const scope = { ...f.me, classIds: [classId] } as Scope;
+    expect(await listStudents(scope, { classId }, f.db)).toHaveLength(1);
+  });
+
+  it("같은 반에 같은 이름은 막고, 번호 형식이 틀리면 알려 준다", async () => {
+    const classId = await createOwnClass(
+      f.me,
+      { name: "중1 수요반", weekday: 3, track: "독해반" },
+      f.db,
+    );
+    await addStudentToClass(f.me, classId, { name: "김가나" }, f.db);
+    await expect(
+      addStudentToClass(f.me, classId, { name: "김가나" }, f.db),
+    ).rejects.toThrow("같은 이름");
+    await expect(
+      addStudentToClass(
+        f.me,
+        classId,
+        { name: "이다라", guardianPhone: "12345" },
+        f.db,
+      ),
+    ).rejects.toThrow("휴대폰 번호 형식");
+  });
+
+  it("담당이 아닌 반에는 학생을 넣지 못한다", async () => {
+    const classId = await createOwnClass(
+      f.me,
+      { name: "중1 수요반", weekday: 3, track: "독해반" },
+      f.db,
+    );
+    await expect(
+      addStudentToClass(f.other, classId, { name: "김가나" }, f.db),
+    ).rejects.toThrow();
+    expect(await f.db.select().from(students)).toHaveLength(0);
+  });
+});

@@ -16,10 +16,14 @@ import { listSentWeeklyReports } from "@/server/report/weekly";
 import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import { StudentsTable } from "@/components/teacher/StudentsTable";
 import { ManagePanel } from "@/components/teacher/ManagePanel";
+import { NewClassForm, NewStudentForm } from "@/components/teacher/ManualEntry";
+import manual from "@/components/teacher/manual-entry.module.css";
 import { listHiddenClasses } from "@/server/deletion/queries";
 import bulk from "@/components/common/bulk.module.css";
 import {
   deleteClassesAction,
+  addStudentAction,
+  createOwnClassAction,
   deleteStudentsAction,
   hideClassesAction,
   hideStudentsAction,
@@ -205,10 +209,21 @@ export default async function TeacherStudentsPage({
       <section>
         <h1 className={styles.title}>반과 학생</h1>
         <Notices done={done} error={error} />
-        <p>담당 반이 아직 없습니다</p>
-        <p>
-          <Link href="/t/students/import">엑셀로 명단 올리기</Link>
-        </p>
+        <div className={manual.empty}>
+          <p className={manual.emptyTitle}>담당 반이 아직 없습니다</p>
+          <p className={manual.emptyText}>
+            반을 먼저 만들면 학생을 한 명씩 넣을 수 있습니다. 엑셀 명단이 있으면
+            한 번에 올려도 됩니다.
+          </p>
+          <h2 className={manual.sectionTitle}>반 만들기</h2>
+          <NewClassForm action={createOwnClassAction} />
+          <p
+            className={manual.emptyText}
+            style={{ marginTop: 16, marginBottom: 0 }}
+          >
+            <Link href="/t/students/import">엑셀로 명단 올리기</Link>
+          </p>
+        </div>
         {data.hiddenClasses.length > 0 && (
           <ManagePanel
             back="/t/students"
@@ -250,6 +265,18 @@ export default async function TeacherStudentsPage({
       <p className={styles.lead}>
         <Link href="/t/students/import">엑셀로 명단 올리기</Link>
       </p>
+      <details className={manual.box} open={Boolean(done || error)}>
+        <summary className={manual.summary}>직접 넣기 (엑셀 없이)</summary>
+        <h2 className={manual.sectionTitle}>{selected.name}에 학생 넣기</h2>
+        <NewStudentForm
+          action={addStudentAction}
+          classId={selected.id}
+          className={selected.name}
+          defaultGrade={selected.grade}
+        />
+        <h2 className={manual.sectionTitle}>새 반 만들기</h2>
+        <NewClassForm action={createOwnClassAction} />
+      </details>
       <div className={styles.seg}>
         {classRows.map((c) => (
           <Link

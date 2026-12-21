@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { NoClassNotice } from "@/components/teacher/NoClassNotice";
 import {
   classDatesAround,
   toDateOnly,
@@ -19,12 +20,7 @@ export default async function TeacherHomeworkPage() {
 
   const classRows = await listClasses(scope);
   if (classRows.length === 0) {
-    return (
-      <section>
-        <h1 className={styles.title}>과제 관리</h1>
-        <p>담당 반이 아직 없습니다</p>
-      </section>
-    );
+    return <NoClassNotice title="과제 관리" />;
   }
 
   const cookieStore = await cookies();

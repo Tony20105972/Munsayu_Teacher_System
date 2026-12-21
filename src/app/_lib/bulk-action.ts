@@ -14,16 +14,32 @@ export async function runBulk(
   const raw = String(formData.get("back") ?? "");
   const back = /^\/(admin|t)(\/|$|\?)/.test(raw) ? raw : fallback;
   const ids = formData.getAll("ids").map(String);
+  return runForm(back, async () => done(await fn(ids)));
+}
+
+// 폼 하나를 처리하고 back으로 돌아간다. fn이 돌려준 문장은 ?done=, 오류는 ?error=로 보인다.
+// fn이 { back, message }를 돌려주면 그 주소로 간다 (새로 만든 반으로 옮길 때)
+export async function runForm(
+  back: string,
+  fn: () => Promise<string | { back: string; message: string }>,
+): Promise<never> {
   let key = "done";
   let message: string;
+  let target = back;
   try {
-    message = done(await fn(ids));
+    const result = await fn();
+    if (typeof result === "string") {
+      message = result;
+    } else {
+      message = result.message;
+      target = result.back;
+    }
   } catch (error) {
     unstable_rethrow(error);
     key = "error";
     message = bulkErrorMessage(error);
   }
-  const url = new URL(back, "http://x");
+  const url = new URL(target, "http://x");
   url.searchParams.delete("done");
   url.searchParams.delete("error");
   url.searchParams.set(key, message);
