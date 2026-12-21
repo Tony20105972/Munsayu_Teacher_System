@@ -1,19 +1,17 @@
 // 스캔 화면에서 쓰는 브라우저 쪽 도우미: 캔버스로 프레임을 읽고, src/lib/scan의 순수 함수로 찾고 편다
 import {
   detectQuad,
-  fullQuad,
   insetQuad,
-  outputSize,
+  fullQuad,
   scaleQuad,
   sharpness,
   toGray,
-  warpQuad,
   type Quad,
 } from "@/lib/scan";
+import { processScan, type ScanMetrics } from "@/lib/scan-pipeline";
 
 const ANALYZE_EDGE = 360; // 테두리 찾기는 작은 크기에서
 const FRAME_EDGE = 3000; // 나중에 모서리를 고칠 때 쓰는 원본 프레임
-const RESULT_EDGE = 2400; // 펴서 올리는 사진 (서버가 받는 크기와 같게)
 
 export type ScanPage = {
   id: string;
@@ -24,6 +22,7 @@ export type ScanPage = {
   detected: boolean; // 자동으로 찾았는지 (아니면 사진 전체)
   result: Blob; // 펴서 자른 사진 (이걸 올린다)
   preview: string; // result의 object URL
+  metrics: ScanMetrics; // 펴기, 선명도 지표 (확인 화면에 보임)
 };
 
 function canvas(width: number, height: number) {
@@ -82,39 +81,40 @@ export function makeWorkCanvas() {
   return canvas(1, 1);
 }
 
-// 사각형을 펴서 JPEG로. frame 좌표의 quad를 받는다
+// 원근 보정과 휜 종이 펴기를 해서 JPEG로 (src/lib/scan-pipeline). 지표도 함께.
+// quad: 자동으로 찾은 테두리(안쪽으로 조금 줄여 씀), exact: 강사가 맞춘 모서리(그대로 씀)
 async function flatten(
   frameCanvas: HTMLCanvasElement,
-  quad: Quad,
-): Promise<Blob> {
+  quad: Quad | null,
+  exact?: Quad,
+): Promise<{ blob: Blob; metrics: ScanMetrics }> {
   const ctx = frameCanvas.getContext("2d", { willReadFrequently: true })!;
   const src = ctx.getImageData(0, 0, frameCanvas.width, frameCanvas.height);
-  const size = outputSize(quad, RESULT_EDGE);
-  const flat = warpQuad(src, quad, size.width, size.height);
-  const out = canvas(size.width, size.height);
-  const image = out.ctx.createImageData(flat.width, flat.height);
-  image.data.set(flat.data);
-  out.ctx.putImageData(image, 0, 0);
-  return toBlob(out.c);
+  const { image, metrics } = processScan(src, quad, undefined, exact);
+  const out = canvas(image.width, image.height);
+  const data = out.ctx.createImageData(image.width, image.height);
+  data.data.set(image.data);
+  out.ctx.putImageData(data, 0, 0);
+  return { blob: await toBlob(out.c), metrics };
 }
 
 async function pageFromCanvas(
   frameCanvas: HTMLCanvasElement,
   quad: Quad | null,
 ): Promise<ScanPage> {
-  const useQuad = quad
-    ? insetQuad(quad)
-    : fullQuad(frameCanvas.width, frameCanvas.height);
-  const result = await flatten(frameCanvas, useQuad);
+  const { blob, metrics } = await flatten(frameCanvas, quad);
   return {
     id: crypto.randomUUID(),
     frame: await toBlob(frameCanvas, 0.92),
     frameWidth: frameCanvas.width,
     frameHeight: frameCanvas.height,
-    quad: useQuad,
+    quad: quad
+      ? insetQuad(quad)
+      : fullQuad(frameCanvas.width, frameCanvas.height),
     detected: quad !== null,
-    result,
-    preview: URL.createObjectURL(result),
+    result: blob,
+    preview: URL.createObjectURL(blob),
+    metrics,
   };
 }
 
@@ -158,14 +158,15 @@ export async function rewarp(page: ScanPage, quad: Quad): Promise<ScanPage> {
   try {
     const frame = canvas(page.frameWidth, page.frameHeight);
     frame.ctx.drawImage(bitmap, 0, 0, page.frameWidth, page.frameHeight);
-    const result = await flatten(frame.c, quad);
+    const { blob, metrics } = await flatten(frame.c, null, quad);
     URL.revokeObjectURL(page.preview);
     return {
       ...page,
       quad,
       detected: true,
-      result,
-      preview: URL.createObjectURL(result),
+      result: blob,
+      preview: URL.createObjectURL(blob),
+      metrics,
     };
   } finally {
     bitmap.close();
