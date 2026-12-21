@@ -261,3 +261,11 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.metrics {
+  margin: 0;
+  padding: 0 10px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--slate-600, #475569);
+}

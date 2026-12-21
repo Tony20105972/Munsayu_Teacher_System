@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { Pt, Quad } from "@/lib/scan";
+import { describeMetrics } from "@/lib/scan-pipeline";
 import { rewarp, type ScanPage } from "./scan-image";
 import styles from "./scan.module.css";
 
@@ -89,6 +90,10 @@ export function ScanReview({
                 빼기
               </button>
             </figcaption>
+            <p className={styles.metrics}>
+              {p.metrics.flattened ? "휜 종이 펴짐. " : ""}
+              {describeMetrics(p.metrics)}
+            </p>
           </figure>
         ))}
       </div>

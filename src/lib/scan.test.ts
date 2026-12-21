@@ -7,6 +7,7 @@ import {
   isSteady,
   orderCorners,
   outputSize,
+  rectifiedSize,
   sharpness,
   toGray,
   warpQuad,
@@ -191,5 +192,18 @@ describe("테두리 안쪽으로 줄이기", () => {
     ]);
     expect(q[0]).toEqual({ x: 0.5, y: 0.5 });
     expect(q[2]).toEqual({ x: 99.5, y: 99.5 });
+  });
+});
+
+describe("가로세로 비율 되찾기", () => {
+  it("정면 사진이면 마주 보는 변 길이와 같다", () => {
+    const q: Quad = [
+      { x: 100, y: 100 },
+      { x: 400, y: 100 },
+      { x: 400, y: 500 },
+      { x: 100, y: 500 },
+    ];
+    const r = rectifiedSize(q, 500, 600, 2400);
+    expect(r.height / r.width).toBeCloseTo(400 / 300, 2);
   });
 });

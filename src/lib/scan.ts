@@ -275,6 +275,65 @@ export function outputSize(
   };
 }
 
+// 펼친 종이의 실제 가로세로 비율을 원근에서 되찾는다 (Zhang, He 2007 화이트보드 스캔 방법).
+// 사진 가운데를 렌즈 중심으로 보고 초점거리를 구해, 비스듬히 찍혀 짧아 보이는 변을 바로잡는다.
+// 정면에 가까워 초점거리를 못 구하면(또는 값이 이상하면) 마주 보는 변 길이로 정하는 outputSize와 같다
+export function rectifiedSize(
+  quad: Quad,
+  frameWidth: number,
+  frameHeight: number,
+  maxEdge: number,
+): { width: number; height: number } {
+  const naive = outputSize(quad, maxEdge);
+  const u0 = frameWidth / 2;
+  const v0 = frameHeight / 2;
+  const [tl, tr, br, bl] = quad;
+  const h = (p: Pt) => [p.x, p.y, 1] as const;
+  const crossV = (a: readonly number[], b: readonly number[]) => [
+    a[1]! * b[2]! - a[2]! * b[1]!,
+    a[2]! * b[0]! - a[0]! * b[2]!,
+    a[0]! * b[1]! - a[1]! * b[0]!,
+  ];
+  const dot = (a: readonly number[], b: readonly number[]) =>
+    a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  const m1 = h(tl);
+  const m2 = h(tr);
+  const m3 = h(bl);
+  const m4 = h(br);
+  const k2 = dot(crossV(m1, m4), m3) / dot(crossV(m2, m4), m3);
+  const k3 = dot(crossV(m1, m4), m2) / dot(crossV(m3, m4), m2);
+  const n2 = [k2 * m2[0] - m1[0], k2 * m2[1] - m1[1], k2 * m2[2] - m1[2]];
+  const n3 = [k3 * m3[0] - m1[0], k3 * m3[1] - m1[1], k3 * m3[2] - m1[2]];
+  const zz = n2[2]! * n3[2]!;
+  if (Math.abs(zz) < 1e-9) return naive;
+  const f2 =
+    -(
+      n2[0]! * n3[0]! -
+      (n2[0]! * n3[2]! + n2[2]! * n3[0]!) * u0 +
+      zz * u0 * u0 +
+      (n2[1]! * n3[1]! -
+        (n2[1]! * n3[2]! + n2[2]! * n3[1]!) * v0 +
+        zz * v0 * v0)
+    ) / zz;
+  if (!(f2 > 0)) return naive;
+  const norm = (n: number[]) =>
+    ((n[0]! - u0 * n[2]!) ** 2 + (n[1]! - v0 * n[2]!) ** 2) / f2 + n[2]! ** 2;
+  const ratio = Math.sqrt(norm(n2) / norm(n3)); // 가로 / 세로
+  const naiveRatio = naive.width / naive.height;
+  if (
+    !Number.isFinite(ratio) ||
+    ratio < naiveRatio / 2 ||
+    ratio > naiveRatio * 2
+  ) {
+    return naive;
+  }
+  // 긴 변을 원래 크기(마주 보는 변 중 긴 쪽)에 맞추고, 짧은 변은 비율로 정한다
+  const long = Math.max(naive.width, naive.height);
+  return ratio >= 1
+    ? { width: long, height: Math.max(1, Math.round(long / ratio)) }
+    : { width: Math.max(1, Math.round(long * ratio)), height: long };
+}
+
 // 사각형 quad 안쪽을 width x height 직사각형으로 편다 (양선형 보간)
 export function warpQuad(
   src: Rgba,
@@ -287,6 +346,8 @@ export function warpQuad(
   const sw = src.width;
   const sh = src.height;
   const s = src.data;
+  const wx = [0, 0, 0, 0];
+  const wy = [0, 0, 0, 0];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const d = m[6]! * (x + 0.5) + m[7]! * (y + 0.5) + m[8]!;
@@ -294,26 +355,48 @@ export function warpQuad(
       let v = (m[3]! * (x + 0.5) + m[4]! * (y + 0.5) + m[5]!) / d - 0.5;
       u = Math.min(Math.max(u, 0), sw - 1);
       v = Math.min(Math.max(v, 0), sh - 1);
+      // 글자가 덜 뭉개지도록 쌍삼차(Catmull-Rom) 보간
       const x0 = Math.floor(u);
       const y0 = Math.floor(v);
-      const x1 = Math.min(x0 + 1, sw - 1);
-      const y1 = Math.min(y0 + 1, sh - 1);
-      const fx = u - x0;
-      const fy = v - y0;
-      const i00 = (y0 * sw + x0) * 4;
-      const i10 = (y0 * sw + x1) * 4;
-      const i01 = (y1 * sw + x0) * 4;
-      const i11 = (y1 * sw + x1) * 4;
+      cubicWeights(u - x0, wx);
+      cubicWeights(v - y0, wy);
       const o = (y * width + x) * 4;
-      for (let c = 0; c < 3; c++) {
-        const top = s[i00 + c]! + (s[i10 + c]! - s[i00 + c]!) * fx;
-        const bottom = s[i01 + c]! + (s[i11 + c]! - s[i01 + c]!) * fx;
-        out[o + c] = top + (bottom - top) * fy;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      for (let j = 0; j < 4; j++) {
+        const yy = Math.min(Math.max(y0 + j - 1, 0), sh - 1);
+        let rr = 0;
+        let gg = 0;
+        let bb = 0;
+        for (let i = 0; i < 4; i++) {
+          const xx = Math.min(Math.max(x0 + i - 1, 0), sw - 1);
+          const k = (yy * sw + xx) * 4;
+          rr += s[k]! * wx[i]!;
+          gg += s[k + 1]! * wx[i]!;
+          bb += s[k + 2]! * wx[i]!;
+        }
+        r += rr * wy[j]!;
+        g += gg * wy[j]!;
+        b += bb * wy[j]!;
       }
+      out[o] = r;
+      out[o + 1] = g;
+      out[o + 2] = b;
       out[o + 3] = 255;
     }
   }
   return { data: out, width, height };
+}
+
+// Catmull-Rom 가중치: 점 -1, 0, 1, 2 (t는 0~1)
+export function cubicWeights(t: number, w: number[]): void {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  w[0] = (-t3 + 2 * t2 - t) / 2;
+  w[1] = (3 * t3 - 5 * t2 + 2) / 2;
+  w[2] = (-3 * t3 + 4 * t2 + t) / 2;
+  w[3] = (t3 - t2) / 2;
 }
 
 // 선명도: 라플라시안 분산. 흔들리거나 초점이 나가면 작아진다. 사각형 영역만 보려면 box를 준다

@@ -23,3 +23,4 @@
 - [지켜볼 것] 요청 멈춤은 원인(postgres.js 파이프라이닝 + Supavisor)을 찾아 고침 (ADR 0015, 2026-12-19). 남은 위험: Fluid 정지 뒤 죽은 연결 재사용. 로그에 `slow-request`가 다시 찍히면 `pg` + `attachDatabasePool`로 교체
 - [운영 시작 전] DB 구성 개편: 운영용 Supabase 분리(서울, Pro: 일시 정지 없음, 일일 백업), Vercel 함수 지역 icn1, 앱 전용 DB 역할 `cosmo_app`(app 스키마 읽기·쓰기만, statement_timeout 10초, lock_timeout 5초, idle_in_transaction_session_timeout 30초)과 마이그레이션 역할 분리, 마이그레이션·시드는 Session 풀러용 변수 따로 (2026-12-19 제안)
 - [사진] 첨삭본 스캔 이후: 손가락 지우기(AI 필요), 휘어진 공책 펴기(곡면 보정)는 필요할 때. 스캔 카메라와 모서리 고치기, 자동 촬영, 흐림 검사는 2026-12-21 (`src/lib/scan.ts`, `src/components/teacher/scan/`). 실제 휴대폰에서 자동 촬영 선명도 기준(SHARP_FLOOR)을 맞춰 볼 것
+- [사진] 원고지 펴기 실제 사진 확인: `pnpm scan:eval -- <사진>`으로 곧음, 간격, 선명도 지표를 모아 기준(MIN_BEND, 곡면 차수)을 맞출 것. 칸 없는 줄 공책, 두 쪽 펼친 책, 휴대폰 처리 시간(1~2초 예상)도 확인
