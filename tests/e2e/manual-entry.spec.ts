@@ -52,7 +52,7 @@ test("반이 없는 강사는 404 대신 안내를 보고, 반과 학생을 직�
   await page.getByRole("button", { name: "반 만들기", exact: true }).click();
   await expect(page.getByText("반을 만들었습니다")).toBeVisible();
 
-  await page.getByText("직접 넣기 (엑셀 없이)").click();
+  // 반을 만든 직후에는 "직접 넣기"가 열려 있다
   await page.getByLabel("학생 이름").fill("이가나");
   await page.getByLabel("보호자 휴대폰 (선택)").fill("010-0000-0091");
   await page.getByRole("button", { name: "e2e 직접 만든 반에 넣기" }).click();
