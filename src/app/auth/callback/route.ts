@@ -13,6 +13,14 @@ export async function GET(request: NextRequest) {
     type: request.nextUrl.searchParams.get("type"),
   });
   const supabase = await createClient();
+  // 로그에 남길 링크 모양: 어떤 값이 왔는지만(값 자체는 남기지 않음), Supabase가 붙여 보낸 오류 코드(otp_expired 등)
+  const params = request.nextUrl.searchParams;
+  const linkShape = {
+    has: ["code", "token_hash", "type", "error"]
+      .filter((k) => params.has(k))
+      .join(","),
+    linkError: params.get("error_code"),
+  };
 
   type VerifyError = {
     message: string;
@@ -46,7 +54,7 @@ export async function GET(request: NextRequest) {
   // 로그아웃한다. 아니면 브라우저에 이미 다른 사람의 세션이 남아 있을 때 실패를
   // 성공처럼 보이게 해 그 사람 화면으로 들어간다 (BUG-S01-001)
   if (verifyError) {
-    logFailure("verify", verifyError);
+    logFailure("verify", linkShape, verifyError);
     await supabase.auth.signOut();
     return NextResponse.redirect(new URL("/login?error=link", request.url));
   }
@@ -56,14 +64,14 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user?.email) {
-    logFailure("no-user");
+    logFailure("no-user", linkShape);
     return NextResponse.redirect(new URL("/login?error=link", request.url));
   }
 
   const result = await resolveLoginCallback(user.email, user.id);
 
   if (!result.ok) {
-    logFailure(result.reason);
+    logFailure(result.reason, linkShape);
     await supabase.auth.signOut();
     return NextResponse.redirect(new URL("/login?error=inactive", request.url));
   }
@@ -74,12 +82,15 @@ export async function GET(request: NextRequest) {
 // 로그인이 왜 막혔는지 로그에 남긴다. 메일 주소는 남기지 않는다
 function logFailure(
   reason: string,
+  link: { has: string; linkError: string | null },
   error?: { name?: string; status?: number; code?: string },
 ) {
   console.error(
     JSON.stringify({
       evt: "login-callback-failed",
       reason,
+      linkHas: link.has,
+      linkError: link.linkError,
       name: error?.name ?? null,
       code: error?.code ?? null,
       status: error?.status ?? null,
