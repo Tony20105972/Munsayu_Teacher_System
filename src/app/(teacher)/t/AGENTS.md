@@ -3,7 +3,6 @@
 사양은 `docs/spec/teacher-screens.md`, 시안은 `docs/design/mockups/COSMO_강사페이지_시안.html` (화면 8개).
 
 ## 규칙
-
 - 라우트: `/t`(홈), `/t/students`, `/t/record/[weekId]`, `/t/homework`, `/t/photos`, `/t/review/[weekId]`, `/t/send/[weekId]`, `/t/monthly/[month]`, 미리보기 `/t/preview/weekly/[draftId]`, `/t/preview/monthly/[reportId]`, 글 모음 `/t/students/[id]/portfolio`
 - 모든 페이지는 서버에서 `requireRole('teacher' | ...)`와 `scopeFor(user)`로 담당 반만 읽는다. 다른 반 ID로 직접 들어오면 404
 - 입력은 Server Action + Zod. 자동 저장은 입력 멈춘 뒤 600ms, 저장 상태를 상단에 표시
