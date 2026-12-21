@@ -31,7 +31,7 @@ describe("/auth/callback: 검증 실패 시 남은 세션으로 넘어가지 않
     resolveLoginCallbackMock.mockReset();
   });
 
-  it("검증이 실패하면 브라우저에 다른 사람의 세션이 남아 있어도 로그아웃하고 /login?error=inactive로 보낸다", async () => {
+  it("검증이 실패하면 브라우저에 다른 사람의 세션이 남아 있어도 로그아웃하고 /login?error=link로 보낸다", async () => {
     exchangeCodeForSessionMock.mockResolvedValue({
       error: { message: "invalid code" },
     });
@@ -48,7 +48,7 @@ describe("/auth/callback: 검증 실패 시 남은 세션으로 넘어가지 않
     expect(signOutMock).toHaveBeenCalled();
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(
-      "http://localhost/login?error=inactive",
+      "http://localhost/login?error=link",
     );
     // 남은 세션으로 로그인 확정 절차를 타면 안 된다
     expect(getUserMock).not.toHaveBeenCalled();
@@ -69,5 +69,44 @@ describe("/auth/callback: 검증 실패 시 남은 세션으로 넘어가지 않
 
     expect(signOutMock).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toBe("http://localhost/t");
+  });
+
+  it("Supabase 연결이 잠깐 끊겨 검증이 실패하면 한 번 더 해 본다", async () => {
+    exchangeCodeForSessionMock
+      .mockResolvedValueOnce({
+        error: { message: "fetch failed", name: "AuthRetryableFetchError" },
+      })
+      .mockResolvedValueOnce({ error: null });
+    getUserMock.mockResolvedValue({
+      data: { user: { email: "teacher@test.com", id: "user-id" } },
+    });
+    resolveLoginCallbackMock.mockResolvedValue({ ok: true, destination: "/t" });
+
+    const response = await GET(
+      new NextRequest("http://localhost/auth/callback?code=valid-code"),
+    );
+
+    expect(exchangeCodeForSessionMock).toHaveBeenCalledTimes(2);
+    expect(response.headers.get("location")).toBe("http://localhost/t");
+  });
+
+  it("등록이 없거나 비활성인 계정은 /login?error=inactive로 보낸다", async () => {
+    exchangeCodeForSessionMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({
+      data: { user: { email: "gone@test.com", id: "user-id" } },
+    });
+    resolveLoginCallbackMock.mockResolvedValue({
+      ok: false,
+      reason: "inactive",
+    });
+
+    const response = await GET(
+      new NextRequest("http://localhost/auth/callback?code=valid-code"),
+    );
+
+    expect(signOutMock).toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/login?error=inactive",
+    );
   });
 });

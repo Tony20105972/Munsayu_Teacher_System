@@ -46,7 +46,21 @@ export async function requestMagicLink(formData: FormData): Promise<void> {
   await requestMagicLinkFor(String(formData.get("email") ?? ""), {
     db,
     signInWithOtp: async (otpEmail, options) => {
-      await supabase.auth.signInWithOtp({ email: otpEmail, options });
+      const { error } = await supabase.auth.signInWithOtp({
+        email: otpEmail,
+        options,
+      });
+      // 화면에는 같은 문구를 보이되(사용자 열거 방지), 메일을 못 보낸 이유는 로그에 남긴다. 메일 주소는 남기지 않는다
+      // 흔한 이유: over_email_send_rate_limit(기본 메일 서버는 시간당 2통), email_address_not_authorized(기본 메일 서버는 팀원 주소만)
+      if (error) {
+        console.error(
+          JSON.stringify({
+            evt: "magic-link-failed",
+            code: error.code ?? null,
+            status: error.status ?? null,
+          }),
+        );
+      }
     },
     emailRedirectTo: `${env.APP_URL}/auth/callback`,
   });
