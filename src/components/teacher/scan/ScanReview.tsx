@@ -73,7 +73,7 @@ export function ScanReview({
             <figcaption className={styles.cardCap}>
               <span>
                 {i + 1}
-                {p.detected ? "" : " (테두리 못 찾음)"}
+                {p.detected ? "" : " (글을 못 찾음)"}
               </span>
               <button
                 type="button"

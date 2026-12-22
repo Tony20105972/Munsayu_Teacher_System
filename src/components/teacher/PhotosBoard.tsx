@@ -12,7 +12,7 @@ import {
 import { resizeForUpload } from "./resize-for-upload";
 import { ScanCamera } from "./scan/ScanCamera";
 import { ScanReview } from "./scan/ScanReview";
-import { pageFromFile, releasePages, type ScanPage } from "./scan/scan-image";
+import { pagesFromFile, releasePages, type ScanPage } from "./scan/scan-image";
 import { useSaveStatus } from "./SaveStatusProvider";
 import styles from "./photos-screen.module.css";
 
@@ -160,7 +160,7 @@ export function PhotosBoard({ board }: { board: PhotosBoardData }) {
       const pages: ScanPage[] = [];
       for (const file of list) {
         try {
-          pages.push(await pageFromFile(file));
+          pages.push(...(await pagesFromFile(file)));
         } catch {
           // 브라우저가 못 읽는 사진(일부 HEIC)은 자르지 않고 그대로 올린다
           uploadBlobs([file], true);

@@ -5,12 +5,14 @@ import { isSteady, type Quad } from "@/lib/scan";
 import {
   analyze,
   makeWorkCanvas,
-  pageFromVideo,
+  pagesFromVideo,
   type ScanPage,
 } from "./scan-image";
+import type { PagePick } from "@/lib/scan-content";
+import { focusOnPages } from "./camera-focus";
 import styles from "./scan.module.css";
 
-// 첨삭본 스캔 카메라: 종이 테두리를 실시간으로 보여 주고, 손이 멈추고 선명하면 자동으로 찍는다.
+// 첨삭본 스캔 카메라: 읽을 쪽(종이 테두리나 글 영역)을 실시간으로 보여 주고, 손이 멈추고 선명하면 자동으로 찍는다.
 // 찍은 장은 바로 펴서(원근 보정) 모아 두고, 완료하면 onDone으로 넘긴다
 const ANALYZE_MS = 150;
 const STEADY_FRAMES = 5; // 약 0.75초 멈추면 찍는다
@@ -21,12 +23,22 @@ type Status = "starting" | "find" | "hold" | "blurry" | "captured" | "moveNext";
 
 const STATUS_TEXT: Record<Status, string> = {
   starting: "카메라를 켜는 중입니다",
-  find: "종이 전체가 화면에 들어오게 맞춰 주세요",
+  find: "글이나 그림이 화면에 들어오게 맞춰 주세요",
   hold: "그대로 잠깐 멈춰 주세요",
   blurry: "흔들렸어요. 조금만 더 멈춰 주세요",
   captured: "찍었습니다",
   moveNext: "다음 장을 놓아 주세요",
 };
+
+const NOTHING: PagePick = { kind: "none", quads: [] };
+
+// 여러 쪽을 아우르는 사각형 하나 (손이 멈췄는지 볼 때 쓴다)
+function outline(quads: Quad[]): Quad | null {
+  const first = quads[0];
+  const last = quads[quads.length - 1];
+  if (!first || !last) return null;
+  return [first[0], last[1], last[2], first[3]];
+}
 
 export function ScanCamera({
   onDone,
@@ -37,7 +49,7 @@ export function ScanCamera({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [quad, setQuad] = useState<Quad | null>(null);
+  const [pick, setPick] = useState<PagePick>(NOTHING);
   const [status, setStatus] = useState<Status>("starting");
   const [auto, setAuto] = useState(true);
   const [pages, setPages] = useState<ScanPage[]>([]);
@@ -60,7 +72,7 @@ export function ScanCamera({
     autoRef.current = auto;
   }, [auto]);
 
-  async function capture(q: Quad | null) {
+  async function capture(found: PagePick) {
     const video = videoRef.current;
     if (!video || busyRef.current) return;
     busyRef.current = true;
@@ -68,11 +80,11 @@ export function ScanCamera({
     setFlash(true);
     setTimeout(() => setFlash(false), 180);
     try {
-      const page = await pageFromVideo(video, q);
-      setPages((cur) => [...cur, page]);
+      const shot = await pagesFromVideo(video, found);
+      setPages((cur) => [...cur, ...shot]);
       navigator.vibrate?.(40);
       track.current.armed = false;
-      track.current.capturedAt = q;
+      track.current.capturedAt = outline(found.quads);
       track.current.steady = 0;
       setStatus("captured");
     } catch (e) {
@@ -128,9 +140,10 @@ export function ScanCamera({
       if (!video || video.readyState < 2 || busyRef.current) return;
       const w = video.videoWidth;
       const h = video.videoHeight;
-      const { quad: q, sharp } = analyze(video, w, h, work);
+      const { sharp, ...found } = analyze(video, w, h, work);
+      const q = outline(found.quads);
       const t = track.current;
-      setQuad(q);
+      setPick(found);
 
       t.sharpHistory.push(sharp);
       if (t.sharpHistory.length > 15) t.sharpHistory.shift();
@@ -147,6 +160,14 @@ export function ScanCamera({
         return;
       }
       t.lostFrames = 0;
+      const stream = video.srcObject as MediaStream | null;
+      const camera = stream?.getVideoTracks()[0];
+      // 확대를 바꾸면 화면이 달라지므로 손떨림 판정을 처음부터 다시 한다
+      if (camera && t.armed && focusOnPages(camera, q, w, h)) {
+        t.steady = 0;
+        t.last = null;
+        return;
+      }
       // 찍은 뒤에는 종이가 바뀌거나(크게 움직임) 화면에서 빠져야 다시 찍는다
       if (!t.armed && t.capturedAt && !isSteady(t.capturedAt, q, 0.08))
         t.armed = true;
@@ -160,7 +181,7 @@ export function ScanCamera({
       } else if (!sharpOk) {
         setStatus("blurry");
       } else if (autoRef.current) {
-        void capture(q);
+        void capture(found);
       } else {
         setStatus("hold");
       }
@@ -202,18 +223,21 @@ export function ScanCamera({
           muted
           autoPlay
         />
-        {size && quad ? (
+        {size && pick.quads.length > 0 ? (
           <svg
             className={styles.overlay}
             viewBox={`0 0 ${size.w} ${size.h}`}
             preserveAspectRatio="xMidYMid meet"
             aria-hidden
           >
-            <polygon
-              points={quad.map((p) => `${p.x},${p.y}`).join(" ")}
-              className={status === "blurry" ? styles.quadWarn : styles.quad}
-              style={{ strokeWidth: Math.max(size.w, size.h) / 160 }}
-            />
+            {pick.quads.map((quad, i) => (
+              <polygon
+                key={i}
+                points={quad.map((p) => `${p.x},${p.y}`).join(" ")}
+                className={status === "blurry" ? styles.quadWarn : styles.quad}
+                style={{ strokeWidth: Math.max(size.w, size.h) / 160 }}
+              />
+            ))}
           </svg>
         ) : null}
         {flash ? <div className={styles.flash} /> : null}
@@ -232,7 +256,7 @@ export function ScanCamera({
           className={styles.shutter}
           aria-label="지금 찍기"
           disabled={busy || !!error || status === "starting"}
-          onClick={() => void capture(quad)}
+          onClick={() => void capture(pick)}
         />
         <button
           type="button"

@@ -17,6 +17,9 @@ import {
 } from "./scan";
 
 export const RESULT_EDGE = 2400;
+// 멀리서 찍어 영역이 작으면 긴 변이 이 크기가 되게 키운다 (최대 2배)
+const MIN_EDGE = 1600;
+const MAX_ZOOM = 2;
 
 export type ScanMetrics = {
   // 원근 보정만 한 그림의 줄 지표와 펴기까지 한 뒤의 줄 지표
@@ -40,7 +43,15 @@ export function processScan(
   const started = now();
   const useQuad =
     exactQuad ?? (quad ? insetQuad(quad) : fullQuad(frame.width, frame.height));
-  const size = rectifiedSize(useQuad, frame.width, frame.height, RESULT_EDGE);
+  const found = rectifiedSize(useQuad, frame.width, frame.height, RESULT_EDGE);
+  const zoom = Math.min(
+    MAX_ZOOM,
+    Math.max(1, MIN_EDGE / Math.max(found.width, found.height)),
+  );
+  const size = {
+    width: Math.round(found.width * zoom),
+    height: Math.round(found.height * zoom),
+  };
   const cropped = warpQuad(frame, useQuad, size.width, size.height);
   const { image, report } = dewarp(cropped);
   const g = grayOf(image);
