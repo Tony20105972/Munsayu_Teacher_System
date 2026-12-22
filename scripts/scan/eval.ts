@@ -1,6 +1,6 @@
 // pnpm scan:eval                 가짜 원고지 장면들로 스캔 지표 표를 낸다 (휨, 기울임, 그림자)
 // pnpm scan:eval -- a.jpg b.jpg  실제 사진으로 같은 표를 내고, 단계별 결과 그림을 artifacts/scan/에 쓴다
-// 순서는 강사 휴대폰과 같다: 쪽 찾기(종이 테두리 또는 글 영역) → 원근 보정 → 휜 종이 펴기 → (서버) 문서 보정
+// 순서는 강사 휴대폰과 같다: 쪽 찾기(원고지 양식, 종이 테두리, 글 영역) → 원근 보정 → 휜 종이 펴기 → (서버) 문서 보정
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import sharp from "sharp";
@@ -11,8 +11,8 @@ import {
   sharpnessScore,
 } from "@/lib/dewarp";
 import { insetQuad, type Quad, type Rgba } from "@/lib/scan";
-import { findPages } from "@/lib/scan-content";
-import { processScan } from "@/lib/scan-pipeline";
+import { readPages, type FormPage } from "@/lib/scan-form";
+import { processForm, processScan } from "@/lib/scan-pipeline";
 import {
   DESK_CORNERS,
   bendPage,
@@ -58,18 +58,24 @@ type Row = Record<string, string>;
 
 // 앱과 같이 쪽을 찾는다. 펼친 책이면 쪽마다 한 줄, 못 찾으면 사진 전체
 async function runPages(name: string, photo: Rgba, truth?: Rgba) {
-  const pick = findPages(photo);
+  const pick = readPages(photo);
   const quads = pick.quads.length ? pick.quads : [null];
   const rows: Row[] = [];
   for (const [i, q] of quads.entries()) {
     const label = quads.length > 1 ? `${name} ${i + 1}쪽` : name;
     const used = q && pick.kind === "paper" ? insetQuad(q) : q;
-    rows.push(await run(label, photo, pick.kind, used, truth));
+    const form = pick.forms[i];
+    rows.push(await run(label, photo, pick.kind, used, truth, form));
   }
   return rows;
 }
 
-const FOUND = { paper: "종이", content: "글 영역", none: "못 찾음" };
+const FOUND = {
+  form: "원고지 양식",
+  paper: "종이",
+  content: "글 영역",
+  none: "못 찾음",
+};
 
 async function run(
   name: string,
@@ -77,13 +83,11 @@ async function run(
   kind: keyof typeof FOUND,
   quad: Quad | null,
   truth?: Rgba,
+  form?: FormPage,
 ): Promise<Row> {
-  const { image, metrics: m } = processScan(
-    photo,
-    null,
-    undefined,
-    quad ?? undefined,
-  );
+  const { image, metrics: m } = form
+    ? processForm(photo, form)
+    : processScan(photo, null, undefined, quad ?? undefined);
   const finalDoc = await enhanceDocument(await toJpeg(image), 2400);
   const finalGray = {
     data: (() => {

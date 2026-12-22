@@ -1,5 +1,5 @@
 // 스캔 한 장 처리 순서 (브라우저 카메라 화면과 pnpm scan:eval이 같은 순서를 쓴다)
-// 1. 종이 테두리를 따라 잘라 원근 보정  2. 휜 종이 펴기(가로줄, 원고지 세로줄)  3. 지표 재기
+// 1. 원고지 양식이면 양식대로, 아니면 테두리를 따라 잘라 원근 보정  2. 휜 종이 펴기(가로줄, 원고지 세로줄)  3. 지표 재기
 import {
   dewarp,
   grayOf,
@@ -15,6 +15,7 @@ import {
   type Quad,
   type Rgba,
 } from "./scan";
+import { warpForm, type FormPage } from "./scan-form";
 
 export const RESULT_EDGE = 2400;
 // 멀리서 찍어 영역이 작으면 긴 변이 이 크기가 되게 키운다 (최대 2배)
@@ -53,6 +54,24 @@ export function processScan(
     height: Math.round(found.height * zoom),
   };
   const cropped = warpQuad(frame, useQuad, size.width, size.height);
+  return finish(cropped, started, now);
+}
+
+// 원고지 양식으로 읽은 쪽: 양식 비율대로 정해진 크기로 편다
+export function processForm(
+  frame: Rgba,
+  page: FormPage,
+  now: () => number = () => Date.now(),
+): { image: Rgba; metrics: ScanMetrics } {
+  const started = now();
+  return finish(warpForm(frame, page), started, now);
+}
+
+function finish(
+  cropped: Rgba,
+  started: number,
+  now: () => number,
+): { image: Rgba; metrics: ScanMetrics } {
   const { image, report } = dewarp(cropped);
   const g = grayOf(image);
   return {
