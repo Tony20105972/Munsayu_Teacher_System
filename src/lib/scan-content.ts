@@ -18,16 +18,16 @@ const MARGIN = 0.05; // 글 영역 바깥 여백 (영역 크기 대비)
 const MIN_INK = 60; // 이보다 적으면 글이 없다고 본다
 
 export type PagePick = {
-  // paper: 종이 테두리, content: 글 영역, none: 못 찾음
-  kind: "paper" | "content" | "none";
+  // form: 원고지 양식, paper: 종이 테두리, content: 글 영역, none: 못 찾음
+  kind: "form" | "paper" | "content" | "none";
   quads: Quad[]; // 원본 좌표. 펼친 책이면 왼쪽, 오른쪽 두 개
 };
 
 type Small = { gray: Uint8Array; width: number; height: number; scale: number };
 
 // 면적 평균으로 줄인다. 그냥 건너뛰며 뽑으면 가는 획이 사라진다
-function shrink(img: Rgba): Small {
-  const scale = Math.min(1, WORK_EDGE / Math.max(img.width, img.height));
+export function shrink(img: Rgba, edge = WORK_EDGE): Small {
+  const scale = Math.min(1, edge / Math.max(img.width, img.height));
   const width = Math.max(1, Math.round(img.width * scale));
   const height = Math.max(1, Math.round(img.height * scale));
   const full = toGray(img);
@@ -47,7 +47,12 @@ function shrink(img: Rgba): Small {
   return { gray, width, height, scale };
 }
 
-function boxMean(src: ArrayLike<number>, w: number, h: number, r: number) {
+export function boxMean(
+  src: ArrayLike<number>,
+  w: number,
+  h: number,
+  r: number,
+) {
   const sat = new Float64Array((w + 1) * (h + 1));
   for (let y = 0; y < h; y++) {
     let row = 0;
@@ -227,7 +232,7 @@ function bounds(pts: Pt[]): Bounds {
   };
 }
 
-function insidePolygon(p: Pt, quad: Quad): boolean {
+export function insidePolygon(p: Pt, quad: Quad): boolean {
   let inside = false;
   for (let i = 0, j = 3; i < 4; j = i++) {
     const a = quad[i]!;

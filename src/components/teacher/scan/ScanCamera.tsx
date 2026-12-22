@@ -80,7 +80,7 @@ export function ScanCamera({
     setFlash(true);
     setTimeout(() => setFlash(false), 180);
     try {
-      const shot = await pagesFromVideo(video, found);
+      const shot = await pagesFromVideo(video);
       setPages((cur) => [...cur, ...shot]);
       navigator.vibrate?.(40);
       track.current.armed = false;

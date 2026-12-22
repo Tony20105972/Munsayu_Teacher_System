@@ -4,13 +4,18 @@ import {
   fullQuad,
   scaleQuad,
   sharpness,
-  toGray,
   type Quad,
 } from "@/lib/scan";
-import { findPages, type PagePick } from "@/lib/scan-content";
-import { processScan, type ScanMetrics } from "@/lib/scan-pipeline";
+import { shrink, type PagePick } from "@/lib/scan-content";
+import { readPages } from "@/lib/scan-form";
+import {
+  processForm,
+  processScan,
+  type ScanMetrics,
+} from "@/lib/scan-pipeline";
 
-const ANALYZE_EDGE = 640; // 테두리와 글 찾기는 작은 크기에서
+const ANALYZE_EDGE = 1200; // 원고지 칸이 보이는 크기
+const SHARP_EDGE = 640; // 선명도는 이 크기에서 잰다 (ScanCamera의 기준값)
 const FRAME_EDGE = 3000; // 나중에 모서리를 고칠 때 쓰는 원본 프레임
 
 export type ScanPage = {
@@ -61,8 +66,11 @@ export function analyze(
   }
   target.ctx.drawImage(source, 0, 0, w, h);
   const img = target.ctx.getImageData(0, 0, w, h);
-  const pick = findPages(img);
-  const points = pick.quads.flat();
+  const pick = readPages(img);
+  const small = shrink(img, SHARP_EDGE);
+  const points = pick.quads
+    .flat()
+    .map((p) => ({ x: p.x * small.scale, y: p.y * small.scale }));
   const box = points.length
     ? {
         x0: Math.min(...points.map((p) => p.x)),
@@ -74,7 +82,7 @@ export function analyze(
   return {
     kind: pick.kind,
     quads: pick.quads.map((q) => scaleQuad(q, width / w, height / h)),
-    sharp: sharpness(toGray(img), w, h, box),
+    sharp: sharpness(small.gray, small.width, small.height, box),
   };
 }
 
@@ -82,16 +90,18 @@ export function makeWorkCanvas() {
   return canvas(1, 1);
 }
 
-// 원근 보정과 휜 종이 펴기를 해서 JPEG로 (src/lib/scan-pipeline). 지표도 함께.
-// quad: 자동으로 찾은 테두리(안쪽으로 조금 줄여 씀), exact: 강사가 맞춘 모서리(그대로 씀)
-async function flatten(
-  frameCanvas: HTMLCanvasElement,
-  quad: Quad | null,
-  exact?: Quad,
-): Promise<{ blob: Blob; metrics: ScanMetrics }> {
-  const ctx = frameCanvas.getContext("2d", { willReadFrequently: true })!;
-  const src = ctx.getImageData(0, 0, frameCanvas.width, frameCanvas.height);
-  const { image, metrics } = processScan(src, quad, undefined, exact);
+function frameData(c: HTMLCanvasElement) {
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  return ctx.getImageData(0, 0, c.width, c.height);
+}
+
+async function encode({
+  image,
+  metrics,
+}: ReturnType<typeof processScan>): Promise<{
+  blob: Blob;
+  metrics: ScanMetrics;
+}> {
   const out = canvas(image.width, image.height);
   const data = out.ctx.createImageData(image.width, image.height);
   data.data.set(image.data);
@@ -99,22 +109,27 @@ async function flatten(
   return { blob: await toBlob(out.c), metrics };
 }
 
-// 사진 한 장에서 쪽마다 한 장씩 만든다 (펼친 책이면 두 장). 못 찾으면 사진 전체
+// 사진 한 장에서 쪽마다 한 장씩 만든다 (펼친 책이면 두 장). 못 찾으면 사진 전체.
+// 화면에서 본 것보다 큰 원본 프레임에서 다시 읽는다
 async function pagesFromCanvas(
   frameCanvas: HTMLCanvasElement,
-  pick: PagePick,
 ): Promise<ScanPage[]> {
   const frame = await toBlob(frameCanvas, 0.92);
+  const src = frameData(frameCanvas);
+  const pick = readPages(src);
   const quads = pick.quads.length ? pick.quads : [null];
   const pages: ScanPage[] = [];
-  for (const quad of quads) {
+  for (const [i, quad] of quads.entries()) {
+    const form = pick.forms[i];
     // 종이 테두리는 안쪽으로 조금 줄이고, 글 영역은 여백이 있어 그대로 쓴다
     const used = !quad
       ? fullQuad(frameCanvas.width, frameCanvas.height)
       : pick.kind === "paper"
         ? insetQuad(quad)
         : quad;
-    const { blob, metrics } = await flatten(frameCanvas, null, used);
+    const { blob, metrics } = await encode(
+      form ? processForm(src, form) : processScan(src, null, undefined, used),
+    );
     pages.push({
       id: crypto.randomUUID(),
       frame,
@@ -136,29 +151,21 @@ function drawFrame(source: CanvasImageSource, width: number, height: number) {
   const h = Math.round(height * scale);
   const frame = canvas(w, h);
   frame.ctx.drawImage(source, 0, 0, w, h);
-  return { frame, scale };
+  return frame;
 }
 
-// 카메라에서 찍기. pick은 비디오 좌표
-export async function pagesFromVideo(video: HTMLVideoElement, pick: PagePick) {
-  const { frame, scale } = drawFrame(
-    video,
-    video.videoWidth,
-    video.videoHeight,
-  );
-  return pagesFromCanvas(frame.c, {
-    kind: pick.kind,
-    quads: pick.quads.map((q) => scaleQuad(q, scale)),
-  });
+// 카메라에서 찍기
+export async function pagesFromVideo(video: HTMLVideoElement) {
+  const frame = drawFrame(video, video.videoWidth, video.videoHeight);
+  return pagesFromCanvas(frame.c);
 }
 
 // 파일로 고른 사진: 읽을 쪽을 자동으로 찾아 편다
 export async function pagesFromFile(file: Blob): Promise<ScanPage[]> {
   const bitmap = await createImageBitmap(file);
   try {
-    const { frame } = drawFrame(bitmap, bitmap.width, bitmap.height);
-    const pick = analyze(frame.c, frame.c.width, frame.c.height);
-    return await pagesFromCanvas(frame.c, pick);
+    const frame = drawFrame(bitmap, bitmap.width, bitmap.height);
+    return await pagesFromCanvas(frame.c);
   } finally {
     bitmap.close();
   }
@@ -170,7 +177,9 @@ export async function rewarp(page: ScanPage, quad: Quad): Promise<ScanPage> {
   try {
     const frame = canvas(page.frameWidth, page.frameHeight);
     frame.ctx.drawImage(bitmap, 0, 0, page.frameWidth, page.frameHeight);
-    const { blob, metrics } = await flatten(frame.c, null, quad);
+    const { blob, metrics } = await encode(
+      processScan(frameData(frame.c), null, undefined, quad),
+    );
     URL.revokeObjectURL(page.preview);
     return {
       ...page,
