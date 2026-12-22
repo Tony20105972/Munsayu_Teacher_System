@@ -105,6 +105,48 @@ describe("문서 보정", () => {
     expect(px(400, 303)[0]).toBeLessThan(150);
   });
 
+  it("색 상자, 진한 배경의 흰 글씨, 연한 글씨를 지우지 않는다", async () => {
+    const width = 800;
+    const height = 800;
+    const data = Buffer.alloc(width * height * 3);
+    const paint = (
+      x0: number,
+      y0: number,
+      w: number,
+      h: number,
+      c: number[],
+    ) => {
+      for (let y = y0; y < y0 + h; y++) {
+        for (let x = x0; x < x0 + w; x++) data.set(c, (y * width + x) * 3);
+      }
+    };
+    paint(0, 0, width, height, [225, 218, 205]); // 조명 아래 종이
+    paint(80, 80, 640, 200, [150, 75, 55]); // 갈색 제목 상자
+    paint(160, 160, 300, 30, [235, 230, 225]); // 상자 안 흰 글씨
+    paint(80, 360, 640, 160, [220, 180, 170]); // 분홍 표 칸
+    paint(80, 640, 640, 8, [170, 165, 155]); // 연한 글씨
+    const input = await sharp(data, { raw: { width, height, channels: 3 } })
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    const doc = await enhanceDocument(input, 1600);
+    const px = (x: number, y: number) => {
+      const i = (y * doc.width + x) * 3;
+      return [doc.data[i]!, doc.data[i + 1]!, doc.data[i + 2]!];
+    };
+    // 상자 가운데도 갈색 그대로, 글씨는 희게
+    const [r, g, b] = px(600, 180);
+    expect(r).toBeLessThan(180);
+    expect(r).toBeGreaterThan(g! + 30);
+    expect(g).toBeGreaterThanOrEqual(b!);
+    expect(px(300, 175)[1]).toBeGreaterThan(230);
+    // 분홍 칸은 흰색이 되지 않는다
+    expect(px(400, 440)[1]).toBeLessThan(220);
+    expect(px(400, 440)[0]).toBeGreaterThan(230);
+    // 종이는 하얗게, 연한 글씨는 보이게
+    for (const c of px(400, 580)) expect(c).toBeGreaterThan(240);
+    expect(px(400, 644)[0]).toBeLessThan(180);
+  });
+
   it("document 옵션이면 화면용과 미리보기에 보정을 걸고 원본은 그대로 둔다", async () => {
     const input = await makePaperPhoto();
     const plain = await processImage(input);

@@ -1,6 +1,6 @@
 // pnpm scan:eval                 가짜 원고지 장면들로 스캔 지표 표를 낸다 (휨, 기울임, 그림자)
 // pnpm scan:eval -- a.jpg b.jpg  실제 사진으로 같은 표를 내고, 단계별 결과 그림을 artifacts/scan/에 쓴다
-// 순서는 강사 휴대폰과 같다: 테두리 찾기(360px) → 원근 보정 → 휜 종이 펴기 → (서버) 문서 보정
+// 순서는 강사 휴대폰과 같다: 쪽 찾기(종이 테두리 또는 글 영역) → 원근 보정 → 휜 종이 펴기 → (서버) 문서 보정
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import sharp from "sharp";
@@ -10,7 +10,8 @@ import {
   measureLines,
   sharpnessScore,
 } from "@/lib/dewarp";
-import { detectQuad, scaleQuad, toGray, type Rgba } from "@/lib/scan";
+import { insetQuad, type Quad, type Rgba } from "@/lib/scan";
+import { findPages } from "@/lib/scan-content";
 import { processScan } from "@/lib/scan-pipeline";
 import {
   DESK_CORNERS,
@@ -53,27 +54,36 @@ function toJpeg(img: Rgba) {
     .toBuffer();
 }
 
-function findQuad(photo: Rgba) {
-  const scale = Math.min(1, 360 / Math.max(photo.width, photo.height));
-  const w = Math.round(photo.width * scale);
-  const h = Math.round(photo.height * scale);
-  const small = new Uint8ClampedArray(w * h * 4);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i =
-        (Math.floor(y / scale) * photo.width + Math.floor(x / scale)) * 4;
-      small.set(photo.data.subarray(i, i + 4), (y * w + x) * 4);
-    }
-  }
-  const q = detectQuad(toGray({ data: small, width: w, height: h }), w, h);
-  return q ? scaleQuad(q, photo.width / w, photo.height / h) : null;
-}
-
 type Row = Record<string, string>;
 
-async function run(name: string, photo: Rgba, truth?: Rgba): Promise<Row> {
-  const quad = findQuad(photo);
-  const { image, metrics: m } = processScan(photo, quad);
+// 앱과 같이 쪽을 찾는다. 펼친 책이면 쪽마다 한 줄, 못 찾으면 사진 전체
+async function runPages(name: string, photo: Rgba, truth?: Rgba) {
+  const pick = findPages(photo);
+  const quads = pick.quads.length ? pick.quads : [null];
+  const rows: Row[] = [];
+  for (const [i, q] of quads.entries()) {
+    const label = quads.length > 1 ? `${name} ${i + 1}쪽` : name;
+    const used = q && pick.kind === "paper" ? insetQuad(q) : q;
+    rows.push(await run(label, photo, pick.kind, used, truth));
+  }
+  return rows;
+}
+
+const FOUND = { paper: "종이", content: "글 영역", none: "못 찾음" };
+
+async function run(
+  name: string,
+  photo: Rgba,
+  kind: keyof typeof FOUND,
+  quad: Quad | null,
+  truth?: Rgba,
+): Promise<Row> {
+  const { image, metrics: m } = processScan(
+    photo,
+    null,
+    undefined,
+    quad ?? undefined,
+  );
   const finalDoc = await enhanceDocument(await toJpeg(image), 2400);
   const finalGray = {
     data: (() => {
@@ -102,7 +112,7 @@ async function run(name: string, photo: Rgba, truth?: Rgba): Promise<Row> {
   );
   const row: Row = {
     장면: name,
-    테두리: quad ? "찾음" : "못 찾음",
+    찾기: FOUND[kind],
     "줄/칸": `${m.rows}/${m.cols}`,
     펴기: m.flattened ? "적용" : "안 함",
     "곧음 전→후": `${f1(m.cropped.straightness)}→${f1(m.flat.straightness)}`,
@@ -132,14 +142,17 @@ async function main() {
         placeOnDesk(bendPage(flat, 35), DESK_CORNERS, 1280, 1240),
       ],
     ];
-    for (const [name, photo] of scenes) rows.push(await run(name, photo, flat));
+    for (const [name, photo] of scenes)
+      rows.push(...(await runPages(name, photo, flat)));
     const base = measureLines(grayOf(flat));
     console.log(
       `기준(평평한 원고지 원본): 줄 ${base.count}개, 곧음 ${f1(base.straightness)}, 간격CV ${f2(base.spacingCV)}`,
     );
   } else {
     for (const file of files)
-      rows.push(await run(basename(file, extname(file)), await decode(file)));
+      rows.push(
+        ...(await runPages(basename(file, extname(file)), await decode(file))),
+      );
   }
   console.table(rows);
   console.log(
