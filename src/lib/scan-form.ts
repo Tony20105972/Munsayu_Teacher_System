@@ -548,35 +548,58 @@ export function warpForm(
   const { data: s, width: sw, height: sh } = src;
   const wx = [0, 0, 0, 0];
   const wy = [0, 0, 0, 0];
+  // 화소마다 도는 곳: 함수를 새로 만들지 않고, 세로 방향 보간은 줄마다 한 번만 한다
+  const lineX = new Float64Array(gw);
+  const lineY = new Float64Array(gw);
   for (let y = 0; y < height; y++) {
     const j = Math.floor(y / STEP);
     const fy = y / STEP - j;
-    for (let x = 0; x < width; x++) {
-      const i = Math.floor(x / STEP);
-      const fx = x / STEP - i;
+    for (let i = 0; i < gw; i++) {
       const k = j * gw + i;
-      const at = (g: Float64Array) =>
-        (g[k]! * (1 - fx) + g[k + 1]! * fx) * (1 - fy) +
-        (g[k + gw]! * (1 - fx) + g[k + gw + 1]! * fx) * fy;
-      const u = Math.min(Math.max(at(xs), 0), sw - 1);
-      const v = Math.min(Math.max(at(ys), 0), sh - 1);
-      const x0 = Math.floor(u);
-      const y0 = Math.floor(v);
+      lineX[i] = xs[k]! * (1 - fy) + xs[k + gw]! * fy;
+      lineY[i] = ys[k]! * (1 - fy) + ys[k + gw]! * fy;
+    }
+    for (let x = 0; x < width; x++) {
+      const i = (x / STEP) | 0;
+      const fx = x / STEP - i;
+      let u = lineX[i]! * (1 - fx) + lineX[i + 1]! * fx;
+      let v = lineY[i]! * (1 - fx) + lineY[i + 1]! * fx;
+      u = u < 0 ? 0 : u > sw - 1 ? sw - 1 : u;
+      v = v < 0 ? 0 : v > sh - 1 ? sh - 1 : v;
+      const x0 = u | 0;
+      const y0 = v | 0;
       cubicWeights(u - x0, wx);
       cubicWeights(v - y0, wy);
+      const x1 = x0 > 0 ? x0 - 1 : 0;
+      const x2 = x0 < sw - 1 ? x0 + 1 : sw - 1;
+      const x3 = x0 < sw - 2 ? x0 + 2 : sw - 1;
       let r = 0;
       let g = 0;
       let b = 0;
       for (let m = 0; m < 4; m++) {
-        const yy = Math.min(Math.max(y0 + m - 1, 0), sh - 1);
-        for (let n = 0; n < 4; n++) {
-          const xx = Math.min(Math.max(x0 + n - 1, 0), sw - 1);
-          const q = (yy * sw + xx) * 4;
-          const w = wx[n]! * wy[m]!;
-          r += s[q]! * w;
-          g += s[q + 1]! * w;
-          b += s[q + 2]! * w;
-        }
+        let yy = y0 + m - 1;
+        yy = yy < 0 ? 0 : yy > sh - 1 ? sh - 1 : yy;
+        const row = yy * sw;
+        const a = (row + x1) * 4;
+        const c = (row + x0) * 4;
+        const d = (row + x2) * 4;
+        const e = (row + x3) * 4;
+        const w = wy[m]!;
+        r +=
+          (s[a]! * wx[0]! + s[c]! * wx[1]! + s[d]! * wx[2]! + s[e]! * wx[3]!) *
+          w;
+        g +=
+          (s[a + 1]! * wx[0]! +
+            s[c + 1]! * wx[1]! +
+            s[d + 1]! * wx[2]! +
+            s[e + 1]! * wx[3]!) *
+          w;
+        b +=
+          (s[a + 2]! * wx[0]! +
+            s[c + 2]! * wx[1]! +
+            s[d + 2]! * wx[2]! +
+            s[e + 2]! * wx[3]!) *
+          w;
       }
       const o = (y * width + x) * 4;
       out[o] = r;

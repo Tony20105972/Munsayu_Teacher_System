@@ -33,21 +33,29 @@ export function downscaleGray(
   const h = Math.max(1, Math.round(g.height * scale));
   const out = new Uint8Array(w * h);
   const step = 1 / scale;
+  // 가로 구간은 줄마다 같으므로 한 번만 계산한다
+  const from = new Int32Array(w);
+  const to = new Int32Array(w);
+  for (let x = 0; x < w; x++) {
+    from[x] = Math.floor(x * step);
+    to[x] = Math.max(
+      Math.min(g.width, Math.floor((x + 1) * step)),
+      from[x]! + 1,
+    );
+  }
+  const data = g.data;
   for (let y = 0; y < h; y++) {
     const y0 = Math.floor(y * step);
-    const y1 = Math.min(g.height, Math.floor((y + 1) * step));
+    const y1 = Math.max(Math.min(g.height, Math.floor((y + 1) * step)), y0 + 1);
     for (let x = 0; x < w; x++) {
-      const x0 = Math.floor(x * step);
-      const x1 = Math.min(g.width, Math.floor((x + 1) * step));
-      let s = 0;
-      let n = 0;
-      for (let yy = y0; yy < Math.max(y1, y0 + 1); yy++) {
-        for (let xx = x0; xx < Math.max(x1, x0 + 1); xx++) {
-          s += g.data[yy * g.width + xx]!;
-          n++;
-        }
+      const x0 = from[x]!;
+      const x1 = to[x]!;
+      let sum = 0;
+      for (let yy = y0; yy < y1; yy++) {
+        const row = yy * g.width;
+        for (let xx = x0; xx < x1; xx++) sum += data[row + xx]!;
       }
-      out[y * w + x] = s / n;
+      out[y * w + x] = sum / ((y1 - y0) * (x1 - x0));
     }
   }
   return { gray: { data: out, width: w, height: h }, scale };
@@ -295,10 +303,14 @@ export type LineMetrics = {
   skewDeg: number;
 };
 
-export function measureLines(g: Gray): LineMetrics {
-  const { gray, scale } = downscaleGray(g, ANALYZE_EDGE);
-  const ink = inkMap(gray);
-  const lines = detectLines(ink, gray.width, gray.height, 3);
+// 줄 찾기와 지표를 한 번에. 찾기가 비싸므로 같은 그림은 다시 찾지 않고 이 결과를 돌려 쓴다
+function analyzeLines(g: Gray) {
+  const { gray } = downscaleGray(g, ANALYZE_EDGE);
+  const lines = detectLines(inkMap(gray), gray.width, gray.height, 3);
+  return { gray, lines, metrics: metricsOf(lines, gray.width, gray.height) };
+}
+
+function metricsOf(lines: Line[], w: number, h: number): LineMetrics {
   if (lines.length < 2)
     return {
       count: lines.length,
@@ -306,7 +318,6 @@ export function measureLines(g: Gray): LineMetrics {
       spacingCV: NaN,
       skewDeg: NaN,
     };
-  const w = gray.width;
   let sq = 0;
   let n = 0;
   let slopeSum = 0;
@@ -319,14 +330,17 @@ export function measureLines(g: Gray): LineMetrics {
       n++;
     }
   }
-  const per1000 = 1000 / gray.height;
-  void scale;
+  const per1000 = 1000 / h;
   return {
     count: lines.length,
     straightness: Math.sqrt(sq / n) * per1000,
     spacingCV: spacingCVOf(lines, w),
     skewDeg: (Math.atan(slopeSum / lines.length / w) * 180) / Math.PI,
   };
+}
+
+export function measureLines(g: Gray): LineMetrics {
+  return analyzeLines(g).metrics;
 }
 
 // 선명도: 라플라시안 분산 (긴 변 1000px로 맞춘 뒤). 글자 가장자리가 또렷할수록 크다
@@ -483,8 +497,8 @@ function remapRows(img: Rgba, sf: Surface): Rgba {
   const kx = sf.aw / W;
   const ky = H / sf.ah;
   const out = new Uint8ClampedArray(data.length);
-  const coefY = new Float64Array(SURFACE_Y + 1);
-  const w4 = [0, 0, 0, 0];
+  // 열마다 같은 값(곡면의 가로 방향 계산)은 먼저 구해 두고, 화소는 메모리 순서(가로줄)대로 돈다
+  const coefY = new Float64Array(W * (SURFACE_Y + 1));
   for (let X = 0; X < W; X++) {
     const xn = (X * kx) / sf.aw - 0.5;
     for (let j = 0; j <= SURFACE_Y; j++) {
@@ -492,27 +506,37 @@ function remapRows(img: Rgba, sf: Surface): Rgba {
       for (let i = SURFACE_X; i >= 0; i--) {
         v = v * xn + sf.c[j * (SURFACE_X + 1) + i]!;
       }
-      coefY[j] = v;
+      coefY[X * (SURFACE_Y + 1) + j] = v;
     }
-    for (let Y = 0; Y < H; Y++) {
-      // 줄이 없는 위, 아래 여백은 가장 가까운 줄의 휨을 그대로 쓴다 (다항식이 튀지 않게)
-      const t = Math.min(Math.max(Y / ky, sf.tMin), sf.tMax);
-      const yn = t / sf.ah - 0.5;
+  }
+  const w4 = [0, 0, 0, 0];
+  const stride = W * 4;
+  for (let Y = 0; Y < H; Y++) {
+    // 줄이 없는 위, 아래 여백은 가장 가까운 줄의 휨을 그대로 쓴다 (다항식이 튀지 않게)
+    const t = Math.min(Math.max(Y / ky, sf.tMin), sf.tMax);
+    const yn = t / sf.ah - 0.5;
+    for (let X = 0; X < W; X++) {
       let off = 0;
-      for (let j = SURFACE_Y; j >= 0; j--) off = off * yn + coefY[j]!;
+      for (let j = SURFACE_Y; j >= 0; j--) {
+        off = off * yn + coefY[X * (SURFACE_Y + 1) + j]!;
+      }
       let sy = Y + off * ky;
-      sy = Math.min(Math.max(sy, 0), H - 1);
+      sy = sy < 0 ? 0 : sy > H - 1 ? H - 1 : sy;
       // 세로 한 방향 Catmull-Rom 보간 (글자가 덜 뭉개지게)
-      const y0 = Math.floor(sy);
+      const y0 = sy | 0;
       cubicWeights(sy - y0, w4);
-      const o = (Y * W + X) * 4;
-      for (let c = 0; c < 3; c++) {
-        let v = 0;
-        for (let j = 0; j < 4; j++) {
-          const yy = Math.min(Math.max(y0 + j - 1, 0), H - 1);
-          v += data[(yy * W + X) * 4 + c]! * w4[j]!;
-        }
-        out[o + c] = v;
+      const x4 = X * 4;
+      const a = (y0 > 0 ? y0 - 1 : 0) * stride + x4;
+      const b = y0 * stride + x4;
+      const c = (y0 < H - 1 ? y0 + 1 : H - 1) * stride + x4;
+      const d = (y0 < H - 2 ? y0 + 2 : H - 1) * stride + x4;
+      const o = Y * stride + x4;
+      for (let ch = 0; ch < 3; ch++) {
+        out[o + ch] =
+          data[a + ch]! * w4[0]! +
+          data[b + ch]! * w4[1]! +
+          data[c + ch]! * w4[2]! +
+          data[d + ch]! * w4[3]!;
       }
       out[o + 3] = 255;
     }
@@ -523,15 +547,11 @@ function remapRows(img: Rgba, sf: Surface): Rgba {
 function transposeRgba(img: Rgba): Rgba {
   const { width: W, height: H, data } = img;
   const out = new Uint8ClampedArray(data.length);
+  // 화소 하나(4바이트)를 한 번에 옮긴다
+  const from = new Uint32Array(data.buffer, data.byteOffset, W * H);
+  const to = new Uint32Array(out.buffer);
   for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      const o = (x * H + y) * 4;
-      out[o] = data[i]!;
-      out[o + 1] = data[i + 1]!;
-      out[o + 2] = data[i + 2]!;
-      out[o + 3] = data[i + 3]!;
-    }
+    for (let x = 0; x < W; x++) to[x * H + y] = from[y * W + x]!;
   }
   return { data: out, width: H, height: W };
 }
@@ -559,50 +579,53 @@ export type DewarpReport = {
   after: LineMetrics;
 };
 
-// 펴기 한 방향: 줄을 찾고, 펴고, 곧음 지표가 나아졌을 때만 받아들인다
+// 펴기 한 방향: 찾아 둔 줄로 펴고, 곧음 지표가 나아졌을 때만 받아들인다
 function dewarpAxis(
   img: Rgba,
   vertical: boolean,
+  found: ReturnType<typeof analyzeLines>,
   minLines: number,
   requireRegular: boolean,
 ) {
-  const work = vertical ? transposeRgba(img) : img;
-  const workGray = grayOf(work);
-  const { gray } = downscaleGray(workGray, ANALYZE_EDGE);
-  const lines = detectLines(inkMap(gray), gray.width, gray.height, 3);
-  const skip = { img, count: lines.length, applied: false };
+  const { gray, lines, metrics } = found;
+  const skip = { img, count: lines.length, flat: null };
   if (lines.length < minLines) return skip;
   if (requireRegular && !(spacingCVOf(lines, gray.width) < 0.25)) return skip;
   // 이미 곧으면(휨이 MIN_BEND 미만) 펴지 않는다: 다시 그리면 그만큼 흐려진다
-  const before = measureLines(workGray);
-  if (!(before.straightness >= MIN_BEND)) return skip;
+  if (!(metrics.straightness >= MIN_BEND)) return skip;
   const surface = fitSurface(lines, gray.width, gray.height);
   if (!surface) return skip;
-  const flat = remapRows(work, surface);
+  const flat = remapRows(vertical ? transposeRgba(img) : img, surface);
   // 펴서 20% 넘게 곧아지지 않으면 받아들이지 않는다
-  const after = measureLines(grayOf(flat));
-  if (!(after.straightness < before.straightness * 0.8)) return skip;
+  const flatGray = grayOf(flat);
+  const after = analyzeLines(flatGray);
+  if (!(after.metrics.straightness < metrics.straightness * 0.8)) return skip;
   return {
     img: vertical ? transposeRgba(flat) : flat,
     count: lines.length,
-    applied: true,
+    flat: { gray: flatGray, found: after },
   };
 }
 
 // 원근 보정이 끝난 종이 그림을 편다. 가로줄(원고지 줄, 글줄) 다음 세로줄(원고지 칸, 고르게 놓였을 때만)
 export function dewarp(img: Rgba): { image: Rgba; report: DewarpReport } {
-  const before = measureLines(grayOf(img));
-  const rows = dewarpAxis(img, false, 3, false);
-  const cols = dewarpAxis(rows.img, true, 6, true);
+  const gray = grayOf(img);
+  const first = analyzeLines(gray);
+  const rows = dewarpAxis(img, false, first, 3, false);
+  // 세로줄은 흑백 그림을 뒤집어 찾는다 (색 그림은 실제로 펼 때만 뒤집는다)
+  const side = analyzeLines(transpose(rows.flat?.gray ?? gray));
+  const cols = dewarpAxis(rows.img, true, side, 6, true);
   return {
     image: cols.img,
     report: {
       rows: rows.count,
       cols: cols.count,
-      rowsApplied: rows.applied,
-      colsApplied: cols.applied,
-      before,
-      after: measureLines(grayOf(cols.img)),
+      rowsApplied: rows.flat !== null,
+      colsApplied: cols.flat !== null,
+      before: first.metrics,
+      after: cols.flat
+        ? measureLines(grayOf(cols.img))
+        : (rows.flat?.found.metrics ?? first.metrics),
     },
   };
 }
