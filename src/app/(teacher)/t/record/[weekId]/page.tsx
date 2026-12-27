@@ -4,6 +4,7 @@ import { scopeFor } from "@/server/auth/scope";
 import { getWeekBoard } from "@/server/lessons/queries";
 import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import { LessonInfoCard } from "@/components/teacher/LessonInfoCard";
+import { NoStudentsNotice } from "@/components/teacher/NoClassNotice";
 import { RecordFooter } from "@/components/teacher/RecordFooter";
 import { StudentCard } from "@/components/teacher/StudentCard";
 import styles from "@/components/teacher/record-screen.module.css";
@@ -45,17 +46,23 @@ export default async function TeacherRecordWeekPage({
         vocabMaxScore={vocab?.maxScore ?? null}
         extraAssessments={extraAssessments}
       />
-      <div>
-        {board.students.map((student) => (
-          <StudentCard
-            key={student.id}
-            weekId={board.week.id}
-            student={student}
-            assessments={board.assessments}
-          />
-        ))}
-      </div>
-      <RecordFooter weekId={board.week.id} />
+      {board.students.length === 0 ? (
+        <NoStudentsNotice />
+      ) : (
+        <>
+          <div>
+            {board.students.map((student) => (
+              <StudentCard
+                key={student.id}
+                weekId={board.week.id}
+                student={student}
+                assessments={board.assessments}
+              />
+            ))}
+          </div>
+          <RecordFooter weekId={board.week.id} />
+        </>
+      )}
     </section>
   );
 }

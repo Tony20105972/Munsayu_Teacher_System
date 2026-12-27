@@ -3,7 +3,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { todayInSeoul, toDateOnly } from "@/lib/date";
+import { defaultEnrollmentStartDate, todayInSeoul } from "@/lib/date";
 import { splitGivenName } from "@/lib/korean-name";
 import { extractMobile } from "@/lib/phone";
 import { audit } from "@/server/audit";
@@ -67,7 +67,8 @@ export async function createOwnClass(
   });
 }
 
-// 반에 학생 한 명 넣기: 학생, 보호자(번호가 있으면), 오늘부터 수강. 그 반 담당만
+// 반에 학생 한 명 넣기: 학생, 보호자(번호가 있으면), 가장 최근 수업일부터 수강. 그 반 담당만
+// (오늘로 두면 수업 요일이 지난 반은 그 주 수업 기록에 학생이 안 보인다)
 export async function addStudentToClass(
   scope: Scope,
   classId: string,
@@ -85,7 +86,11 @@ export async function addStudentToClass(
 
   return db.transaction(async (tx) => {
     const [cls] = await tx
-      .select({ branchId: classes.branchId, grade: classes.grade })
+      .select({
+        branchId: classes.branchId,
+        grade: classes.grade,
+        weekday: classes.weekday,
+      })
       .from(classes)
       .where(eq(classes.id, classId));
     const sameName = await tx
@@ -127,7 +132,7 @@ export async function addStudentToClass(
     await tx.insert(enrollments).values({
       studentId: student!.id,
       classId,
-      startDate: toDateOnly(todayInSeoul()),
+      startDate: defaultEnrollmentStartDate(cls!.weekday, todayInSeoul()),
     });
     await audit(tx, {
       actorStaffId: scope.staffId,

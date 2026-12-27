@@ -24,3 +24,20 @@ export function NoClassNotice({ title }: { title: string }) {
     </section>
   );
 }
+
+// 이 날짜에 수강하는 학생이 없는 수업 기록: 빈 화면에 피드백 버튼만 남지 않게 한다
+export function NoStudentsNotice() {
+  return (
+    <div className={styles.empty}>
+      <p className={styles.emptyTitle}>이 날짜에 수강하는 학생이 없습니다</p>
+      <p className={styles.emptyText}>
+        학생을 넣었거나, 학생이 수강을 시작한 주를 골라 주세요.
+      </p>
+      <div className={styles.actions}>
+        <Link href="/t/students" className={styles.primary}>
+          반과 학생으로 가기
+        </Link>
+      </div>
+    </div>
+  );
+}
