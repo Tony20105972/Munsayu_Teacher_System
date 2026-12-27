@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { classDatesAround, todayInSeoul, toDateOnly } from "@/lib/date";
+import { ensureWeek, getWeekBoard } from "@/server/lessons/queries";
 import { createTestDb } from "@/server/db/test-db";
 import {
   branches,
@@ -112,6 +114,24 @@ describe("손으로 반과 학생 넣기", () => {
         f.db,
       ),
     ).rejects.toThrow("휴대폰 번호 형식");
+  });
+
+  it("어느 요일 반이든, 넣은 학생이 가장 최근 수업 기록에 바로 보인다", async () => {
+    for (let weekday = 0; weekday < 7; weekday++) {
+      const classId = await createOwnClass(
+        f.me,
+        { name: `요일${weekday}반`, weekday, track: "독해반" },
+        f.db,
+      );
+      await addStudentToClass(f.me, classId, { name: "김가나" }, f.db);
+      const scope = { ...f.me, classIds: [classId] } as Scope;
+      const date = toDateOnly(
+        classDatesAround(weekday, todayInSeoul(), 0, 0)[0]!,
+      );
+      const weekId = await ensureWeek(scope, classId, date, f.db);
+      const board = await getWeekBoard(scope, weekId, f.db);
+      expect(board.students).toHaveLength(1);
+    }
   });
 
   it("담당이 아닌 반에는 학생을 넣지 못한다", async () => {
