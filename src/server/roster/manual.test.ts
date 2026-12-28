@@ -4,6 +4,7 @@ import { ensureWeek, getWeekBoard } from "@/server/lessons/queries";
 import { createTestDb } from "@/server/db/test-db";
 import {
   branches,
+  classes,
   enrollments,
   guardians,
   staff,
@@ -18,7 +19,11 @@ import {
 } from "@/server/roster/queries";
 import { assignTeachers } from "@/server/roster/actions";
 import type { Scope } from "@/server/auth/types";
-import { addStudentToClass, createOwnClass } from "./manual";
+import {
+  addStudentToClass,
+  changeOwnClassBranch,
+  createOwnClass,
+} from "./manual";
 
 async function setup() {
   const { db } = await createTestDb();
@@ -132,6 +137,48 @@ describe("손으로 반과 학생 넣기", () => {
         f.db,
       ),
     ).rejects.toThrow();
+  });
+
+  it("담당 강사가 반의 지점을 바꾸면 그 반 학생도 함께 옮겨진다", async () => {
+    const [other] = await f.db
+      .insert(branches)
+      .values({ name: "분당" })
+      .returning();
+    const input = { weekday: 1, track: "독해반" as const };
+    const a = await createOwnClass(f.me, { name: "가", ...input }, f.db);
+    await addStudentToClass(f.me, a, { name: "김가나" }, f.db);
+
+    // 담당이 아닌 강사는 못 바꾼다
+    await expect(
+      changeOwnClassBranch(f.other, a, other!.id, f.db),
+    ).rejects.toThrow();
+
+    await changeOwnClassBranch(f.me, a, other!.id, f.db);
+    const [cls] = await f.db.select().from(classes);
+    const [student] = await f.db.select().from(students);
+    expect(cls!.branchId).toBe(other!.id);
+    expect(student!.branchId).toBe(other!.id);
+  });
+
+  it("학생이 옮길 지점 밖의 다른 반에도 다니면 지점을 바꾸지 않는다", async () => {
+    const [other] = await f.db
+      .insert(branches)
+      .values({ name: "분당" })
+      .returning();
+    const input = { weekday: 1, track: "독해반" as const };
+    const a = await createOwnClass(f.me, { name: "가", ...input }, f.db);
+    const b = await createOwnClass(f.me, { name: "나", ...input }, f.db);
+    await addStudentToClass(f.me, a, { name: "김가나" }, f.db);
+    const [student] = await f.db.select().from(students);
+    await f.db
+      .insert(enrollments)
+      .values({ studentId: student!.id, classId: b, startDate: "2026-12-01" });
+
+    await expect(
+      changeOwnClassBranch(f.me, a, other!.id, f.db),
+    ).rejects.toThrow("다른 반에도 다니는 학생이 1명");
+    const rows = await f.db.select().from(classes);
+    expect(rows.every((c) => c.branchId === f.branch.id)).toBe(true);
   });
 
   it("자기 반에 학생을 넣으면 보호자 번호와 수강이 함께 생긴다", async () => {

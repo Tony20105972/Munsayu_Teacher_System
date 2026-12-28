@@ -17,13 +17,18 @@ import { listSentWeeklyReports } from "@/server/report/weekly";
 import { newRequestId, runWithTiming, time } from "@/server/perf/timing";
 import { StudentsTable } from "@/components/teacher/StudentsTable";
 import { ManagePanel } from "@/components/teacher/ManagePanel";
-import { NewClassForm, NewStudentForm } from "@/components/teacher/ManualEntry";
+import {
+  ClassBranchForm,
+  NewClassForm,
+  NewStudentForm,
+} from "@/components/teacher/ManualEntry";
 import manual from "@/components/teacher/manual-entry.module.css";
 import { listHiddenClasses } from "@/server/deletion/queries";
 import bulk from "@/components/common/bulk.module.css";
 import {
   deleteClassesAction,
   addStudentAction,
+  changeClassBranchAction,
   createOwnClassAction,
   deleteStudentsAction,
   hideClassesAction,
@@ -297,6 +302,21 @@ export default async function TeacherStudentsPage({
           </Link>
         ))}
       </div>
+
+      {newClass.branches.length > 1 && (
+        <details className={manual.box}>
+          <summary className={manual.summary}>
+            {selected.name} 지점:{" "}
+            {newClass.branches.find((b) => b.id === selected.branchId)?.name}
+          </summary>
+          <ClassBranchForm
+            action={changeClassBranchAction}
+            classId={selected.id}
+            branchId={selected.branchId}
+            branches={newClass.branches}
+          />
+        </details>
+      )}
 
       <StudentsTable
         students={studentRows}
