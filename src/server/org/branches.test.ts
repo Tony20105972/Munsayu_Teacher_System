@@ -9,7 +9,12 @@ import {
   staff,
   students,
 } from "@/server/db/schema";
-import { createBranch, deleteBranch, updateBranch } from "./actions";
+import {
+  createBranch,
+  deleteBranch,
+  deleteBranches,
+  updateBranch,
+} from "./actions";
 
 async function setup() {
   const { db } = await createTestDb();
@@ -81,6 +86,28 @@ describe("지점 이름 변경과 삭제", () => {
     expect(await f.db.select().from(branches)).toHaveLength(1);
   });
 
+  it("여러 빈 지점을 한 번에 지운다", async () => {
+    const other = await createBranch(f.scope, { name: "대치본원" }, f.db);
+    const n = await deleteBranches(f.scope, [f.branch.id, other.id], f.db);
+    expect(n).toBe(2);
+    expect(await f.db.select().from(branches)).toHaveLength(0);
+  });
+
+  it("고른 지점 중 하나라도 남은 것이 있으면 아무것도 지우지 않는다", async () => {
+    const other = await createBranch(f.scope, { name: "대치본원" }, f.db);
+    await f.db.insert(classes).values({
+      branchId: other.id,
+      name: "반",
+      grade: "중1",
+      weekday: 1,
+      track: "독해반",
+    });
+    await expect(
+      deleteBranches(f.scope, [f.branch.id, other.id], f.db),
+    ).rejects.toThrow("대치본원: 반 1개");
+    expect(await f.db.select().from(branches)).toHaveLength(2);
+  });
+
   it("본사가 아니면 지우지 못한다", async () => {
     const manager: Scope = {
       kind: "branch",
@@ -88,5 +115,8 @@ describe("지점 이름 변경과 삭제", () => {
       branchId: f.branch.id,
     };
     await expect(deleteBranch(manager, f.branch.id, f.db)).rejects.toThrow();
+    await expect(
+      deleteBranches(manager, [f.branch.id], f.db),
+    ).rejects.toThrow();
   });
 });

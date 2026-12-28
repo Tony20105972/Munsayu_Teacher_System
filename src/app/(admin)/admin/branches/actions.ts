@@ -3,9 +3,15 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { PostgresError } from "postgres";
+import { runBulk } from "@/app/_lib/bulk-action";
 import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
-import { createBranch, deleteBranch, updateBranch } from "@/server/org/actions";
+import {
+  createBranch,
+  deleteBranch,
+  deleteBranches,
+  updateBranch,
+} from "@/server/org/actions";
 
 function optionalText(value: FormDataEntryValue | null): string | undefined {
   const text = String(value ?? "").trim();
@@ -90,4 +96,15 @@ export async function deleteBranchAction(formData: FormData): Promise<void> {
   }
   revalidatePath("/admin/branches");
   redirect("/admin/branches");
+}
+
+export async function deleteBranchesAction(formData: FormData): Promise<void> {
+  const current = await requireRole("hq_admin");
+  const scope = await scopeFor(current);
+  await runBulk(
+    formData,
+    "/admin/branches",
+    (ids) => deleteBranches(scope, ids),
+    (n) => `지점 ${n}곳을 지웠습니다.`,
+  );
 }

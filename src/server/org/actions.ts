@@ -105,47 +105,72 @@ export async function deleteBranch(
   db: Db = defaultDb,
 ) {
   requireHqAdmin(scope);
+  await db.transaction((tx) => removeEmptyBranch(tx, scope.staffId, id));
+}
 
+// 목록에서 고른 지점을 한꺼번에. 하나라도 지울 수 없으면 아무것도 지우지 않는다
+export async function deleteBranches(
+  scope: Scope,
+  ids: string[],
+  db: Db = defaultDb,
+): Promise<number> {
+  requireHqAdmin(scope);
+  const list = [...new Set(ids)];
+  if (list.length === 0) {
+    throw new Error("지울 지점을 고르세요.");
+  }
   await db.transaction(async (tx) => {
-    const [branch] = await tx
-      .select({ id: branches.id })
-      .from(branches)
-      .where(eq(branches.id, id))
-      .for("update");
-    if (!branch) {
-      notFound();
+    for (const id of list) {
+      await removeEmptyBranch(tx, scope.staffId, id, true);
     }
+  });
+  return list.length;
+}
 
-    const left: string[] = [];
-    for (const [label, unit, table] of [
-      ["직원", "명", staff],
-      ["반", "개", classes],
-      ["학생", "명", students],
-      ["사진", "장", mediaAssets],
-    ] as const) {
-      const [row] = await tx
-        .select({ n: count() })
-        .from(table)
-        .where(eq(table.branchId, id));
-      if (row!.n > 0) {
-        left.push(`${label} ${row!.n}${unit}`);
-      }
-    }
-    if (left.length > 0) {
-      throw new Error(
-        `${left.join(", ")}이 남아 있어 지울 수 없습니다. 먼저 지워 주세요.`,
-      );
-    }
+async function removeEmptyBranch(
+  tx: Db,
+  actorStaffId: string,
+  id: string,
+  withName = false,
+) {
+  const [branch] = await tx
+    .select({ name: branches.name })
+    .from(branches)
+    .where(eq(branches.id, id))
+    .for("update");
+  if (!branch) {
+    notFound();
+  }
 
-    await tx.delete(rosterImports).where(eq(rosterImports.branchId, id));
-    await tx.delete(exportBatches).where(eq(exportBatches.branchId, id));
-    await tx.delete(branches).where(eq(branches.id, id));
-    await audit(tx, {
-      actorStaffId: scope.staffId,
-      action: "branch.delete",
-      targetType: "branch",
-      targetId: id,
-    });
+  const left: string[] = [];
+  for (const [label, unit, table] of [
+    ["직원", "명", staff],
+    ["반", "개", classes],
+    ["학생", "명", students],
+    ["사진", "장", mediaAssets],
+  ] as const) {
+    const [row] = await tx
+      .select({ n: count() })
+      .from(table)
+      .where(eq(table.branchId, id));
+    if (row!.n > 0) {
+      left.push(`${label} ${row!.n}${unit}`);
+    }
+  }
+  if (left.length > 0) {
+    throw new Error(
+      `${withName ? `${branch!.name}: ` : ""}${left.join(", ")}이 남아 있어 지울 수 없습니다. 먼저 지워 주세요.`,
+    );
+  }
+
+  await tx.delete(rosterImports).where(eq(rosterImports.branchId, id));
+  await tx.delete(exportBatches).where(eq(exportBatches.branchId, id));
+  await tx.delete(branches).where(eq(branches.id, id));
+  await audit(tx, {
+    actorStaffId,
+    action: "branch.delete",
+    targetType: "branch",
+    targetId: id,
   });
 }
 
