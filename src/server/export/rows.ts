@@ -457,6 +457,7 @@ export async function getSendBoard(
         eq(exportBatches.kind, "weekly"),
       ),
     )
+    .orderBy(desc(exportBatches.exportedAt))
     .limit(1);
 
   const recentWeeks = await db
@@ -477,6 +478,7 @@ export async function getSendBoard(
           eq(exportBatches.kind, "weekly"),
         ),
       )
+      .orderBy(desc(exportBatches.exportedAt))
       .limit(1);
     if (!batch) {
       history.push({

@@ -259,7 +259,7 @@ test.describe.serial("QA-S02 한 주 리포트 만들어 보내기", () => {
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("link", { name: "클래스데이용 엑셀 내려받기" }).click(),
+      page.getByRole("link", { name: /엑셀 내려받기|다시 내려받기/ }).click(),
     ]);
     const savedPath = testInfo.outputPath("classday-weekly.xlsx");
     await download.saveAs(savedPath);

@@ -92,8 +92,8 @@ export function SendScreen({
 
       {duplicateWarning && (
         <div className={styles.warnbox}>
-          이번 주 엑셀을 이미 한 번 내려받았습니다. 클래스데이에서 두 번 보내지
-          않도록 확인하세요.
+          이번 주 엑셀을 이미 내려받았습니다. 기록을 고쳤다면 다시 내려받아 새
+          파일을 올리세요. 이미 보낸 학생에게 두 번 보내지 않도록 확인하세요.
         </div>
       )}
       {excluded.length > 0 && (
@@ -144,7 +144,9 @@ export function SendScreen({
             className={`${styles.btn} ${styles.btnPrimary}`}
             onClick={handleDownloadClick}
           >
-            클래스데이용 엑셀 내려받기
+            {duplicateWarning
+              ? "지금 기록으로 다시 내려받기"
+              : "클래스데이용 엑셀 내려받기"}
           </a>
         </div>
 
@@ -194,7 +196,9 @@ export function SendScreen({
             <tbody>
               {history.map((h) => (
                 <tr key={h.weekId}>
-                  <td>{h.label}</td>
+                  <td>
+                    <Link href={`/t/send/${h.weekId}`}>{h.label}</Link>
+                  </td>
                   <td>{h.exportedAt ? formatDateTime(h.exportedAt) : "-"}</td>
                   <td>{h.rowCount}명</td>
                   <td>

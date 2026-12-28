@@ -23,6 +23,7 @@ import {
   addStudentToClass,
   changeOwnClassBranch,
   createOwnClass,
+  updateOwnStudent,
 } from "./manual";
 
 async function setup() {
@@ -259,5 +260,79 @@ describe("손으로 반과 학생 넣기", () => {
       addStudentToClass(f.other, classId, { name: "김가나" }, f.db),
     ).rejects.toThrow();
     expect(await f.db.select().from(students)).toHaveLength(0);
+  });
+});
+
+describe("강사의 학생 수정", () => {
+  let f: Awaited<ReturnType<typeof setup>>;
+  let classId: string;
+  let studentId: string;
+  const input = { name: "김가다", grade: "중2", school: "" };
+
+  beforeEach(async () => {
+    f = await setup();
+    classId = await createOwnClass(
+      f.me,
+      { name: "중1반", grade: "중1", weekday: 6, track: "논리반" },
+      f.db,
+    );
+    studentId = await addStudentToClass(
+      f.me,
+      classId,
+      { name: "김가나", school: "가나중", guardianPhone: "010-0000-0001" },
+      f.db,
+    );
+  });
+
+  it("이름, 학년, 학교를 고치고 호칭도 새 이름을 따른다. 빈 번호는 그대로 둔다", async () => {
+    await updateOwnStudent(
+      f.me,
+      classId,
+      studentId,
+      { ...input, givenName: "가나" },
+      f.db,
+    );
+    const [row] = await f.db.select().from(students);
+    expect(row).toMatchObject({
+      name: "김가다",
+      givenName: "가다",
+      grade: "중2",
+      school: null,
+    });
+    const [guardian] = await f.db.select().from(guardians);
+    expect(guardian!.phone).toContain("0001");
+  });
+
+  it("번호를 넣으면 보호자를 새로 만들지 않고 바꾼다", async () => {
+    await updateOwnStudent(
+      f.me,
+      classId,
+      studentId,
+      { ...input, guardianPhone: "010-0000-0002" },
+      f.db,
+    );
+    const rows = await f.db.select().from(guardians);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.phone).toContain("0002");
+  });
+
+  it("담당이 아닌 강사는 고칠 수 없다", async () => {
+    await expect(
+      updateOwnStudent(f.other, classId, studentId, input, f.db),
+    ).rejects.toThrow();
+  });
+
+  it("다른 강사 반에도 다니는 학생은 고칠 수 없다", async () => {
+    const otherClass = await createOwnClass(
+      f.other,
+      { name: "다른반", grade: "중1", weekday: 1, track: "독해반" },
+      f.db,
+    );
+    await f.db
+      .insert(enrollments)
+      .values({ studentId, classId: otherClass, startDate: "2026-12-26" });
+    await expect(
+      updateOwnStudent(f.me, classId, studentId, input, f.db),
+    ).rejects.toThrow("다른 강사의 반");
   });
 });

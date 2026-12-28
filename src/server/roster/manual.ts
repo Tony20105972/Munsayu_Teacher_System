@@ -1,6 +1,15 @@
 // 엑셀 없이 손으로 넣기: 강사가 자기 반을 만들고(자동으로 담당 지정), 그 반에 학생을 한 명씩 넣는다.
 // 반은 강사가 고른 지점(안 고르면 자기 지점)에 만들고, 만든 사람이 담당 (ADR 0017).
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+} from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -8,7 +17,10 @@ import { defaultEnrollmentStartDate, todayInSeoul } from "@/lib/date";
 import { splitGivenName } from "@/lib/korean-name";
 import { extractMobile } from "@/lib/phone";
 import { audit } from "@/server/audit";
-import { assertCanWriteClass } from "@/server/auth/scope";
+import {
+  assertCanWriteClass,
+  assertEnrolledInClass,
+} from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
 import {
@@ -234,5 +246,112 @@ export async function addStudentToClass(
       branchId: cls!.branchId,
     });
     return student!.id;
+  });
+}
+
+export const ownStudentSchema = z.object({
+  name: z.string().trim().min(2, "학생 이름을 입력하세요."),
+  givenName: z.string().trim().optional(),
+  grade: z.string().trim().min(1, "학년을 입력하세요."),
+  school: z.string().trim().optional(),
+  guardianPhone: z.string().trim().optional(),
+});
+
+// 담당 반 학생 고치기. 삭제와 같은 기준으로, 다른 강사 반에도 다니는 학생은 지점장이 한다.
+// 번호를 비우면 보호자는 그대로 둔다 (화면에는 가린 번호만 보인다)
+export async function updateOwnStudent(
+  scope: Scope,
+  classId: string,
+  studentId: string,
+  input: z.input<typeof ownStudentSchema>,
+  db: Db = defaultDb,
+) {
+  await assertCanWriteClass(scope, classId, db);
+  await assertEnrolledInClass(studentId, classId, db);
+  const data = ownStudentSchema.parse(input);
+  const phone = data.guardianPhone ? extractMobile(data.guardianPhone) : null;
+  if (data.guardianPhone && !phone) {
+    throw new Error(
+      "보호자 휴대폰 번호 형식이 올바르지 않습니다. 예) 010-0000-0000",
+    );
+  }
+
+  await db.transaction(async (tx) => {
+    const mine = tx
+      .select({ id: staffClassAssignments.classId })
+      .from(staffClassAssignments)
+      .where(eq(staffClassAssignments.staffId, scope.staffId));
+    const elsewhere = await tx
+      .select({ id: enrollments.id })
+      .from(enrollments)
+      .where(
+        and(
+          eq(enrollments.studentId, studentId),
+          isNull(enrollments.endDate),
+          notInArray(enrollments.classId, mine),
+        ),
+      )
+      .limit(1);
+    if (elsewhere.length > 0) {
+      throw new Error(
+        "다른 강사의 반에도 다니는 학생입니다. 지점장이나 본사에 요청하세요.",
+      );
+    }
+
+    const [before] = await tx
+      .select({
+        name: students.name,
+        givenName: students.givenName,
+        branchId: students.branchId,
+      })
+      .from(students)
+      .where(eq(students.id, studentId));
+    // 이름을 바꾸면서 호칭을 손대지 않았으면 새 이름에서 다시 만든다
+    const keptGiven = !data.givenName || data.givenName === before!.givenName;
+    const givenName = !keptGiven
+      ? data.givenName!
+      : data.name === before!.name
+        ? before!.givenName
+        : splitGivenName(data.name);
+
+    await tx
+      .update(students)
+      .set({
+        name: data.name,
+        givenName,
+        grade: data.grade,
+        school: data.school || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(students.id, studentId));
+
+    if (phone) {
+      const [guardian] = await tx
+        .select({ id: guardians.id })
+        .from(guardians)
+        .where(
+          and(eq(guardians.studentId, studentId), eq(guardians.active, true)),
+        )
+        .orderBy(desc(guardians.isPrimary), asc(guardians.createdAt))
+        .limit(1);
+      if (guardian) {
+        await tx
+          .update(guardians)
+          .set({ phone, updatedAt: new Date() })
+          .where(eq(guardians.id, guardian.id));
+      } else {
+        await tx
+          .insert(guardians)
+          .values({ studentId, phone, isPrimary: true });
+      }
+    }
+
+    await audit(tx, {
+      actorStaffId: scope.staffId,
+      action: "student.update",
+      targetType: "student",
+      targetId: studentId,
+      branchId: before!.branchId,
+    });
   });
 }

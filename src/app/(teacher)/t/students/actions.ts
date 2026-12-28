@@ -16,6 +16,7 @@ import {
   addStudentToClass,
   changeOwnClassBranch,
   createOwnClass,
+  updateOwnStudent,
 } from "@/server/roster/manual";
 
 // 강사 화면 학생과 반 정리: 담당 반과 그 반 학생만 (권한은 server/deletion에서 확인)
@@ -143,5 +144,25 @@ export async function addStudentAction(formData: FormData): Promise<void> {
         "모" | "부" | "기타" | undefined,
     }).catch(firstIssue);
     return "학생을 넣었습니다. 계속 넣으려면 아래 폼을 다시 채우세요.";
+  });
+}
+
+export async function updateStudentAction(formData: FormData): Promise<void> {
+  const scope = await teacherScope();
+  const classId = String(formData.get("classId") ?? "");
+  await runForm(`${BACK}?classId=${encodeURIComponent(classId)}`, async () => {
+    await updateOwnStudent(
+      scope,
+      classId,
+      String(formData.get("studentId") ?? ""),
+      {
+        name: String(formData.get("name") ?? ""),
+        givenName: text(formData, "givenName"),
+        grade: String(formData.get("grade") ?? ""),
+        school: text(formData, "school"),
+        guardianPhone: text(formData, "guardianPhone"),
+      },
+    ).catch(firstIssue);
+    return "학생 정보를 고쳤습니다.";
   });
 }
