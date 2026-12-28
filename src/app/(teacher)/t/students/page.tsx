@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { toDateOnly, todayInSeoul } from "@/lib/date";
 import { requireStaff } from "@/server/auth/session";
+import { listBranchChoices } from "@/server/org/queries";
 import { scopeFor } from "@/server/auth/scope";
 import {
   getGuardians,
@@ -90,8 +91,14 @@ export default async function TeacherStudentsPage({
       Promise.all([listClasses(scope), listHiddenClasses(scope)]),
     );
 
+    // 지점 선택은 강사만. 지점장은 자기 지점에만 만든다
+    const newClass = {
+      branches: staff.role === "teacher" ? await listBranchChoices(scope) : [],
+      defaultBranchId: staff.branchId,
+    };
+
     if (classRows.length === 0) {
-      return { classRows, hiddenClasses, empty: true as const };
+      return { classRows, hiddenClasses, newClass, empty: true as const };
     }
 
     const selected = classRows.find((c) => c.id === classId) ?? classRows[0]!;
@@ -191,6 +198,7 @@ export default async function TeacherStudentsPage({
 
     return {
       empty: false as const,
+      newClass,
       classRows,
       hiddenClasses,
       hiddenStudents,
@@ -216,7 +224,7 @@ export default async function TeacherStudentsPage({
             한 번에 올려도 됩니다.
           </p>
           <h2 className={manual.sectionTitle}>반 만들기</h2>
-          <NewClassForm action={createOwnClassAction} />
+          <NewClassForm action={createOwnClassAction} {...data.newClass} />
           <p
             className={manual.emptyText}
             style={{ marginTop: 16, marginBottom: 0 }}
@@ -253,6 +261,7 @@ export default async function TeacherStudentsPage({
     homeworkRateByStudent,
     portfolioByStudent,
     sentReportsByStudent,
+    newClass,
   } = data;
 
   return (
@@ -275,7 +284,7 @@ export default async function TeacherStudentsPage({
           defaultGrade={selected.grade}
         />
         <h2 className={manual.sectionTitle}>새 반 만들기</h2>
-        <NewClassForm action={createOwnClassAction} />
+        <NewClassForm action={createOwnClassAction} {...newClass} />
       </details>
       <div className={styles.seg}>
         {classRows.map((c) => (

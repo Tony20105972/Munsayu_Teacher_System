@@ -6,6 +6,7 @@ export type AuditAction =
   | "staff.delete"
   | "branch.create"
   | "branch.update"
+  | "branch.delete"
   | "class.create"
   | "class.update"
   | "class.assign"

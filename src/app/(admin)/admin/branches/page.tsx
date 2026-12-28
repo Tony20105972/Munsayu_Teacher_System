@@ -45,7 +45,7 @@ export default async function BranchesPage({
                     href={`/admin/branches/${branch.id}`}
                     className={styles.editLink}
                   >
-                    수정
+                    이름 변경, 삭제
                   </Link>
                 </td>
               </tr>

@@ -5,9 +5,35 @@ type Action = (formData: FormData) => Promise<void>;
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-export function NewClassForm({ action }: { action: Action }) {
+export function NewClassForm({
+  action,
+  branches,
+  defaultBranchId,
+}: {
+  action: Action;
+  // 비어 있으면 지점 칸을 보이지 않고 자기 지점에 만든다
+  branches: { id: string; name: string }[];
+  defaultBranchId: string | null;
+}) {
   return (
     <form action={action} className={styles.form}>
+      {branches.length > 0 && (
+        <label className={styles.field}>
+          <span>지점</span>
+          <select
+            name="branchId"
+            defaultValue={defaultBranchId ?? ""}
+            required
+            className={styles.input}
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className={styles.field}>
         <span>반 이름</span>
         <input

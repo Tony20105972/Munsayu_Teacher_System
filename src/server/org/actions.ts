@@ -1,10 +1,18 @@
-import { eq } from "drizzle-orm";
+import { and, count, eq, ne } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { audit } from "@/server/audit";
 import type { Scope } from "@/server/auth/types";
 import { db as defaultDb } from "@/server/db/client";
-import { branches, staff } from "@/server/db/schema";
+import {
+  branches,
+  classes,
+  exportBatches,
+  mediaAssets,
+  rosterImports,
+  staff,
+  students,
+} from "@/server/db/schema";
 import {
   createBranchSchema,
   inviteStaffSchema,
@@ -23,6 +31,8 @@ function requireHqAdmin(scope: Scope): void {
   }
 }
 
+const DUPLICATE_BRANCH_NAME = "이미 있는 지점 이름입니다.";
+
 export async function createBranch(
   scope: Scope,
   input: CreateBranchInput,
@@ -32,6 +42,13 @@ export async function createBranch(
   const data = createBranchSchema.parse(input);
 
   return db.transaction(async (tx) => {
+    const [same] = await tx
+      .select({ id: branches.id })
+      .from(branches)
+      .where(eq(branches.name, data.name));
+    if (same) {
+      throw new Error(DUPLICATE_BRANCH_NAME);
+    }
     const [branch] = await tx.insert(branches).values(data).returning();
     await audit(tx, {
       actorStaffId: scope.staffId,
@@ -53,6 +70,15 @@ export async function updateBranch(
   const data = updateBranchSchema.parse(input);
 
   return db.transaction(async (tx) => {
+    if (data.name) {
+      const [same] = await tx
+        .select({ id: branches.id })
+        .from(branches)
+        .where(and(eq(branches.name, data.name), ne(branches.id, id)));
+      if (same) {
+        throw new Error(DUPLICATE_BRANCH_NAME);
+      }
+    }
     const [branch] = await tx
       .update(branches)
       .set({ ...data, updatedAt: new Date() })
@@ -68,6 +94,58 @@ export async function updateBranch(
       targetId: id,
     });
     return branch;
+  });
+}
+
+// deleteBranch: 본사만. 직원, 반(숨김 포함), 학생(숨김 포함), 사진이 하나라도 있으면 지우지 않는다.
+// 남는 가져오기, 내보내기 기록은 화면에서 지울 수 없으므로 지점과 함께 지운다 (ADR 0017)
+export async function deleteBranch(
+  scope: Scope,
+  id: string,
+  db: Db = defaultDb,
+) {
+  requireHqAdmin(scope);
+
+  await db.transaction(async (tx) => {
+    const [branch] = await tx
+      .select({ id: branches.id })
+      .from(branches)
+      .where(eq(branches.id, id))
+      .for("update");
+    if (!branch) {
+      notFound();
+    }
+
+    const left: string[] = [];
+    for (const [label, unit, table] of [
+      ["직원", "명", staff],
+      ["반", "개", classes],
+      ["학생", "명", students],
+      ["사진", "장", mediaAssets],
+    ] as const) {
+      const [row] = await tx
+        .select({ n: count() })
+        .from(table)
+        .where(eq(table.branchId, id));
+      if (row!.n > 0) {
+        left.push(`${label} ${row!.n}${unit}`);
+      }
+    }
+    if (left.length > 0) {
+      throw new Error(
+        `${left.join(", ")}이 남아 있어 지울 수 없습니다. 먼저 지워 주세요.`,
+      );
+    }
+
+    await tx.delete(rosterImports).where(eq(rosterImports.branchId, id));
+    await tx.delete(exportBatches).where(eq(exportBatches.branchId, id));
+    await tx.delete(branches).where(eq(branches.id, id));
+    await audit(tx, {
+      actorStaffId: scope.staffId,
+      action: "branch.delete",
+      targetType: "branch",
+      targetId: id,
+    });
   });
 }
 

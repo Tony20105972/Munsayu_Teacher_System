@@ -149,8 +149,16 @@ export async function assignTeachers(
       .select({ id: staff.id, branchId: staff.branchId, role: staff.role })
       .from(staff)
       .where(inArray(staff.id, staffIds));
+    // 다른 지점 강사는 이미 담당인 경우만 그대로 둘 수 있다 (ADR 0017)
+    const current = await db
+      .select({ staffId: staffClassAssignments.staffId })
+      .from(staffClassAssignments)
+      .where(eq(staffClassAssignments.classId, classId));
+    const assigned = new Set(current.map((row) => row.staffId));
     const valid = rows.every(
-      (row) => row.role === "teacher" && row.branchId === scope.branchId,
+      (row) =>
+        row.role === "teacher" &&
+        (row.branchId === scope.branchId || assigned.has(row.id)),
     );
     if (!valid || rows.length !== staffIds.length) {
       notFound();

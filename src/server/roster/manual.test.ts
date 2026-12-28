@@ -10,7 +10,13 @@ import {
   staffClassAssignments,
   students,
 } from "@/server/db/schema";
-import { listClasses, listStudents } from "@/server/roster/queries";
+import {
+  listBranchTeachers,
+  listClasses,
+  listClassTeacherIds,
+  listStudents,
+} from "@/server/roster/queries";
+import { assignTeachers } from "@/server/roster/actions";
 import type { Scope } from "@/server/auth/types";
 import { addStudentToClass, createOwnClass } from "./manual";
 
@@ -64,6 +70,68 @@ describe("손으로 반과 학생 넣기", () => {
     expect((await listClasses(scope, f.db)).map((c) => c.id)).toEqual([
       classId,
     ]);
+  });
+
+  it("강사가 지점을 골라 만들면 그 지점에 반과 학생이 생긴다", async () => {
+    const [other] = await f.db
+      .insert(branches)
+      .values({ name: "분당" })
+      .returning();
+    const classId = await createOwnClass(
+      f.me,
+      {
+        name: "중1 토요반",
+        weekday: 6,
+        track: "독해반",
+        branchId: other!.id,
+      },
+      f.db,
+    );
+    const scope = { ...f.me, classIds: [classId] } as Scope;
+    expect((await listClasses(scope, f.db))[0]).toMatchObject({
+      id: classId,
+      branchId: other!.id,
+    });
+    await addStudentToClass(scope, classId, { name: "김가나" }, f.db);
+    const [student] = await f.db.select().from(students);
+    expect(student!.branchId).toBe(other!.id);
+
+    // 관리자가 담당 강사를 다시 저장해도 다른 지점 강사가 빠지지 않는다
+    const manager: Scope = {
+      kind: "branch",
+      staffId: f.other.staffId,
+      branchId: other!.id,
+    };
+    const teachers = await listBranchTeachers(
+      manager,
+      other!.id,
+      f.db,
+      classId,
+    );
+    expect(teachers.map((t) => t.id)).toEqual([f.me.staffId]);
+    await assignTeachers(manager, classId, [f.me.staffId], f.db);
+    expect(await listClassTeacherIds(manager, classId, f.db)).toEqual([
+      f.me.staffId,
+    ]);
+  });
+
+  it("지점장은 다른 지점에 반을 만들지 못한다", async () => {
+    const [other] = await f.db
+      .insert(branches)
+      .values({ name: "분당" })
+      .returning();
+    const manager: Scope = {
+      kind: "branch",
+      staffId: f.me.staffId,
+      branchId: f.branch.id,
+    };
+    await expect(
+      createOwnClass(
+        manager,
+        { name: "반", weekday: 1, track: "독해반", branchId: other!.id },
+        f.db,
+      ),
+    ).rejects.toThrow();
   });
 
   it("자기 반에 학생을 넣으면 보호자 번호와 수강이 함께 생긴다", async () => {

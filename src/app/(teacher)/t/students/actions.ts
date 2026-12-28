@@ -98,6 +98,7 @@ export async function createOwnClassAction(formData: FormData): Promise<void> {
   const scope = await teacherScope();
   await runForm(BACK, async () => {
     const classId = await createOwnClass(scope, {
+      branchId: text(formData, "branchId"),
       name: String(formData.get("name") ?? ""),
       grade: text(formData, "grade"),
       weekday: Number(formData.get("weekday") ?? 1),
