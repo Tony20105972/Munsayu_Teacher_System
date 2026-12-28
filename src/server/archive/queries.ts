@@ -7,6 +7,7 @@ import {
   gte,
   inArray,
   isNull,
+  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -25,6 +26,7 @@ import {
   shareLinks,
   shareViews,
   staff,
+  staffClassAssignments,
   students,
 } from "@/server/db/schema";
 
@@ -88,7 +90,20 @@ export async function listArchiveOptions(scope: Scope, db: Db = defaultDb) {
     db
       .select({ id: staff.id, name: staff.name })
       .from(staff)
-      .where(branchCondition(scope, staff.branchId))
+      // 이 지점 직원과, 다른 지점 소속이어도 이 지점 반을 맡은 강사 (ADR 0017)
+      .where(
+        or(
+          branchCondition(scope, staff.branchId),
+          inArray(
+            staff.id,
+            db
+              .select({ id: staffClassAssignments.staffId })
+              .from(staffClassAssignments)
+              .innerJoin(classes, eq(classes.id, staffClassAssignments.classId))
+              .where(branchCondition(scope, classes.branchId)),
+          ),
+        ),
+      )
       .orderBy(staff.name),
     db
       .select({ id: classes.id, name: classes.name, active: classes.active })
