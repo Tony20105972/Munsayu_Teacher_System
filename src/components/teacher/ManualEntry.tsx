@@ -71,6 +71,43 @@ export function NewClassForm({
   );
 }
 
+export function ClassBranchForm({
+  action,
+  classId,
+  branchId,
+  branches,
+}: {
+  action: Action;
+  classId: string;
+  branchId: string;
+  branches: { id: string; name: string }[];
+}) {
+  return (
+    <form action={action} className={styles.form}>
+      <input type="hidden" name="classId" value={classId} />
+      <label className={styles.field}>
+        <span>지점</span>
+        {/* key: 반을 바꿔 고르면 선택값도 그 반의 지점으로 다시 채운다 */}
+        <select
+          key={`${classId}:${branchId}`}
+          name="branchId"
+          defaultValue={branchId}
+          className={styles.input}
+        >
+          {branches.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" className={styles.primary}>
+        지점 바꾸기
+      </button>
+    </form>
+  );
+}
+
 export function NewStudentForm({
   action,
   classId,

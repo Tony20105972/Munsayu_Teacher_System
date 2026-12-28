@@ -12,7 +12,11 @@ import {
 } from "@/server/deletion/actions";
 import { runBulk, runForm } from "@/app/_lib/bulk-action";
 import { ZodError } from "zod";
-import { addStudentToClass, createOwnClass } from "@/server/roster/manual";
+import {
+  addStudentToClass,
+  changeOwnClassBranch,
+  createOwnClass,
+} from "@/server/roster/manual";
 
 // 강사 화면 학생과 반 정리: 담당 반과 그 반 학생만 (권한은 server/deletion에서 확인)
 async function teacherScope() {
@@ -108,6 +112,21 @@ export async function createOwnClassAction(formData: FormData): Promise<void> {
       back: `${BACK}?classId=${classId}`,
       message: "반을 만들었습니다. 이제 학생을 넣어 주세요.",
     };
+  });
+}
+
+export async function changeClassBranchAction(
+  formData: FormData,
+): Promise<void> {
+  const scope = await teacherScope();
+  const classId = String(formData.get("classId") ?? "");
+  await runForm(`${BACK}?classId=${encodeURIComponent(classId)}`, async () => {
+    await changeOwnClassBranch(
+      scope,
+      classId,
+      String(formData.get("branchId") ?? ""),
+    ).catch(firstIssue);
+    return "반의 지점을 바꿨습니다.";
   });
 }
 

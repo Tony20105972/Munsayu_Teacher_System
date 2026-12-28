@@ -1,6 +1,6 @@
 // 엑셀 없이 손으로 넣기: 강사가 자기 반을 만들고(자동으로 담당 지정), 그 반에 학생을 한 명씩 넣는다.
 // 반은 강사가 고른 지점(안 고르면 자기 지점)에 만들고, 만든 사람이 담당 (ADR 0017).
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -15,6 +15,7 @@ import {
   classes,
   enrollments,
   guardians,
+  mediaAssets,
   staffClassAssignments,
   students,
 } from "@/server/db/schema";
@@ -69,6 +70,92 @@ export async function createOwnClass(
       branchId: row!.branchId,
     });
     return row!.id;
+  });
+}
+
+// 담당 반의 지점 바꾸기: 그 반 수강생과 사진의 지점도 함께 옮긴다 (ADR 0017).
+// 학생은 지점이 하나라, 옮길 지점 밖의 반에도 다니는 학생이 있으면 바꾸지 않는다
+export async function changeOwnClassBranch(
+  scope: Scope,
+  classId: string,
+  branchId: string,
+  db: Db = defaultDb,
+) {
+  if (scope.kind !== "teacher") {
+    notFound();
+  }
+  await assertCanWriteClass(scope, classId, db);
+  const target = z.string().uuid("지점을 선택하세요.").parse(branchId);
+
+  await db.transaction(async (tx) => {
+    const [cls] = await tx
+      .select({ label: classes.classdayLabel })
+      .from(classes)
+      .where(eq(classes.id, classId))
+      .for("update");
+    if (cls!.label) {
+      const [same] = await tx
+        .select({ id: classes.id })
+        .from(classes)
+        .where(
+          and(
+            eq(classes.branchId, target),
+            eq(classes.classdayLabel, cls!.label),
+            ne(classes.id, classId),
+          ),
+        )
+        .limit(1);
+      if (same) {
+        throw new Error(
+          "옮길 지점에 같은 클래스데이 출석반을 쓰는 반이 있습니다.",
+        );
+      }
+    }
+
+    const enrolled = tx
+      .select({ id: enrollments.studentId })
+      .from(enrollments)
+      .where(
+        and(eq(enrollments.classId, classId), isNull(enrollments.endDate)),
+      );
+    const elsewhere = await tx
+      .selectDistinct({ id: enrollments.studentId })
+      .from(enrollments)
+      .innerJoin(classes, eq(classes.id, enrollments.classId))
+      .where(
+        and(
+          inArray(enrollments.studentId, enrolled),
+          isNull(enrollments.endDate),
+          ne(classes.id, classId),
+          ne(classes.branchId, target),
+        ),
+      );
+    if (elsewhere.length > 0) {
+      throw new Error(
+        `다른 반에도 다니는 학생이 ${elsewhere.length}명 있어 지점을 바꿀 수 없습니다.`,
+      );
+    }
+
+    const now = new Date();
+    await tx
+      .update(students)
+      .set({ branchId: target, updatedAt: now })
+      .where(inArray(students.id, enrolled));
+    await tx
+      .update(mediaAssets)
+      .set({ branchId: target })
+      .where(eq(mediaAssets.classId, classId));
+    await tx
+      .update(classes)
+      .set({ branchId: target, updatedAt: now })
+      .where(eq(classes.id, classId));
+    await audit(tx, {
+      actorStaffId: scope.staffId,
+      action: "class.update",
+      targetType: "class",
+      targetId: classId,
+      branchId: target,
+    });
   });
 }
 
