@@ -436,4 +436,29 @@ describe("export: rows", () => {
       .limit(1);
     expect(batch!.rowCount).toBe(1);
   });
+
+  it("다시 내려받으면 새 기록이 엑셀에 들어가고 발송 화면은 마지막 내보내기를 보인다", async () => {
+    const weekId = await makeWeek("2026-03-11");
+    const studentId = await makeStudent("서다온", "다온");
+    await saveRecord(teacherScope, weekId, studentId, { memo: "집중" }, db);
+    await approveFor(weekId, studentId);
+    await db
+      .insert(guardians)
+      .values({ studentId, phone: "01000000014", isPrimary: true });
+    const first = await exportWeekly(teacherScope, weekId, db);
+
+    const added = await makeStudent("서하온", "하온");
+    await saveRecord(teacherScope, weekId, added, { memo: "집중" }, db);
+    await approveFor(weekId, added);
+    await db
+      .insert(guardians)
+      .values({ studentId: added, phone: "01000000015", isPrimary: true });
+    const second = await exportWeekly(teacherScope, weekId, db);
+
+    expect(first.rows).toHaveLength(1);
+    expect(second.rows).toHaveLength(2);
+    const board = await getSendBoard(teacherScope, weekId, db);
+    expect(board.batch!.rowCount).toBe(2);
+    expect(board.history.find((h) => h.weekId === weekId)!.rowCount).toBe(2);
+  });
 });

@@ -293,7 +293,7 @@ test.describe.serial("QA-S03 까다로운 한 주", () => {
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("link", { name: "클래스데이용 엑셀 내려받기" }).click(),
+      page.getByRole("link", { name: /엑셀 내려받기|다시 내려받기/ }).click(),
     ]);
     const savedPath = testInfo.outputPath("classday-weekly.xlsx");
     await download.saveAs(savedPath);
