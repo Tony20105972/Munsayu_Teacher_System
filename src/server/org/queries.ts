@@ -12,6 +12,14 @@ export async function listBranches(scope: Scope, db: Db = defaultDb) {
   return db.select().from(branches).where(branchCondition(scope, branches.id));
 }
 
+// 반을 만들 때 고르는 지점 목록. 강사도 모든 지점의 이름을 본다 (ADR 0017)
+export async function listBranchChoices(scope: Scope, db: Db = defaultDb) {
+  return db
+    .select({ id: branches.id, name: branches.name })
+    .from(branches)
+    .orderBy(branches.name);
+}
+
 export async function getBranch(scope: Scope, id: string, db: Db = defaultDb) {
   const [row] = await db
     .select()

@@ -28,7 +28,7 @@ export default async function ClassEditPage({
   const { error } = await searchParams;
   const classRow = await getClass(scope, id);
   const [teacherRows, assignedIds] = await Promise.all([
-    listBranchTeachers(scope, classRow.branchId),
+    listBranchTeachers(scope, classRow.branchId, undefined, id),
     listClassTeacherIds(scope, id),
   ]);
   const assigned = new Set(assignedIds);

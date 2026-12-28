@@ -1,6 +1,7 @@
 // 엑셀 없이 손으로 넣기: 강사가 자기 반을 만들고(자동으로 담당 지정), 그 반에 학생을 한 명씩 넣는다.
-// 엑셀 가져오기(import/apply.ts)가 새 반을 만들 때와 같은 규칙: 반은 강사 지점에, 만든 사람이 담당.
+// 반은 강사가 고른 지점(안 고르면 자기 지점)에 만들고, 만든 사람이 담당 (ADR 0017).
 import { and, eq, isNull } from "drizzle-orm";
+import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { defaultEnrollmentStartDate, todayInSeoul } from "@/lib/date";
@@ -25,6 +26,7 @@ export const ownClassSchema = z.object({
   grade: z.string().trim().default(""),
   weekday: z.coerce.number().int().min(0).max(6),
   track: z.enum(["독해반", "논리반"]),
+  branchId: z.string().uuid("지점을 선택하세요.").optional(),
 });
 
 export const manualStudentSchema = z.object({
@@ -35,7 +37,7 @@ export const manualStudentSchema = z.object({
   guardianRelation: z.enum(["모", "부", "기타"]).optional(),
 });
 
-// 자기 반 만들기: 강사 지점에 만들고 만든 사람을 담당으로 지정한다
+// 자기 반 만들기: 고른 지점에 만들고 만든 사람을 담당으로 지정한다. 지점장은 자기 지점만
 export async function createOwnClass(
   scope: Scope,
   input: z.input<typeof ownClassSchema>,
@@ -46,11 +48,14 @@ export async function createOwnClass(
       "본사 계정은 관리자 화면의 반 메뉴에서 반을 만들어 주세요.",
     );
   }
-  const data = ownClassSchema.parse(input);
+  const { branchId = scope.branchId, ...data } = ownClassSchema.parse(input);
+  if (scope.kind === "branch" && branchId !== scope.branchId) {
+    notFound();
+  }
   return db.transaction(async (tx) => {
     const [row] = await tx
       .insert(classes)
-      .values({ branchId: scope.branchId, ...data })
+      .values({ branchId, ...data })
       .returning({ id: classes.id, branchId: classes.branchId });
     await tx
       .insert(staffClassAssignments)

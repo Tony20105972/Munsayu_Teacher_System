@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { PostgresError } from "postgres";
 import { requireRole } from "@/server/auth/session";
 import { scopeFor } from "@/server/auth/scope";
-import { createBranch, updateBranch } from "@/server/org/actions";
+import { createBranch, deleteBranch, updateBranch } from "@/server/org/actions";
 
 function optionalText(value: FormDataEntryValue | null): string | undefined {
   const text = String(value ?? "").trim();
@@ -62,6 +62,25 @@ export async function updateBranchAction(formData: FormData): Promise<void> {
       phone: optionalText(formData.get("phone")),
       address: optionalText(formData.get("address")),
     });
+  } catch (error) {
+    failure = errorMessage(error);
+  }
+
+  if (failure) {
+    redirect(`/admin/branches/${id}?error=${encodeURIComponent(failure)}`);
+  }
+  revalidatePath("/admin/branches");
+  redirect("/admin/branches");
+}
+
+export async function deleteBranchAction(formData: FormData): Promise<void> {
+  const current = await requireRole("hq_admin");
+  const scope = await scopeFor(current);
+  const id = String(formData.get("id") ?? "");
+
+  let failure: string | null = null;
+  try {
+    await deleteBranch(scope, id);
   } catch (error) {
     failure = errorMessage(error);
   }

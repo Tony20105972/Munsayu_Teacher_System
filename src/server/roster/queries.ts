@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { maskPhone } from "@/lib/phone";
@@ -49,17 +49,25 @@ export async function listClassTeacherIds(
   return rows.map((row) => row.staffId);
 }
 
-// listBranchTeachers: assignTeachers 체크박스용. scope 밖 지점이면 404
+// listBranchTeachers: assignTeachers 체크박스용. scope 밖 지점이면 404.
+// classId를 주면 다른 지점 소속이어도 이미 그 반 담당인 강사를 함께 보여 준다 (ADR 0017)
 export async function listBranchTeachers(
   scope: Scope,
   branchId: string,
   db: Db = defaultDb,
+  classId?: string,
 ) {
   assertBranch(scope, branchId);
+  const assigned = classId ? await listClassTeacherIds(scope, classId, db) : [];
   return db
     .select({ id: staff.id, name: staff.name })
     .from(staff)
-    .where(and(eq(staff.branchId, branchId), eq(staff.role, "teacher")));
+    .where(
+      and(
+        eq(staff.role, "teacher"),
+        or(eq(staff.branchId, branchId), inArray(staff.id, assigned)),
+      ),
+    );
 }
 
 export async function listStudents(

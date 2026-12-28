@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createTestDb } from "@/server/db/test-db";
 import { todayInSeoul, toDateOnly } from "@/lib/date";
@@ -11,6 +12,7 @@ import {
   shareLinks,
   shareViews,
   staff,
+  staffClassAssignments,
   students,
 } from "@/server/db/schema";
 import type { Scope } from "@/server/auth/types";
@@ -254,6 +256,18 @@ describe("관리자 보관함", () => {
     const o = await listArchiveOptions(f.manager, db);
     expect(o.classes.map((c) => c.name).sort()).toEqual(["중1A", "중2B"]);
     expect(o.teachers.map((t) => t.name)).not.toContain("분당강사");
+  });
+
+  it("이 지점 반을 맡은 다른 지점 강사도 고를 수 있다", async () => {
+    const [other] = await db
+      .select({ id: staff.id })
+      .from(staff)
+      .where(eq(staff.email, "t3@test.com"));
+    await db
+      .insert(staffClassAssignments)
+      .values({ staffId: other!.id, classId: f.ids.c2 });
+    const o = await listArchiveOptions(f.manager, db);
+    expect(o.teachers.map((t) => t.name)).toContain("분당강사");
   });
 
   it("주의 시작은 월요일", () => {
