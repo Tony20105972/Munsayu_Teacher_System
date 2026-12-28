@@ -35,6 +35,7 @@ import {
   hideStudentsAction,
   restoreClassesAction,
   restoreStudentsAction,
+  updateStudentAction,
 } from "./actions";
 
 const MANAGE_ACTIONS = {
@@ -326,6 +327,10 @@ export default async function TeacherStudentsPage({
         portfolioByStudent={portfolioByStudent}
         sentReportsByStudent={sentReportsByStudent}
         classLabel={formatClassLabel(selected)}
+        classId={selected.id}
+        updateAction={updateStudentAction}
+        done={done}
+        error={error}
       />
 
       <ManagePanel

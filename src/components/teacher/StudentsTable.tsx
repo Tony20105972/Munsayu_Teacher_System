@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { VocabSpark } from "./VocabSpark";
+import manual from "./manual-entry.module.css";
 import styles from "./students-table.module.css";
 
 function formatMonthDay(date: string): string {
@@ -58,6 +59,10 @@ export function StudentsTable({
   portfolioByStudent,
   sentReportsByStudent,
   classLabel,
+  classId,
+  updateAction,
+  done,
+  error,
 }: {
   students: StudentRow[];
   guardiansByStudent: Record<string, GuardianRow[]>;
@@ -66,6 +71,10 @@ export function StudentsTable({
   portfolioByStudent: Record<string, PortfolioItem[]>;
   sentReportsByStudent: Record<string, SentReport[]>;
   classLabel: string;
+  classId: string;
+  updateAction: (formData: FormData) => Promise<void>;
+  done?: string;
+  error?: string;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = students.find((s) => s.id === selectedId) ?? null;
@@ -172,6 +181,65 @@ export function StudentsTable({
               <dt>수강 반</dt>
               <dd>{classLabel}</dd>
             </dl>
+
+            {/* 저장하면 서랍이 열린 채라 결과를 여기에도 보인다 */}
+            {error && <p role="alert">{error}</p>}
+            {done && <p role="status">{done}</p>}
+            <details key={selected.id} className={manual.box}>
+              <summary className={manual.summary}>정보 수정</summary>
+              <form action={updateAction} className={manual.form}>
+                <input type="hidden" name="classId" value={classId} />
+                <input type="hidden" name="studentId" value={selected.id} />
+                <label className={manual.field}>
+                  <span>학생 이름</span>
+                  <input
+                    name="name"
+                    required
+                    minLength={2}
+                    defaultValue={selected.name}
+                    className={manual.input}
+                  />
+                </label>
+                <label className={manual.field}>
+                  <span>호칭용 이름</span>
+                  <input
+                    name="givenName"
+                    defaultValue={selected.givenName}
+                    className={manual.input}
+                  />
+                </label>
+                <label className={manual.field}>
+                  <span>학년</span>
+                  <input
+                    name="grade"
+                    required
+                    defaultValue={selected.grade}
+                    className={manual.input}
+                  />
+                </label>
+                <label className={manual.field}>
+                  <span>학교</span>
+                  <input
+                    name="school"
+                    defaultValue={selected.school ?? ""}
+                    className={manual.input}
+                  />
+                </label>
+                <label className={manual.field}>
+                  <span>보호자 휴대폰 (바꿀 때만)</span>
+                  <input
+                    name="guardianPhone"
+                    type="tel"
+                    inputMode="tel"
+                    placeholder={selected.guardianPhone ?? "010-0000-0000"}
+                    className={manual.input}
+                  />
+                </label>
+                <button type="submit" className={manual.primary}>
+                  저장
+                </button>
+              </form>
+            </details>
 
             <h3 className={styles.sectionTitle}>보호자</h3>
             <ul className={styles.guardianList}>
