@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { markSentAction } from "@/app/(teacher)/t/send/actions";
+import {
+  markSentAction,
+  sendHandoffAction,
+} from "@/app/(teacher)/t/send/actions";
 import styles from "./send-screen.module.css";
 
 const CHECKLIST = [
@@ -46,8 +49,12 @@ export function SendScreen({
   batch,
   linkExpiry,
   history,
+  recipients,
+  handoffs,
 }: {
   weekId: string;
+  recipients: { id: string; name: string; role: string }[];
+  handoffs: { recipientName: string; sentAt: string }[];
   eligible: { studentId: string; name: string }[];
   excluded: ExcludedStudent[];
   duplicateWarning: boolean;
@@ -59,6 +66,10 @@ export function SendScreen({
   const [checks, setChecks] = useState([false, false, false, false]);
   const [downloaded, setDownloaded] = useState(duplicateWarning);
   const [marking, setMarking] = useState(false);
+
+  const [recipientId, setRecipientId] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState(false);
 
   const allChecked = checks.every(Boolean);
   const sent =
@@ -72,6 +83,18 @@ export function SendScreen({
   function handleDownloadClick() {
     setDownloaded(true);
     setTimeout(() => router.refresh(), 800);
+  }
+
+  async function handleHandoff() {
+    setSending(true);
+    setSendError(false);
+    try {
+      await sendHandoffAction(weekId, recipientId);
+      router.refresh();
+    } catch {
+      setSendError(true);
+    }
+    setSending(false);
   }
 
   async function handleMarkSent() {
@@ -179,6 +202,44 @@ export function SendScreen({
           )}
         </div>
       </div>
+
+      {recipients.length > 0 && (
+        <div className={styles.card}>
+          <h2 className={styles.cardHead}>본사나 지점장에게 맡기기</h2>
+          <p className={`${styles.muted} ${styles.small}`}>
+            받은 사람이 COSMO에서 엑셀을 내려받아 문자를 보냅니다. 맡긴 뒤에는
+            직접 보내지 마세요.
+          </p>
+          <select
+            aria-label="받는 사람"
+            value={recipientId}
+            onChange={(e) => setRecipientId(e.target.value)}
+          >
+            <option value="">받는 사람 선택</option>
+            {recipients.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name} ({r.role === "hq_admin" ? "본사" : "지점장"})
+              </option>
+            ))}
+          </select>{" "}
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            disabled={!recipientId || sending || eligible.length === 0}
+            onClick={handleHandoff}
+          >
+            보내기
+          </button>
+          {sendError && (
+            <p role="alert">보내지 못했습니다. 다시 시도해 주세요.</p>
+          )}
+          {handoffs.map((h) => (
+            <p key={h.recipientName + h.sentAt} className={styles.sentNotice}>
+              {h.recipientName}님에게 보냄 {formatDateTime(h.sentAt)}
+            </p>
+          ))}
+        </div>
+      )}
 
       <div className={styles.card}>
         <h2 className={styles.cardHead}>발송 이력</h2>

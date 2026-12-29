@@ -7,7 +7,7 @@ import { lmsBytes } from "@/lib/bytes";
 import { formatPhone } from "@/lib/phone";
 import { vocabPercent } from "@/server/analytics/weekly";
 import { audit } from "@/server/audit";
-import { assertCanWriteClass } from "@/server/auth/scope";
+import { assertCanWriteClass, assertClass } from "@/server/auth/scope";
 import type { Scope } from "@/server/auth/types";
 import { config } from "@/server/config";
 import { db as defaultDb } from "@/server/db/client";
@@ -21,6 +21,7 @@ import {
   classes,
   enrollments,
   exportBatches,
+  exportHandoffs,
   exportRows,
   feedbackDrafts,
   guardians,
@@ -150,6 +151,34 @@ function pickGuardian(list: GuardianRow[]): GuardianRow {
   return list.find((g) => g.isPrimary) ?? list[0]!;
 }
 
+// 내보내기와 발송 완료: 그 반 담당, 또는 그 주 엑셀을 받은 본사나 지점장 (ADR 0018).
+// 지점 범위는 부르는 쪽의 getWeek(scope)가 먼저 확인한다
+async function assertCanExport(
+  scope: Scope,
+  weekId: string,
+  classId: string,
+  db: Db,
+): Promise<void> {
+  if (scope.kind !== "teacher") {
+    const [handoff] = await db
+      .select({ id: exportHandoffs.id })
+      .from(exportHandoffs)
+      .where(
+        and(
+          eq(exportHandoffs.classWeekId, weekId),
+          eq(exportHandoffs.recipientStaffId, scope.staffId),
+        ),
+      )
+      .limit(1);
+    if (handoff) {
+      // markSent는 getWeek를 거치지 않아 여기서도 지점 범위를 확인한다
+      await assertClass(scope, classId, db);
+      return;
+    }
+  }
+  await assertCanWriteClass(scope, classId, db);
+}
+
 async function classifyStudents(
   scope: Scope,
   weekId: string,
@@ -161,7 +190,7 @@ async function classifyStudents(
   guardiansByStudent: Map<string, GuardianRow[]>;
 }> {
   const week = await getWeek(scope, weekId, db);
-  await assertCanWriteClass(scope, week.classId, db);
+  await assertCanExport(scope, week.id, week.classId, db);
 
   const [cls] = await db
     .select({
@@ -691,7 +720,7 @@ export async function markSent(
       .where(eq(classWeeks.id, batch!.classWeekId))
       .limit(1);
     if (week) {
-      await assertCanWriteClass(scope, week.classId, db);
+      await assertCanExport(scope, batch!.classWeekId, week.classId, db);
     }
   }
 

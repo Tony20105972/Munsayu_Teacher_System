@@ -34,4 +34,5 @@ export type AuditAction =
   | "report_media.toggle"
   | "share.revoke"
   | "export.weekly"
-  | "export.mark_sent";
+  | "export.mark_sent"
+  | "export.handoff";

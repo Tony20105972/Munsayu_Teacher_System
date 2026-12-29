@@ -24,6 +24,11 @@ export const adminNav: AdminNavItem[] = [
     roles: ["hq_admin", "branch_manager"],
   },
   {
+    href: "/admin/exports",
+    label: "받은 엑셀",
+    roles: ["hq_admin", "branch_manager"],
+  },
+  {
     href: "/admin/archive",
     label: "보관함",
     roles: ["hq_admin", "branch_manager"],
